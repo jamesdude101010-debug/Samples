@@ -61,3 +61,6 @@ From a shallow clone of `pypdfium2-team/pypdfium2` (public git read): at tag 5.1
 
 ## Update 2026-12-04 (security gate)
 See `docs/PHASE2B_PDFIUM_PROVENANCE_REPORT.md`, `docs/PHASE2B_CVE_2026_130976_AUDIT.md`, `docs/PHASE2B_PDFIUM_REPLACEMENT_ASSESSMENT.md`, `docs/PHASE2B_SECURITY_GATE_DECISION.md`. The source commit is still not recovered; the CVE is still INCONCLUSIVE and release-blocking; the binary is unchanged.
+
+## Evidence update 2026-12-13: upstream Windows x64 build log (does not change the verdict)
+Owner-supplied log (RECORDED, not re-fetched): workflow run `42640517128` (https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128), Windows x64 job `129240809321`, result Success. The job ran `gclient sync --revision origin/chromium/8149 --no-history --shallow` and completed 1,252/1,252 Ninja steps. It shows a moving-branch source build and does **not** state the resolved PDFium commit: the **exact PDFium source commit remains unknown**. Commit `03134b87...` is the pypdfium2 commit, not a PDFium commit. PDFium 159 / branch 8149 is not proof that CVE-2026-130976 is fixed. Verdict **INCONCLUSIVE**; CVE-2026-130976 stays a **release blocker**; Phase 2C not approved. The complete record, what the log does not prove, and the evidence still needed are in `docs/PHASE2B_PDFIUM_PROVENANCE_REPORT.md`, section "Evidence update 2026-12-13".

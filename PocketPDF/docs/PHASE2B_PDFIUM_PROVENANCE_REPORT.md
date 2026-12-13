@@ -48,3 +48,31 @@ RECORDED/INFERRED, not independently reproducible: pypdfium2 sets `pdf_enable_v8
 4. Or a different route: Option B of the replacement assessment (a build from a commit we choose and record).
 
 Confidence: source revision **NOT VERIFIED (LOW)**; publishing workflow identity **VERIFIED (HIGH)**.
+
+## Evidence update 2026-12-13: upstream Windows x64 build log (does not change the verdict)
+**Source:** supplied by the project owner, who retrieved the log while signed in to GitHub. It was **not** re-fetched by the assistant and the log file is not in the repository. Status: RECORDED (user-supplied), not independently reproduced.
+
+| Item | Value |
+|---|---|
+| Upstream workflow run | https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128 (run `42640517128`) |
+| Windows x64 job | job ID `129240809321` (URL form `.../actions/runs/42640517128/job/129240809321`, built from the two IDs) |
+| Job result | Success |
+| Sync command in the log | `gclient sync --revision origin/chromium/8149 --no-history --shallow` |
+| Build | PDFium compiled to completion, 1,252 of 1,252 Ninja steps |
+
+**What the log proves (RECORDED):** the Windows x64 PDFium was built from source by that job, from a checkout requested by the **branch name** `origin/chromium/8149`, shallow and without history. This confirms the earlier reading of the pypdfium2 source (a moving branch, no commit pinned) with run evidence.
+
+**What it does not prove:**
+- The **exact PDFium source commit remains unknown**. The log does not state the resolved SHA, and none is stated anywhere in this repository.
+- The `--no-history --shallow` checkout does not provide sufficient commit history to perform the required ancestry check from that build tree.
+- `03134b8716ca8791cefedb3ed7e3db12bbe865dd` is the **pypdfium2** repository commit that triggered the workflow. It is not a PDFium commit and must not be used as one.
+- The evidence supplied does not show that the DLL in the published wheel is the output of that job (no DLL hash appears).
+- It says nothing about CVE-2026-130976. PDFium 159 and branch 8149 are **not** proof that the vulnerability is fixed, and the log contains no fixing commit.
+
+**Evidence still needed:**
+1. The resolved commit: any 40-hex PDFium revision in the same job log (a gclient sync line, a `git rev-parse HEAD`, a DEPS-related line), or the `sbuild windows-latest` / `release_info` artefact of the run if it records one. If none names it, the commit is unrecoverable from this run and the only route is a rebuild from a commit we choose and record.
+2. The fixing commit(s) for Chromium bug 574302978 (public after rollout) and any backport to `chromium/8149`.
+3. Ancestry: an authoritative PDFium clone containing both commits, then `git merge-base --is-ancestor <fix> <build>`. Both hashes are required.
+4. The SHA-256 of the job artefact's `pdfium.dll`, compared with the pinned `42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29`.
+
+Verdict after this update: **INCONCLUSIVE. CVE-2026-130976 remains a release blocker.** Phase 2C is not approved. No Windows tests were rerun for this update.

@@ -41,3 +41,6 @@ Until then: **INCONCLUSIVE; treat the binary as possibly affected, and keep it o
 
 ## Addendum 2026-12-02: second attempt
 `gh` still cannot read the Actions run (HTTP 403: not enabled for this session). The pypdfium2 source was read through anonymous git: the build pins branch number 8149 and fetches by branch, so the commit depends on build time; no commit hash is stored in the repository. **Verdict unchanged: INCONCLUSIVE.** See PDFIUM_PROVENANCE.md addendum.
+
+## Evidence update 2026-12-13
+The owner-supplied upstream log (run `42640517128`, Windows x64 job `129240809321`, success) shows `gclient sync --revision origin/chromium/8149 --no-history --shallow` and 1,252/1,252 Ninja steps, but not the resolved PDFium commit, which **remains unknown**. The pypdfium2 commit `03134b87...` is not a PDFium commit. This supersedes the "logs not readable" statement in section 1 only in that the owner retrieved the Windows job log; it still names no commit. The complete record is in `docs/PHASE2B_PDFIUM_PROVENANCE_REPORT.md`, section "Evidence update 2026-12-13". Verdict **INCONCLUSIVE**; CVE-2026-130976 remains a **release blocker**; Phase 2C is not approved.

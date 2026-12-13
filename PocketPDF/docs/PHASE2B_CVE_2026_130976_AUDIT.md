@@ -38,3 +38,6 @@ FIXED — VERIFIED needs the bundled revision and a reliable source showing the 
 2. Or a replacement binary built from a commit that is recorded and already known to follow the fix (replacement assessment, Option B).
 
 CVE-2026-130976: **INCONCLUSIVE — release blocker.** The binary is for controlled development and trusted test PDFs only.
+
+## Evidence update 2026-12-13
+The owner-supplied upstream log (run `42640517128`, Windows x64 job `129240809321`, success) shows `gclient sync --revision origin/chromium/8149 --no-history --shallow` and 1,252/1,252 Ninja steps, but not the resolved PDFium commit, which **remains unknown**. The pypdfium2 commit `03134b87...` is not a PDFium commit. No fixing commit was identified and no ancestry check was possible; the fix presence is still unshown. The complete record is in `docs/PHASE2B_PDFIUM_PROVENANCE_REPORT.md`, section "Evidence update 2026-12-13". Verdict **INCONCLUSIVE**; CVE-2026-130976 remains a **release blocker**; Phase 2C is not approved.

@@ -39,5 +39,29 @@ FIXED — VERIFIED needs the bundled revision and a reliable source showing the 
 
 CVE-2026-130976: **INCONCLUSIVE — release blocker.** The binary is for controlled development and trusted test PDFs only.
 
-## Evidence update 2026-12-13
-The owner-supplied upstream log (run `42640517128`, Windows x64 job `129240809321`, success) shows `gclient sync --revision origin/chromium/8149 --no-history --shallow` and 1,252/1,252 Ninja steps, but not the resolved PDFium commit, which **remains unknown**. The pypdfium2 commit `03134b87...` is not a PDFium commit. No fixing commit was identified and no ancestry check was possible; the fix presence is still unshown. The complete record is in `docs/PHASE2B_PDFIUM_PROVENANCE_REPORT.md`, section "Evidence update 2026-12-13". Verdict **INCONCLUSIVE**; CVE-2026-130976 remains a **release blocker**; Phase 2C is not approved.
+## Evidence update 2026-12-13: upstream Windows x64 build log (does not change the verdict)
+**Source of this evidence:** supplied by the project owner, who retrieved the log while signed in to GitHub. It was **not** re-fetched in this workspace (the log still needs a signed-in session here). Status: RECORDED (user-supplied), not independently reproduced by me. The log file itself is not in the repository.
+
+| Item | Value |
+|---|---|
+| Upstream workflow run | https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128 |
+| Windows x64 job | job ID `129240809321` (URL form `.../actions/runs/42640517128/job/129240809321`, built from the two IDs) |
+| Job result | Success |
+| Sync command in the log | `gclient sync --revision origin/chromium/8149 --no-history --shallow` |
+| Build | PDFium compiled to completion, 1,252 of 1,252 Ninja steps |
+
+**What the log proves (RECORDED):** the Windows x64 PDFium was built by that job, from a checkout requested by the **branch name** `origin/chromium/8149`, shallow and without history. This confirms the earlier source-code reading (a moving branch, no commit pinned) with run evidence, and it settles that the Windows build was a source build that completed.
+**What the log does not prove:**
+- It does not state the resolved PDFium source commit SHA. No PDFium commit is recorded anywhere; none is stated here.
+- `--no-history --shallow` means a later `git log` of the build tree could not show ancestry either; the checkout is a single commit.
+- The `03134b87...` commit is the **pypdfium2** repository commit that triggered the workflow. It is not a PDFium commit and must not be used as one.
+- It does not show that the DLL in the published wheel is the output of that job (no hash of the DLL appears in the evidence supplied). Binary identity is still only "the file the workflow published", with the artefact-to-wheel link unverified.
+- It says nothing about CVE-2026-130976: the build number 159 and branch 8149 are **not** proof that the vulnerability is fixed, and the log contains no fixing commit.
+
+**Still unknown, and the exact evidence that would close it:**
+1. The resolved commit: the same job log may print the checked-out revision elsewhere (a gclient `Syncing projects` line, a `git rev-parse HEAD`, a `pdfium@<sha>` or DEPS-related line); search it for 40-hex strings and report whether any belongs to `src/pdfium`. Otherwise the job's `sbuild windows-latest` artefact or the `release_info` artefact of the run, if either records it. If none of these name it, the commit is unrecoverable from this run and a rebuild from a commit we choose and record is the only route.
+2. The fixing commit(s) for Chromium bug 574302978 (public after rollout), plus any backport to `chromium/8149`.
+3. Ancestry: an authoritative PDFium clone containing both commits, then `git merge-base --is-ancestor <fix> <build>`. Both hashes are required; an up-to-date mirror is acceptable only if it contains them.
+4. Whether the Windows DLL hash `42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29` equals the DLL in the job's artefact (a hash of the artefact's `pdfium.dll`).
+
+Verdict after this update: **INCONCLUSIVE. CVE-2026-130976 remains a release blocker.** No Windows tests were rerun for this update; the Windows results quoted elsewhere remain those recorded earlier.

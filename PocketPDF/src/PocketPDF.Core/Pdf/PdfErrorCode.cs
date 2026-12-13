@@ -35,4 +35,12 @@ public enum PdfErrorCode
     IntegrityHashInvalid,
     /// <summary>The worker is not inside a job object with the required limits, so it refuses untrusted input.</summary>
     JobLimitNotApplied,
+    /// <summary>The page index is outside the document.</summary>
+    InvalidPage,
+    /// <summary>The requested bitmap exceeds the pixel, side or byte limit (or the scale is not usable). Nothing was allocated.</summary>
+    RenderTooLarge,
+    /// <summary>The shared-memory buffer could not be created or opened, or is not the size the request needs.</summary>
+    SharedMemoryFailed,
+    /// <summary>PDFium could not load or draw the page.</summary>
+    RenderFailed,
 }

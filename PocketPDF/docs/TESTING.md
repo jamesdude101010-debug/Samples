@@ -25,3 +25,6 @@ Main suite now includes `CrashAndRestartTests` (R01-R14) on a manual monotonic c
 
 ## Smoke fixture repair (main 168 tests; 172 after the build fix: S07-S10)
 `tests/fixtures/pdf/manifest.json` lists every fixture and its expected Phase 1 result; the unit suite (`SmokeFixtureTests`) and the in-app self-test (`--fixtures`) both compare file names against it. Adding a fixture requires a manifest entry. See docs/WINDOWS_SMOKE_FAILURE_INVESTIGATION.md.
+
+## Phase 2C addendum (2026-12-13)
+Main suite 192/192 on Linux (R01-R20 added). Native suite with the real Linux PDFium 28/28 (N20-N28 added); run `POCKETPDF_PDFIUM_PATH=<libpdfium.so> dotnet run --project tests/PocketPDF.Worker.IntegrationTests`. The 19 Windows-only tests and every Windows result for this step are NOT RUN / NOT VERIFIED. W32 and W33 were extended deliberately (see the Phase 2C report).

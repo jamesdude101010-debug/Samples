@@ -11,7 +11,7 @@ namespace PocketPDF.Pdf.Pdfium;
 /// </summary>
 public sealed unsafe class PdfiumEngine : IPdfEngine
 {
-    private sealed record Doc(nint Handle, nint Data, long Size);
+    private sealed record Doc(nint Handle, nint Data, long Size, int Pages);
 
     private readonly Dictionary<int, Doc> _docs = [];
     private int _nextId;
@@ -88,11 +88,60 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
                 throw new PdfEngineException(PdfErrorCode.NotPdfOrDamaged);
             }
             var id = ++_nextId;
-            _docs[id] = new Doc(handle, data, length);
+            _docs[id] = new Doc(handle, data, length, pages);
             data = 0;   // now owned by the document
             return (id, pages);
         }
         finally { if (data != 0) NativeMemory.Free((void*)data); }
+    }
+
+    private const int BgraFormat = 4;          // FPDFBitmap_BGRA
+    private const int AnnotationFlag = 0x01;   // FPDF_ANNOT: draw appearance streams only; there is no form environment, so nothing is interactive
+
+    public (double WidthPoints, double HeightPoints) GetPageSize(int documentId, int pageIndex)
+    {
+        if (!Ready) throw new PdfEngineException(PdfErrorCode.EngineNotInitialized);
+        var doc = Find(documentId, pageIndex);
+        var page = PdfiumNative.FPDF_LoadPage(doc.Handle, pageIndex);
+        if (page == 0) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+        try
+        {
+            double w = PdfiumNative.FPDF_GetPageWidthF(page), h = PdfiumNative.FPDF_GetPageHeightF(page);
+            if (!(w > 0 && h > 0 && double.IsFinite(w) && double.IsFinite(h))) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+            return (w, h);
+        }
+        finally { PdfiumNative.FPDF_ClosePage(page); }
+    }
+
+    public void RenderInto(int documentId, int pageIndex, nint destination, long destinationBytes, int width, int height, int stride, int quarterTurns)
+    {
+        if (!Ready) throw new PdfEngineException(PdfErrorCode.EngineNotInitialized);
+        // Every number is checked before PDFium or the destination is touched.
+        if (destination == 0 || quarterTurns is < 0 or > 3 || !RenderLimits.ValidateBitmap(width, height, stride, destinationBytes, RenderLimits.MaxBitmapBytes))
+            throw new PdfEngineException(PdfErrorCode.InvalidRequest);
+        var doc = Find(documentId, pageIndex);
+        var page = PdfiumNative.FPDF_LoadPage(doc.Handle, pageIndex);
+        if (page == 0) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+        nint bitmap = 0;
+        try
+        {
+            bitmap = PdfiumNative.FPDFBitmap_CreateEx(width, height, BgraFormat, destination, stride);   // wraps the caller's buffer; PDFium never frees it
+            if (bitmap == 0) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+            PdfiumNative.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, new CULong(0xFFFFFFFF));          // opaque white paper
+            PdfiumNative.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, quarterTurns, AnnotationFlag);
+        }
+        finally
+        {
+            if (bitmap != 0) PdfiumNative.FPDFBitmap_Destroy(bitmap);
+            PdfiumNative.FPDF_ClosePage(page);
+        }
+    }
+
+    private Doc Find(int documentId, int pageIndex)
+    {
+        if (!_docs.TryGetValue(documentId, out var doc)) throw new PdfEngineException(PdfErrorCode.UnknownDocument);
+        if (pageIndex < 0 || pageIndex >= doc.Pages) throw new PdfEngineException(PdfErrorCode.InvalidPage);
+        return doc;
     }
 
     private static PdfErrorCode MapError(uint code) => code switch

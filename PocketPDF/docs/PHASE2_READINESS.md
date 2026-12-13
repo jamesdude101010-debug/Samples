@@ -30,3 +30,6 @@ Phase 1: user-reported Windows verification passed (PHASE1_WINDOWS_VERIFICATION.
 | Stage 1 readiness | Ready for genuine Windows validation; not stable |
 | Phase 2C | BLOCKED, not authorised |
 | Distribution | BLOCKED (CVE-2026-130976 INCONCLUSIVE) |
+
+## Update 2026-12-13 (Phase 2C render path)
+Phase 2C (render path only, development and testing, owner-authorised with restrictions) is implemented and Linux-tested (main 192/192, native 28/28). Windows: NOT VERIFIED. Viewer UI and later phases: not started. CVE-2026-130976: INCONCLUSIVE, release-blocking; distribution BLOCKED.

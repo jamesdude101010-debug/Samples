@@ -324,6 +324,156 @@ public sealed class NativeTests : IDisposable
         Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
     }
 
+    // ---------------------------------------------------------------- Phase 2C: render path (real PDFium, real worker process, real shared memory)
+
+    private static IEnumerable<string> SharedFiles() =>
+        OperatingSystem.IsWindows() || !Directory.Exists("/dev/shm") ? [] : Directory.GetFiles("/dev/shm", SharedBitmapBuffer.Prefix + "*");
+
+    private static (int White, int Total, bool AllOpaque) Scan(PdfBitmap b)
+    {
+        int white = 0, total = b.Width * b.Height; var opaque = true;
+        for (var i = 0; i < b.Bgra.Length; i += 4)
+        {
+            if (b.Bgra[i + 3] != 0xFF) opaque = false;
+            if (b.Bgra[i] == 0xFF && b.Bgra[i + 1] == 0xFF && b.Bgra[i + 2] == 0xFF) white++;
+        }
+        return (white, total, opaque);
+    }
+
+    [Test] public async Task N20_a_page_renders_at_the_size_the_plan_promised_with_drawn_content()
+    {
+        var before = SharedFiles().Count();
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("text.pdf"), null);
+        var size = await client.GetPageSizeAsync(doc.Handle, 0);
+        Check.True(size.WidthPoints > 0 && size.HeightPoints > 0);
+        var bmp = await client.RenderPageAsync(doc.Handle, 0, 1.0);
+        Check.True(RenderLimits.TryPlan(size.WidthPoints, size.HeightPoints, 1.0, 0, RenderLimits.MaxBitmapBytes, out var plan, out _));
+        Check.Equal((plan.Width, plan.Height, plan.Stride), (bmp.Width, bmp.Height, bmp.Stride));
+        Check.Equal((long)bmp.Stride * bmp.Height, (long)bmp.Bgra.Length);
+        var (white, total, opaque) = Scan(bmp);
+        Check.True(opaque);                                  // opaque white paper, no transparency
+        Check.True(white > 0 && white < total);              // paper and something drawn on it
+        Check.Equal(before, SharedFiles().Count());          // the shared buffer is gone after the call
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N21_scale_and_rotation_change_the_bitmap_as_planned_and_rendering_is_deterministic()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var one = await client.RenderPageAsync(doc.Handle, 0, 1.0);
+        var two = await client.RenderPageAsync(doc.Handle, 0, 2.0);
+        Check.True(Math.Abs(two.Width - 2 * one.Width) <= 1 && Math.Abs(two.Height - 2 * one.Height) <= 1);
+        var turned = await client.RenderPageAsync(doc.Handle, 0, 1.0, quarterTurns: 1);
+        Check.Equal((one.Height, one.Width), (turned.Width, turned.Height));
+        var again = await client.RenderPageAsync(doc.Handle, 0, 1.0);
+        Check.True(again.Bgra.AsSpan().SequenceEqual(one.Bgra));
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N22_every_page_of_a_multi_page_document_renders_and_bad_pages_are_refused_without_a_restart()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        for (var i = 0; i < doc.PageCount; i++) Check.True((await client.RenderPageAsync(doc.Handle, i, 0.5)).Bgra.Length > 0);
+        foreach (var bad in new[] { doc.PageCount, doc.PageCount + 1000, int.MaxValue })
+        {
+            Check.Equal(PdfErrorCode.InvalidPage, (await Expect(client.RenderPageAsync(doc.Handle, bad, 1.0))).Code);
+            Check.Equal(PdfErrorCode.InvalidPage, (await Expect(client.GetPageSizeAsync(doc.Handle, bad))).Code);
+        }
+        Check.Equal(PdfErrorCode.InvalidPage, (await Expect(client.RenderPageAsync(doc.Handle, -1, 1.0))).Code);
+        Check.Equal(1, (await client.CheckHealthAsync()).Generation);   // none of that restarted the worker
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N23_oversized_scales_are_refused_before_any_memory_is_allocated_and_the_worker_survives()
+    {
+        var before = SharedFiles().Count();
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        Check.Equal(PdfErrorCode.RenderTooLarge, (await Expect(client.RenderPageAsync(doc.Handle, 0, RenderLimits.MaxScale))).Code);   // tens of thousands of pixels a side
+        Check.Equal(PdfErrorCode.RenderTooLarge, (await Expect(client.RenderPageAsync(doc.Handle, 0, RenderLimits.MaxScale * 2))).Code);
+        Check.Equal(PdfErrorCode.RenderTooLarge, (await Expect(client.RenderPageAsync(doc.Handle, 0, 0))).Code);
+        Check.Equal(PdfErrorCode.RenderTooLarge, (await Expect(client.RenderPageAsync(doc.Handle, 0, double.NaN))).Code);
+        Check.Equal(before, SharedFiles().Count());                     // refused before a buffer was even created
+        Check.Equal(1, (await client.CheckHealthAsync()).Generation);
+        Check.True((await client.RenderPageAsync(doc.Handle, 0, 1.0)).Bgra.Length > 0);   // and it still works
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N24_a_large_but_allowed_bitmap_renders_through_shared_memory()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var size = await client.GetPageSizeAsync(doc.Handle, 0);
+        var scale = Math.Floor(Math.Sqrt(30_000_000.0 / (size.WidthPoints * size.HeightPoints)) * 10) / 10;   // about 30 megapixels
+        var bmp = await client.RenderPageAsync(doc.Handle, 0, scale);
+        Check.True((long)bmp.Width * bmp.Height > 20_000_000 && (long)bmp.Width * bmp.Height <= RenderLimits.MaxPixels);
+        Check.True(Scan(bmp).AllOpaque);
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N25_closed_unknown_and_stale_documents_cannot_be_rendered()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        await client.CloseAsync(doc.Handle);
+        Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.RenderPageAsync(doc.Handle, 0, 1.0))).Code);
+        Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.RenderPageAsync(new PdfDocumentHandle(doc.Handle.Generation, 9999), 0, 1.0))).Code);
+        Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.RenderPageAsync(new PdfDocumentHandle(doc.Handle.Generation + 5, doc.Handle.DocumentId), 0, 1.0))).Code);
+        Check.Equal(1, (await client.CheckHealthAsync()).Generation);
+    }
+
+    [Test] public async Task N26_every_trusted_fixture_that_opens_also_renders_including_the_action_and_encrypted_ones()
+    {
+        var before = SharedFiles().Count();
+        var client = Make();
+        foreach (var name in new[] { "one-page.pdf", "multi-page.pdf", "text.pdf", "images.pdf", "large.pdf", "actions.pdf", "password-protected.pdf" })
+        {
+            var doc = await client.OpenAsync(Fx(name), name.StartsWith("password") ? Password : null);
+            var bmp = await client.RenderPageAsync(doc.Handle, 0, 1.0);
+            Check.True(Scan(bmp).AllOpaque, name);
+            await client.CloseAsync(doc.Handle);
+        }
+        Check.Equal(1, (await client.CheckHealthAsync()).Generation);   // rendering the action fixture did not disturb the worker
+        Check.Equal(before, SharedFiles().Count());
+    }
+
+    [Test] public async Task N27_cancelling_a_render_leaves_no_shared_buffer_and_a_usable_client()
+    {
+        var before = SharedFiles().Count();
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("large.pdf"), null);
+        using (var pre = new CancellationTokenSource())
+        {
+            pre.Cancel();
+            try { await client.RenderPageAsync(doc.Handle, 0, 4.0, 0, pre.Token); throw new Exception("Expected cancellation."); } catch (OperationCanceledException) { }
+        }
+        using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(2)))
+        {
+            try { await client.RenderPageAsync(doc.Handle, 0, 6.0, 0, soon.Token); }                      // may finish first on a fast machine
+            catch (Exception e) when (e is OperationCanceledException or PdfWorkerException { Code: PdfErrorCode.Cancelled }) { }
+        }
+        Check.Equal(before, SharedFiles().Count());
+        var doc2 = await client.OpenAsync(Fx("one-page.pdf"), null);                                          // after a possible restart
+        Check.True((await client.RenderPageAsync(doc2.Handle, 0, 1.0)).Bgra.Length > 0);
+        await client.CloseAsync(doc2.Handle);
+    }
+
+    [Test] public async Task N28_rendering_does_not_change_the_documents_memory_accounting_or_leave_the_worker_busy()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("text.pdf"), null);
+        var h0 = await client.CheckHealthAsync();
+        for (var i = 0; i < 5; i++) await client.RenderPageAsync(doc.Handle, 0, 1.0);
+        var h1 = await client.CheckHealthAsync();
+        Check.Equal(h0.NativeBytes, h1.NativeBytes);   // the bitmap lives in shared memory, not in the document budget
+        Check.Equal(WorkerState.Ready, h1.State);
+        Check.Equal(1, h1.OpenDocuments);
+        await client.CloseAsync(doc.Handle);
+    }
+
     // NOT SUPPORTED: cancellation of a PDFium open that is already running. FPDF_LoadMemDocument64 has no pause or cancel hook, and
     // the worker reads its next message only after the current one finishes. The only mechanism is the bounded kill tested above.
 }

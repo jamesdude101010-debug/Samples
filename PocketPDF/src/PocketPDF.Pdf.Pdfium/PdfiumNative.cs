@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace PocketPDF.Pdf.Pdfium;
 
 /// <summary>
-/// The Phase 2A bindings, reduced to what Stage 1 uses. C "unsigned long" is 32 bits on Windows and 64 bits on Linux,
+/// The Phase 2A bindings, reduced to what Stage 1 and the Phase 2C render path use. C "unsigned long" is 32 bits on Windows and 64 bits on Linux,
 /// so it is always <see cref="CULong"/>. Only the worker process may call these.
 /// </summary>
 internal static partial class PdfiumNative
@@ -13,7 +13,8 @@ internal static partial class PdfiumNative
     private static bool _resolverSet;
 
     public static readonly string[] RequiredExports =
-        ["FPDF_InitLibraryWithConfig", "FPDF_DestroyLibrary", "FPDF_LoadMemDocument64", "FPDF_CloseDocument", "FPDF_GetLastError", "FPDF_GetPageCount"];
+        ["FPDF_InitLibraryWithConfig", "FPDF_DestroyLibrary", "FPDF_LoadMemDocument64", "FPDF_CloseDocument", "FPDF_GetLastError", "FPDF_GetPageCount",
+         "FPDF_LoadPage", "FPDF_ClosePage", "FPDF_GetPageWidthF", "FPDF_GetPageHeightF", "FPDFBitmap_CreateEx", "FPDFBitmap_FillRect", "FPDFBitmap_Destroy", "FPDF_RenderPageBitmap"];
 
     /// <summary>Loads an explicit absolute path. The library search path is never used.</summary>
     /// <summary>Number of times a native load was attempted in this process. Lets tests prove that a refused hash never reaches the loader.</summary>
@@ -38,4 +39,14 @@ internal static partial class PdfiumNative
     [LibraryImport(Lib)] internal static partial void FPDF_CloseDocument(nint document);
     [LibraryImport(Lib)] internal static partial CULong FPDF_GetLastError();
     [LibraryImport(Lib)] internal static partial int FPDF_GetPageCount(nint document);
+
+    // Phase 2C (render path). Same signatures as the Phase 2A spike, which ran them on Linux and Windows. No form environment, no text or annotation-editing APIs.
+    [LibraryImport(Lib)] internal static partial nint FPDF_LoadPage(nint document, int index);
+    [LibraryImport(Lib)] internal static partial void FPDF_ClosePage(nint page);
+    [LibraryImport(Lib)] internal static partial float FPDF_GetPageWidthF(nint page);
+    [LibraryImport(Lib)] internal static partial float FPDF_GetPageHeightF(nint page);
+    [LibraryImport(Lib)] internal static partial nint FPDFBitmap_CreateEx(int width, int height, int format, nint firstScan, int stride);
+    [LibraryImport(Lib)] internal static partial int FPDFBitmap_FillRect(nint bitmap, int left, int top, int width, int height, CULong color);
+    [LibraryImport(Lib)] internal static partial void FPDFBitmap_Destroy(nint bitmap);
+    [LibraryImport(Lib)] internal static partial void FPDF_RenderPageBitmap(nint bitmap, nint page, int startX, int startY, int sizeX, int sizeY, int rotate, int flags);
 }

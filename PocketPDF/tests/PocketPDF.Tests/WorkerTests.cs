@@ -444,11 +444,13 @@ public sealed class WorkerTests : IDisposable
         throw new DirectoryNotFoundException();
     }
 
-    [Test] public void W32_the_pdfium_bindings_import_exactly_the_six_audited_functions_and_no_action_or_form_api()
+    [Test] public void W32_the_pdfium_bindings_import_exactly_the_audited_functions_and_no_action_or_form_api()
     {
         var text = File.ReadAllText(Path.Combine(SourceRoot(), "src", "PocketPDF.Pdf.Pdfium", "PdfiumNative.cs"));
         var imported = System.Text.RegularExpressions.Regex.Matches(text, @"\[LibraryImport\(Lib\)\][^;]*?\b(FPDF\w+)\(").Select(m => m.Groups[1].Value).Order().ToArray();
-        Check.Equal("FPDF_CloseDocument,FPDF_DestroyLibrary,FPDF_GetLastError,FPDF_GetPageCount,FPDF_InitLibraryWithConfig,FPDF_LoadMemDocument64", string.Join(",", imported));
+        // Phase 2C deliberately extends the six Stage 1 functions by the eight render functions that the Phase 2A spike exercised
+        // (docs/PHASE2C_RENDER_PATH_REPORT.md). The list is still exact: any other import, and every banned name below, still fails.
+        Check.Equal("FPDF_CloseDocument,FPDF_ClosePage,FPDF_DestroyLibrary,FPDF_GetLastError,FPDF_GetPageCount,FPDF_GetPageHeightF,FPDF_GetPageWidthF,FPDF_InitLibraryWithConfig,FPDF_LoadMemDocument64,FPDF_LoadPage,FPDF_RenderPageBitmap,FPDFBitmap_CreateEx,FPDFBitmap_Destroy,FPDFBitmap_FillRect", string.Join(",", imported));
         foreach (var banned in new[] { "FORM_", "FPDFDOC_Init", "FPDFAction", "FPDFLink_GetAction", "FPDF_FFL", "FPDFDOC_ExitFormFill", "FPDFAnnot", "FPDF_FORMFILLINFO", "FSDK_", "IPDF_JS", "SetFormFieldHighlight", "FPDFDoc_Get" })
             Check.True(!text.Contains(banned, StringComparison.Ordinal), banned);
         // The init config must keep V8 out: no isolate, no embedder slot, no platform.
@@ -459,7 +461,8 @@ public sealed class WorkerTests : IDisposable
     [Test] public void W33_the_protocol_offers_no_operation_that_asks_the_host_to_act_and_answers_carry_no_text()
     {
         var ops = typeof(WorkerOps).GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).Where(v => !v.StartsWith("test.")).Order().ToArray();
-        Check.Equal("close,init,open,ping,shutdown", string.Join(",", ops));
+        // Phase 2C adds pagesize and render. Both only describe pixels and sizes; neither returns text or asks the host to act (checked below).
+        Check.Equal("close,init,open,pagesize,ping,render,shutdown", string.Join(",", ops));
         Check.True(typeof(WorkerResponse).GetProperties().All(p => p.PropertyType != typeof(string)));   // nothing a host could open, run or send
         var hostSource = File.ReadAllText(Path.Combine(SourceRoot(), "src", "PocketPDF.Application", "PdfWorkerClient.cs"));
         foreach (var banned in new[] { "Process.Start(\"", "UseShellExecute = true", "Launch" })

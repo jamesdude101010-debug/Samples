@@ -47,6 +47,24 @@ public sealed class WorkerHost(IPdfEngine engine, bool testHooks)
         finally { System.Runtime.InteropServices.NativeMemory.Free(block); }
     }
 
+    /// <summary>
+    /// Renders into a host-created shared buffer. The worker trusts nothing in the request: it reads the page size itself, makes the
+    /// same plan the host made, requires the request to match it exactly, and only then maps the buffer at that exact size.
+    /// </summary>
+    private WorkerResponse Render(WorkerRequest r)
+    {
+        if (!SharedBitmapBuffer.IsValidName(r.SharedName)) return Fail(r.Id, PdfErrorCode.InvalidRequest);
+        var (pw, ph) = engine.GetPageSize(r.DocumentId, r.PageIndex);
+        if (!RenderLimits.TryPlan(pw, ph, r.Scale, r.QuarterTurns, r.MaxBitmapBytes, out var plan, out var error)) return Fail(r.Id, error);
+        if (r.Width != plan.Width || r.Height != plan.Height || r.Stride != plan.Stride || r.QuarterTurns != plan.QuarterTurns) return Fail(r.Id, PdfErrorCode.InvalidRequest);
+        SharedBitmapBuffer buffer;
+        try { buffer = SharedBitmapBuffer.Open(r.SharedName!, plan.Bytes); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return Fail(r.Id, PdfErrorCode.SharedMemoryFailed); }
+        using (buffer)
+            engine.RenderInto(r.DocumentId, r.PageIndex, buffer.Pointer, plan.Bytes, plan.Width, plan.Height, plan.Stride, plan.QuarterTurns);
+        return Ok(r.Id) with { Width = plan.Width, Height = plan.Height, Stride = plan.Stride, PageWidthPoints = pw, PageHeightPoints = ph };
+    }
+
     private WorkerResponse Ok(int id) => new(id, true, EngineReady: engine.Ready, OpenDocuments: engine.OpenDocuments, NativeBytes: engine.NativeBytes, ProcessId: Environment.ProcessId);
     private WorkerResponse Fail(int id, PdfErrorCode code) => Ok(id) with { Ok = false, Error = code };
 
@@ -69,6 +87,13 @@ public sealed class WorkerHost(IPdfEngine engine, bool testHooks)
                 case WorkerOps.Close:
                     engine.Close(r.DocumentId);
                     return Ok(r.Id);
+                case WorkerOps.PageSize:
+                {
+                    var (pw, ph) = engine.GetPageSize(r.DocumentId, r.PageIndex);
+                    return Ok(r.Id) with { PageWidthPoints = pw, PageHeightPoints = ph };
+                }
+                case WorkerOps.Render:
+                    return Render(r);
                 case WorkerOps.TestCrash when testHooks:
                     // Abrupt termination with no cleanup and no crash reporting: the exit is immediate and the same on every system.
                     System.Diagnostics.Process.GetCurrentProcess().Kill();

@@ -184,3 +184,6 @@ The host never loads PDFium. The worker is crash isolation plus a Windows job-ob
 
 ### Worker client lifecycle (corrective pass)
 States NotStarted, Starting, Running, Failed, Stopping, Stopped. A limiter is required; the worker verifies its own job limits, then the library SHA-256, then loads PDFium. Cancellation never interrupts PDFium. The app does not use the worker yet.
+
+## Render path (Phase 2C, development only)
+App -> `IPdfDocumentService.RenderPageAsync` -> `PdfWorkerClient` -> pipe (sizes and names only) -> `WorkerHost` -> `PdfiumEngine` -> **host-created shared buffer** -> host copies the pixels into a `PdfBitmap`. The host plans the bitmap with `RenderLimits.TryPlan` and the worker independently makes the same plan and requires an exact match; pixels never cross the pipe. See `docs/PHASE2C_RENDER_PATH_REPORT.md`. Still not a sandbox: the worker is crash isolation plus a Job Object memory limit. Verified on Linux only.

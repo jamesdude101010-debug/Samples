@@ -47,3 +47,11 @@ assignment; no memory limit on Linux; in-flight Open cancel not independently pr
 
 ## Corrective pass 2026-12-03
 The current list is `PHASE2B_STAGE1_KNOWN_ISSUES.md`. Earlier numbered items about the 128 MiB limit, optional hash and optional limiter are superseded.
+
+## Phase 2C render path (2026-12-13)
+Supersedes items 8 and 9 above. Full list and limits: `docs/PHASE2C_RENDER_PATH_REPORT.md`.
+1. Rendering and shared memory exist now but were executed on **Linux only**. The Windows named-section path, its default (non-hardened) access, and the Windows Job Object accounting of a mapped view are **NOT VERIFIED**.
+2. No viewer UI uses the render path yet; the WPF project was not built or changed.
+3. A worker that returns an inconsistent bitmap description is rejected by code, but no end-to-end test makes a real worker do so.
+4. Render time and memory are unmeasured; the host keeps one managed copy of each returned bitmap.
+5. CVE-2026-130976 remains INCONCLUSIVE; rendering parses untrusted-capable content inside a worker that is not an OS sandbox. Trusted local fixtures only; no distribution.

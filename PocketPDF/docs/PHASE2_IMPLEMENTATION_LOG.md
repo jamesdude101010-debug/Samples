@@ -27,3 +27,6 @@ Baseline recorded (`test-results/stabilization/BASELINE.md`); budget model, boun
 
 ## Phase 2B Stage 1 corrective pass (2026-12-03)
 Seven review findings addressed: lifecycle rewrite, mandatory SHA-256, mandatory limiter with worker-side job verification, strict memory validation, causal Windows job tests (NOT RUN), accurate cancellation tests, Windows CI native stage (NOT RUN). Main suite 148/148, native 19/19, S2 68/0/2. Verdict CONDITIONAL PASS. Windows validation outstanding. Phase 2C not started and not approved. See PHASE2B_STAGE1_CORRECTIVE_REPORT.md.
+
+## Phase 2C render path (2026-12-13)
+Owner-approved scope: worker render op, shared-memory bitmap return, validation, tests; no UI. Linux main 192/192, native 28/28; Windows NOT VERIFIED. See `PHASE2C_RENDER_PATH_REPORT.md`. Later phases not started.

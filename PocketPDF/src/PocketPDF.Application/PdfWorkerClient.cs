@@ -150,6 +150,63 @@ public sealed class PdfWorkerClient : IPdfDocumentService
         finally { Leave(); }
     }
 
+    public async Task<PdfPageSize> GetPageSizeAsync(PdfDocumentHandle handle, int pageIndex, CancellationToken ct = default)
+    {
+        if (pageIndex < 0) throw new PdfWorkerException(PdfErrorCode.InvalidPage, "The page number is not valid.");
+        await EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ThrowIfClosing();
+            RequireCurrent(handle);
+            var r = await RoundTripCheckedAsync(new WorkerRequest(0, WorkerOps.PageSize, DocumentId: handle.DocumentId, PageIndex: pageIndex), limits.RequestTimeout, ct).ConfigureAwait(false);
+            return new PdfPageSize(r.PageWidthPoints, r.PageHeightPoints);
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>
+    /// Both round trips (page size, then render) run under one hold of the worker gate, so the document cannot be closed or the worker
+    /// replaced between them. The host decides the plan, creates a shared buffer of exactly that size, and checks the worker's answer
+    /// against the plan before it copies a single pixel. A timeout or cancellation that the worker does not answer in time kills the
+    /// worker (existing rule), so no process is left writing into the buffer when it is released.
+    /// </summary>
+    public async Task<PdfBitmap> RenderPageAsync(PdfDocumentHandle handle, int pageIndex, double scale, int quarterTurns = 0, CancellationToken ct = default)
+    {
+        if (pageIndex < 0) throw new PdfWorkerException(PdfErrorCode.InvalidPage, "The page number is not valid.");
+        await EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ThrowIfClosing();
+            RequireCurrent(handle);
+            var maxBytes = Math.Min(limits.RenderReserveBytes, RenderLimits.MaxBitmapBytes);
+            var size = await RoundTripCheckedAsync(new WorkerRequest(0, WorkerOps.PageSize, DocumentId: handle.DocumentId, PageIndex: pageIndex), limits.RequestTimeout, ct).ConfigureAwait(false);
+            if (!RenderLimits.TryPlan(size.PageWidthPoints, size.PageHeightPoints, scale, quarterTurns, maxBytes, out var plan, out var error))
+                throw new PdfWorkerException(error, $"The page cannot be rendered at this size: {error}.");   // refused before any memory is allocated
+
+            SharedBitmapBuffer buffer;
+            try { buffer = SharedBitmapBuffer.Create(SharedBitmapBuffer.NewName(), plan.Bytes); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or OutOfMemoryException or ArgumentException or NotSupportedException)
+            { throw new PdfWorkerException(PdfErrorCode.SharedMemoryFailed, "The shared bitmap buffer could not be created."); }
+            using (buffer)
+            {
+                var request = new WorkerRequest(0, WorkerOps.Render, DocumentId: handle.DocumentId, PageIndex: pageIndex, Scale: scale, QuarterTurns: plan.QuarterTurns,
+                    SharedName: buffer.Name, Width: plan.Width, Height: plan.Height, Stride: plan.Stride, MaxBitmapBytes: maxBytes);
+                var response = await RoundTripCheckedAsync(request, limits.RequestTimeout, ct).ConfigureAwait(false);
+                // The answer must describe exactly the bitmap that was planned; anything else is a protocol violation by the worker.
+                if (response.Width != plan.Width || response.Height != plan.Height || response.Stride != plan.Stride || !RenderLimits.ValidateBitmap(response.Width, response.Height, response.Stride, buffer.Length, maxBytes))
+                    throw Fail(PdfErrorCode.ProtocolError);
+                return new PdfBitmap(plan.Width, plan.Height, plan.Stride, buffer.CopyOut(plan.Bytes));
+            }
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>A handle from an earlier worker generation, or a worker that is not running, means the document is gone.</summary>
+    private void RequireCurrent(PdfDocumentHandle handle)
+    {
+        if (handle.Generation != _generation || Current != Life.Running) throw new PdfWorkerException(PdfErrorCode.UnknownDocument, "The document is no longer open in the worker.");
+    }
+
     internal async Task<WorkerResponse> SendAsync(WorkerRequest request, CancellationToken ct, TimeSpan? timeout = null)
     {
         ThrowIfClosing();

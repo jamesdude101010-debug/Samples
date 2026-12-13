@@ -1,0 +1,49 @@
+# Known remaining issues
+
+
+| Issue | Basis |
+|---|---|
+| Only the PDF header is checked: truncated and password-protected files open as information tabs | Tested; expected until Phase 2 |
+| Changing "number of recent files" applies at once and cannot be undone; arrow keys on the closed list change it immediately | Code review |
+| Keyboard focus may be lost after pinning or removing a recent entry because the list is rebuilt | Code review |
+| "Open file location" checks the file on the UI thread and may stall on an unreachable network path | Code review |
+| A timed-out file check cannot be cancelled and finishes or fails in the background | Design |
+| With "Reopen documents", a file unavailable at one startup is dropped from the reopen list | Code review |
+| If a data file stays unreadable and a setting is then changed, it is overwritten; one backup of it remains | Design |
+| Two different path spellings of one file (such as a mapped drive and a network path) make two tabs | Code review |
+| Up to eight daily log files are kept, although the design says seven | Code review |
+| Recent entries on network shares cause Windows to access the share | Design |
+| Dragging from Explorer into an app run as administrator is blocked by Windows | Windows behaviour |
+| Message boxes are not themed; a second launch is refused and passes no files | Design |
+
+Removed after the user-reported Windows verification: "never compiled or run on Windows", the unproven warnings-as-errors build and the never-run GUI smoke test. Manual visual checks remain open.
+
+## PDFium spike (Phase 2A; not part of the app)
+| Issue | Basis |
+|---|---|
+| Spike not run on Windows; pipe access list, named shared memory and job limit never executed | Not executed |
+| CVE-2026-130976 fix not confirmed for PDFium 159.0.8149 (CVSS High, Chromium Medium; blocks SECURITY PASS; audit verdict INCONCLUSIVE, PHASE2_S2_CVE_AUDIT.md) | Research |
+| New JavaScript matrix not yet run on Windows; 3 of 20 triggers have no delivery signal; DLL unsigned; PDFium commit inside the binary unverified | Method limit |
+| Whole file is held in memory twice while loading | Design; use custom loading in 2B |
+| A running render can only be stopped by killing the worker; no restart limit yet | Not implemented |
+| No RTL, CJK page-text or embedded-font fixtures yet | Not tested |
+
+## Phase 2B Stage 1
+See "Known limitations" in `PHASE2B_STAGE1_REPORT.md`: Windows job object/pipe/DLL load unexecuted; unlimited window before job
+assignment; no memory limit on Linux; in-flight Open cancel not independently proven; App not wired to the worker yet; CVE-2026-130976 unresolved (trusted PDFs only).
+
+## Stabilization (2026-12-02), supersedes the Stage 1 list where they differ
+1. **Windows: nothing in Stage 1 has run** (job object, pipe ACL, pdfium.dll load, WindowsOnlyTests, S2 spike, JavaScript matrix). NOT RUN, not PASS.
+2. CVE-2026-130976 INCONCLUSIVE; binary development-only.
+3. [superseded 2026-12-03: now 64 MiB, 4 documents] Default file limit is now 128 MiB (was 512 MiB) so the budget fits; `ParseOverheadFactor` 2.0 and the 96 MiB managed reserve are **assumptions, not measurements**.
+4. Cancellation never interrupts PDFium: an in-flight request either answers within the grace period or the worker is killed (all its documents are lost). A separate pipe reader or a PDFium pause callback was evaluated and not built.
+5. Passwords exist as managed strings (host and worker) during open; not zeroed.
+6. Job object is not a sandbox. Files, network, registry, handles and tokens are not restricted. UI restrictions and a restricted token or AppContainer are proposals only.
+7. The short window between process start and job assignment remains.
+8. Pixel limits are enforced in `RenderLimits` (tested) and in the spike; nothing renders in production yet.
+9. Shared memory does not exist in Stage 1; ownership and cleanup of shared memory are untested because there is nothing to test.
+10. Kill-on-close (worker dies when the host is killed) has no automated test.
+11. Worker tests use short timeouts (hundreds of ms to a few seconds); one unexplained single failure was seen once on a cold machine (see PHASE2B_STAGE1_STABILIZATION_REPORT.md H0).
+
+## Corrective pass 2026-12-03
+The current list is `PHASE2B_STAGE1_KNOWN_ISSUES.md`. Earlier numbered items about the 128 MiB limit, optional hash and optional limiter are superseded.

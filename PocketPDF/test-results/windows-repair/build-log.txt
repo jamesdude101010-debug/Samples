@@ -1,0 +1,71 @@
+OS: Linux 6.18.44-fc-v1252 / "Ubuntu 24.04.5 LTS"
+dotnet SDK: 10.0.115
+== dotnet build src/PocketPDF.Platform.Windows/PocketPDF.Platform.Windows.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  PocketPDF.Core -> /home/claude/phase4/PocketPDF/src/PocketPDF.Core/bin/Release/net10.0/PocketPDF.Core.dll
+  PocketPDF.Platform.Windows -> /home/claude/phase4/PocketPDF/src/PocketPDF.Platform.Windows/bin/Release/net10.0-windows/PocketPDF.Platform.Windows.dll
+exit=0
+== dotnet build src/PocketPDF.Worker/PocketPDF.Worker.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  PocketPDF.Conversion -> /home/claude/phase4/PocketPDF/src/PocketPDF.Conversion/bin/Release/net10.0/PocketPDF.Conversion.dll
+  PocketPDF.Core -> /home/claude/phase4/PocketPDF/src/PocketPDF.Core/bin/Release/net10.0/PocketPDF.Core.dll
+  PocketPDF.Ocr -> /home/claude/phase4/PocketPDF/src/PocketPDF.Ocr/bin/Release/net10.0/PocketPDF.Ocr.dll
+  PocketPDF.Pdf.Pdfium -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Pdfium/bin/Release/net10.0/PocketPDF.Pdf.Pdfium.dll
+  PocketPDF.Pdf.Qpdf -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Qpdf/bin/Release/net10.0/PocketPDF.Pdf.Qpdf.dll
+  PocketPDF.Pdf.Structure -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Structure/bin/Release/net10.0/PocketPDF.Pdf.Structure.dll
+  PocketPDF.Redaction -> /home/claude/phase4/PocketPDF/src/PocketPDF.Redaction/bin/Release/net10.0/PocketPDF.Redaction.dll
+  PocketPDF.Security -> /home/claude/phase4/PocketPDF/src/PocketPDF.Security/bin/Release/net10.0/PocketPDF.Security.dll
+  PocketPDF.Signing -> /home/claude/phase4/PocketPDF/src/PocketPDF.Signing/bin/Release/net10.0/PocketPDF.Signing.dll
+  PocketPDF.Worker -> /home/claude/phase4/PocketPDF/src/PocketPDF.Worker/bin/Release/net10.0/PocketPDF.Worker.dll
+exit=0
+== dotnet build src/PocketPDF.Application/PocketPDF.Application.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  PocketPDF.Application -> /home/claude/phase4/PocketPDF/src/PocketPDF.Application/bin/Release/net10.0/PocketPDF.Application.dll
+  PocketPDF.Core -> /home/claude/phase4/PocketPDF/src/PocketPDF.Core/bin/Release/net10.0/PocketPDF.Core.dll
+exit=0
+== dotnet build tests/PocketPDF.Tests/PocketPDF.Tests.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  PocketPDF.Application -> /home/claude/phase4/PocketPDF/src/PocketPDF.Application/bin/Release/net10.0/PocketPDF.Application.dll
+  PocketPDF.Conversion -> /home/claude/phase4/PocketPDF/src/PocketPDF.Conversion/bin/Release/net10.0/PocketPDF.Conversion.dll
+  PocketPDF.Core -> /home/claude/phase4/PocketPDF/src/PocketPDF.Core/bin/Release/net10.0/PocketPDF.Core.dll
+  PocketPDF.Ocr -> /home/claude/phase4/PocketPDF/src/PocketPDF.Ocr/bin/Release/net10.0/PocketPDF.Ocr.dll
+  PocketPDF.Pdf.Pdfium -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Pdfium/bin/Release/net10.0/PocketPDF.Pdf.Pdfium.dll
+  PocketPDF.Pdf.Qpdf -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Qpdf/bin/Release/net10.0/PocketPDF.Pdf.Qpdf.dll
+  PocketPDF.Pdf.Structure -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Structure/bin/Release/net10.0/PocketPDF.Pdf.Structure.dll
+  PocketPDF.Presentation -> /home/claude/phase4/PocketPDF/src/PocketPDF.Presentation/bin/Release/net10.0/PocketPDF.Presentation.dll
+  PocketPDF.Redaction -> /home/claude/phase4/PocketPDF/src/PocketPDF.Redaction/bin/Release/net10.0/PocketPDF.Redaction.dll
+  PocketPDF.Security -> /home/claude/phase4/PocketPDF/src/PocketPDF.Security/bin/Release/net10.0/PocketPDF.Security.dll
+  PocketPDF.Signing -> /home/claude/phase4/PocketPDF/src/PocketPDF.Signing/bin/Release/net10.0/PocketPDF.Signing.dll
+  PocketPDF.Storage -> /home/claude/phase4/PocketPDF/src/PocketPDF.Storage/bin/Release/net10.0/PocketPDF.Storage.dll
+  PocketPDF.Tests -> /home/claude/phase4/PocketPDF/tests/PocketPDF.Tests/bin/Release/net10.0/PocketPDF.Tests.dll
+  PocketPDF.Worker -> /home/claude/phase4/PocketPDF/src/PocketPDF.Worker/bin/Release/net10.0/PocketPDF.Worker.dll
+exit=0
+== dotnet build tests/PocketPDF.Worker.IntegrationTests/PocketPDF.Worker.IntegrationTests.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  PocketPDF.Application -> /home/claude/phase4/PocketPDF/src/PocketPDF.Application/bin/Release/net10.0/PocketPDF.Application.dll
+  PocketPDF.Conversion -> /home/claude/phase4/PocketPDF/src/PocketPDF.Conversion/bin/Release/net10.0/PocketPDF.Conversion.dll
+  PocketPDF.Core -> /home/claude/phase4/PocketPDF/src/PocketPDF.Core/bin/Release/net10.0/PocketPDF.Core.dll
+  PocketPDF.Ocr -> /home/claude/phase4/PocketPDF/src/PocketPDF.Ocr/bin/Release/net10.0/PocketPDF.Ocr.dll
+  PocketPDF.Pdf.Pdfium -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Pdfium/bin/Release/net10.0/PocketPDF.Pdf.Pdfium.dll
+  PocketPDF.Pdf.Qpdf -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Qpdf/bin/Release/net10.0/PocketPDF.Pdf.Qpdf.dll
+  PocketPDF.Pdf.Structure -> /home/claude/phase4/PocketPDF/src/PocketPDF.Pdf.Structure/bin/Release/net10.0/PocketPDF.Pdf.Structure.dll
+  PocketPDF.Redaction -> /home/claude/phase4/PocketPDF/src/PocketPDF.Redaction/bin/Release/net10.0/PocketPDF.Redaction.dll
+  PocketPDF.Security -> /home/claude/phase4/PocketPDF/src/PocketPDF.Security/bin/Release/net10.0/PocketPDF.Security.dll
+  PocketPDF.Signing -> /home/claude/phase4/PocketPDF/src/PocketPDF.Signing/bin/Release/net10.0/PocketPDF.Signing.dll
+  PocketPDF.Worker -> /home/claude/phase4/PocketPDF/src/PocketPDF.Worker/bin/Release/net10.0/PocketPDF.Worker.dll
+  PocketPDF.Worker.IntegrationTests -> /home/claude/phase4/PocketPDF/tests/PocketPDF.Worker.IntegrationTests/bin/Release/net10.0/PocketPDF.Worker.IntegrationTests.dll
+exit=0
+== dotnet build tools/s2-spike/S2Spike/S2Spike.csproj --no-incremental -c Release
+    0 Error(s)
+    0 Warning(s)
+  S2Spike -> /home/claude/phase4/PocketPDF/tools/s2-spike/S2Spike/bin/Release/net10.0/S2Spike.dll
+exit=0
+== dotnet build src/PocketPDF.App/PocketPDF.App.csproj -c Release
+    1 Error(s)
+/usr/lib/dotnet/sdk/10.0.115/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(120,5): error NETSDK1100: To build a project targeting Windows on this operating system, set the EnableWindowsTargeting property to true. [/home/claude/phase4/PocketPDF/src/PocketPDF.App/PocketPDF.App.csproj]
+exit=1

@@ -1,0 +1,141 @@
+
+== Environment
+UTC 2026-12-02 02:24
+OS Ubuntu 24.04.5 LTS, X64, .NET 10.0.15
+logical CPUs 2, memory available to runtime 4.4 GiB
+native library libpdfium.so, 8271176 bytes, SHA-256 c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9
+
+== Binding
+PASS  all 51 imported functions exist in the library
+
+== Open, page count, size (existing repository fixtures)
+PASS  one-page.pdf: opens with 1 pages, all A4 | pages=1
+PASS  multi-page.pdf: opens with 25 pages, all A4 | pages=25
+PASS  text.pdf: opens with 3 pages, all A4 | pages=3
+PASS  images.pdf: opens with 2 pages, all A4 | pages=2
+PASS  large.pdf: opens with 6 pages, all A4 | pages=6
+
+== Rendering
+PASS  one-page.pdf page 1 renders non-blank at 72 DPI | 595x842, non-white pixels=1226
+PASS  text.pdf page 1 renders non-blank at 72 DPI | 595x842, non-white pixels=81975
+PASS  images.pdf page 1 renders non-blank at 72 DPI | 595x842, non-white pixels=77361
+PASS  large.pdf page 1 renders non-blank at 72 DPI | 595x842, non-white pixels=271441
+PASS  multi-page.pdf: every page renders and neighbouring pages differ | 25 distinct images
+PASS  higher scale gives proportionally larger bitmap | 1786x2526
+
+== Rotation and geometry
+PASS  page /Rotate 0,90,180,270: reported rotation, displayed size and marker corner | 0: rot=0 200x400 marker=TL; 90: rot=1 400x200 marker=TR; 180: rot=2 200x400 marker=BR; 270: rot=3 400x200 marker=BL
+PASS  temporary view rotation 0..3 moves the marker clockwise | 200x400:TL 400x200:TR 200x400:BR 400x200:BL
+PASS  different page size is reported | (600, 200)
+PASS  14400x14400 pt page: oversized render is refused before allocation; small scale works | refused=True, small=720x720
+
+== Text, boxes, search
+PASS  one-page.pdf text and character boxes | 33 chars, all boxes inside the page; text="PocketPDF test file - page 1 of 1"
+PASS  text-500.pdf: page 437 contains its own marker only | pages=500, chars=4305
+PASS  native find: case-insensitive and case-sensitive counts, with highlight rectangles | ignore-case=55, case=0, whole-word 'qui'=0, partial 'qui'=55
+PASS  image-only and scanned pages yield no text | characters=0, scanned page renders with ink
+
+== Metadata and outline
+PASS  Unicode metadata | Outline test – Ünïcode 日本
+PASS  two-level outline with destinations | 0:Chapter 1>0 | 1:Section 1.1 – café>1 | 1:Section 1.2>2 | 0:Chapter 2 日本>4
+PASS  document without outline gives an empty list
+
+== Passwords and damaged input
+PASS  encrypted: no password -> error 4 | code=4
+PASS  encrypted: wrong password -> error 4 | code=4
+PASS  encrypted: retry with correct password opens and renders | pages=1
+PASS  corrupted-header.pdf is rejected with a format error | code=3
+PASS  renamed-image.pdf is rejected with a format error | code=3
+PASS  corrupted-truncated.pdf: no crash; behaviour recorded | rejected, code=3
+PASS  empty input is rejected | code=3
+PASS  200 mutated inputs (truncations and byte flips of two fixtures): no crash | opened=79, rejected=121, later errors=4 (smoke test, not fuzzing)
+
+== Ownership and memory
+PASS  double dispose is safe and use after dispose throws a managed exception
+PASS  600 open/render/text/close cycles: no handle leak, bounded memory growth | working set after 200/400/600 cycles: 73/66/67 MB
+PASS  render all 500 pages one at a time at 100%: memory stays bounded | start 67 MB, sampled peak 77 MB, total 1.8 s (3.7 ms/page)
+
+== Timings (in-process, warm)
+TIME  one-page: open+close (bytes already in memory) | median 0.01 ms (min 0.01, max 0.01, n=7)
+TIME  one-page: render page 1 at 96 DPI | median 0.69 ms (min 0.30, max 1.69, n=7)
+TIME  one-page: render page 1 at 192 DPI | median 5.38 ms (min 2.14, max 5.66, n=7)
+TIME  one-page: extract text of page 1 | median 0.01 ms (min 0.01, max 0.02, n=7)
+TIME  text: open+close (bytes already in memory) | median 0.01 ms (min 0.01, max 0.01, n=7)
+TIME  text: render page 1 at 96 DPI | median 2.40 ms (min 1.97, max 3.91, n=7)
+TIME  text: render page 1 at 192 DPI | median 7.81 ms (min 6.55, max 10.45, n=7)
+TIME  text: extract text of page 1 | median 0.78 ms (min 0.74, max 0.81, n=7)
+TIME  images: open+close (bytes already in memory) | median 0.01 ms (min 0.01, max 0.02, n=7)
+TIME  images: render page 1 at 96 DPI | median 1.77 ms (min 0.85, max 2.18, n=7)
+TIME  images: render page 1 at 192 DPI | median 5.30 ms (min 4.27, max 8.69, n=7)
+TIME  images: extract text of page 1 | median 0.01 ms (min 0.01, max 0.01, n=7)
+TIME  large 7 MB images: open+close (bytes already in memory) | median 0.60 ms (min 0.49, max 0.78, n=7)
+TIME  large 7 MB images: render page 1 at 96 DPI | median 6.19 ms (min 5.51, max 6.90, n=7)
+TIME  large 7 MB images: render page 1 at 192 DPI | median 13.89 ms (min 11.77, max 16.07, n=7)
+TIME  large 7 MB images: extract text of page 1 | median 0.01 ms (min 0.01, max 0.02, n=7)
+TIME  500-page text: open+close (bytes already in memory) | median 0.41 ms (min 0.37, max 0.45, n=7)
+TIME  500-page text: render page 1 at 96 DPI | median 5.64 ms (min 3.88, max 6.46, n=7)
+TIME  500-page text: render page 1 at 192 DPI | median 11.89 ms (min 8.47, max 14.77, n=7)
+TIME  500-page text: extract text of page 1 | median 0.90 ms (min 0.89, max 0.95, n=7)
+TIME  500-page text: extract text of ALL pages | median 484.76 ms (min 476.35, max 493.79, n=3)
+
+== Source preservation
+PASS  SHA-256 of all 15 fixture files unchanged
+
+probe: passed 35, failed 0, skipped 0
+PASS  probe process finished without failures | exit code 0
+
+== JavaScript
+PASS  fixture really contains scripts | document-level scripts seen by PDFium: 1
+PASS  form environment with a JavaScript platform was created
+PASS  no JavaScript callback was invoked | app.alert calls: 0
+
+js: passed 3, failed 0, skipped 0
+PASS  js process finished without failures | exit code 0
+
+== Security: audited binary
+PASS  library is one of the two audited files | Linux libpdfium.so
+PASS  V8-only export FPDF_GetRecommendedV8Flags is absent
+PASS  V8-only export FPDF_GetArrayBufferAllocatorSharedInstance is absent
+PASS  control: an always-present export is found the same way
+PASS  the stub engine's message is compiled into the library
+
+== Security: JavaScript trigger matrix
+PASS  A. no form environment (recommended): open, render with annotations, extract text; all markers unchanged | 20/20 unchanged
+      B. form environment, m_pJsPlatform = NULL
+PASS  B. no script changed any marker | 20/20 unchanged
+PASS  B. control: typed text appears in the probe field | probe='ab'
+PASS  B. control: 15 triggers reached their script-carrying action | delivered: Open,WC,WS,DS,WP,DP,PageO,PageC,E,X,D,U,Fo,Bl,K,V,A
+      B. no separate delivery signal: Names,F,C
+PASS  B. control: non-script URI action is only handed to the host | host URI callbacks: 1
+PASS  B. with no platform there is no route for SubmitForm | platform not installed
+      C. hostile setup: form environment WITH a JavaScript platform
+PASS  C. no script changed any marker | 20/20 unchanged
+PASS  C. control: typed text appears in the probe field | probe='ab'
+PASS  C. control: 15 triggers reached their script-carrying action | delivered: Open,WC,WS,DS,WP,DP,PageO,PageC,E,X,D,U,Fo,Bl,K,V,A
+      C. no separate delivery signal: Names,F,C
+PASS  C. control: non-script URI action is only handed to the host | host URI callbacks: 1
+PASS  C. no script-only platform callback ran | calls: Doc_getFilePath=1, Doc_submitForm=1
+PASS  C. a non-script SubmitForm action DOES reach the host when a platform is installed | Doc_submitForm calls: 1
+
+jsmatrix: passed 17, failed 0, skipped 0
+PASS  jsmatrix process finished without failures | exit code 0
+
+== Worker process, pipe and shared memory
+TIME  new worker -> open 500-page file -> page 1 at 96 DPI in shared memory | median 118 ms (min 115, max 203, n=5, OS file cache warm)
+SKIP  pipe access list | Windows only; NOT executed (on Linux the pipe is a Unix socket)
+PASS  open through the worker
+PASS  host reads rendered pixels from shared memory | 1191x1684, 7.7 MB, SHA-256 DDADC825286B45A1E51E7C1A6ABBDA32AC7475BEBCCAD983B1698ED8F98A0E29
+PASS  positive control: the detection finds PDFium inside the worker
+PASS  text through the worker
+TIME  pipe round trip (ping) | median 0.09 ms, n=25
+TIME  render page 1 at 96 DPI via worker, including IPC | median 3.47 ms, n=25
+TIME  render page 1 at 192 DPI via worker, including IPC | median 8.61 ms, n=25
+PASS  password goes over the pipe (not the command line); missing password reports code 4
+PASS  damaged file returns an error and the worker keeps serving | pdf:3:not a PDF or damaged
+PASS  worker crash is detected and the host survives | exit code 134
+PASS  a replacement worker opens the document again
+PASS  hung worker is killed after the timeout | 1503 ms for a 1500 ms timeout
+SKIP  job object memory limit | Windows only; code is present but has NOT been executed
+PASS  host process never loaded PDFium
+
+host + worker checks: passed 13, failed 0, skipped 2

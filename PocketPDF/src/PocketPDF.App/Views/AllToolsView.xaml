@@ -1,0 +1,22 @@
+<UserControl x:Class="PocketPDF.Desktop.Views.AllToolsView"
+             AutomationProperties.AutomationId="Page_AllTools"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PocketPDF.Presentation.ViewModels;assembly=PocketPDF.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:AllToolsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="32,28" MaxWidth="1000">
+            <TextBlock Style="{StaticResource PageTitle}" Text="All Tools"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,18"
+                       Text="None of these tools is available yet. Select one to see what is planned and when."/>
+            <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource ActionCard}" IsTabStop="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

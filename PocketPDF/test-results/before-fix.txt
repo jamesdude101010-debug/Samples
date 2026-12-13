@@ -1,0 +1,12 @@
+FAIL  RegressionTests.B02_save_failure_message_survives_a_successful_open
+      Expected true: s.Main.Notification?.Contains("could not be saved") == true
+FAIL  RegressionTests.B03_changes_after_an_aborted_Windows_shutdown_are_still_saved
+      r.Main.Tabs.Count: expected <2> but was <1>
+FAIL  RegressionTests.B04_a_temporarily_locked_settings_file_is_not_treated_as_damaged
+      Directory.GetFiles(Data, "*.corrupt-*").Length: expected <0> but was <1>
+FAIL  RegressionTests.B08_home_panel_document_count_stays_current
+      s.Main.ContextPanel.Rows.Single(r => r.Label == "Open documents").Value: expected <0> but was <1>
+FAIL  RegressionTests.B13_one_failing_file_check_does_not_abandon_the_others
+      boom
+
+5 tests, 0 passed, 5 failed

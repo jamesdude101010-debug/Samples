@@ -1,0 +1,45 @@
+== PocketPDF.Application
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Conversion
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Core
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Ocr
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Pdf.Pdfium
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Pdf.Qpdf
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Pdf.Structure
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Presentation
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Redaction
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Security
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Signing
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Storage
+    0 Error(s)
+    0 Warning(s)
+== PocketPDF.Worker
+    0 Error(s)
+    0 Warning(s)
+== tests
+    0 Error(s)
+    0 Warning(s)
+    0 Error(s)
+    0 Warning(s)
+== App and Platform.Windows: cannot build on Linux (Windows targeting pack needs NuGet, blocked)

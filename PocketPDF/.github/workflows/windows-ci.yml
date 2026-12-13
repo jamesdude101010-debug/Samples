@@ -1,0 +1,107 @@
+name: windows-ci
+
+# Runs for every branch, so no branch name is assumed.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      CI_BUILD_NUMBER: ${{ github.run_number }}
+    defaults:
+      run:
+        shell: powershell   # Windows PowerShell 5.1, the version present on a standard Windows PC
+    steps:
+      - name: Report runner environment
+        run: |
+          Write-Host "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version)"
+          Write-Host "Image: $env:ImageOS $env:ImageVersion"
+          if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --list-sdks }
+
+      # Actions are pinned to exact commits so that a moved tag cannot change the build.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Environment, restore, Release build, output verification
+        run: .\build\ci-build.ps1
+
+      - name: Automated tests
+        run: .\build\ci-test.ps1
+
+      # Obtains the pinned PDFium DLL (SHA-256 verified; no other binary is ever used), then runs the native worker tests and the
+      # Windows-only job object and named-pipe tests. BLOCKED (and failing) if the pinned binary cannot be obtained and verified.
+      - name: Native PDFium worker tests (pinned binary, Windows-only tests)
+        run: .\build\ci-native.ps1
+
+      - name: Startup, GUI smoke and UI self-test
+        run: .\build\ci-smoke.ps1
+
+      - name: Package and launch-test the packages
+        run: .\build\ci-package.ps1
+
+      - name: Verification summary
+        if: always()
+        run: .\build\verify-windows.ps1 -SummaryOnly
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostics-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            artifacts/verification-summary.txt
+            artifacts/logs/
+            artifacts/results/
+            artifacts/smoke/*/ui/*.png
+            artifacts/smoke/*/ui/*.txt
+            artifacts/smoke/*/gui/*.png
+            artifacts/packages/SHA256SUMS.txt
+            artifacts/packages/build-info.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Packages are uploaded only when every earlier step succeeded.
+      - name: Upload framework-dependent build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PocketPDF-framework-dependent-${{ github.run_number }}
+          path: artifacts/packages/*-framework-dependent-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload self-contained build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PocketPDF-self-contained-${{ github.run_number }}
+          path: artifacts/packages/*-self-contained-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PocketPDF-portable-${{ github.run_number }}
+          path: |
+            artifacts/packages/*-portable-win-x64.zip
+            artifacts/packages/SHA256SUMS.txt
+            artifacts/packages/build-info.json
+          if-no-files-found: error
+          retention-days: 30

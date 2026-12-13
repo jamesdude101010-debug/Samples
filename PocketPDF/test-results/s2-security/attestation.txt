@@ -1,0 +1,26 @@
+wheel: pypdfium2-5.15.2-py3-none-win_amd64.whl sha256: 74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd
+publisher claimed by index: {"kind":"GitHub","repository":"pypdfium2-team/pypdfium2","workflow":"main.yaml","environment":"release"}
+VERIFIED: signature, certificate identity and subject digest; predicate https://docs.pypi.org/attestations/publish/v1
+  certificate claim 1.3.6.1.4.1.57264.1.10: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.11: github-hosted
+  certificate claim 1.3.6.1.4.1.57264.1.12: https://github.com/pypdfium2-team/pypdfium2
+  certificate claim 1.3.6.1.4.1.57264.1.13: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.14: refs/heads/main
+  certificate claim 1.3.6.1.4.1.57264.1.18: https://github.com/pypdfium2-team/pypdfium2/.github/workflows/main.yaml@refs/heads/main
+  certificate claim 1.3.6.1.4.1.57264.1.19: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.21: https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128/attempts/1
+  certificate claim 1.3.6.1.4.1.57264.1.9: https://github.com/pypdfium2-team/pypdfium2/.github/workflows/main.yaml@refs/heads/main
+negative control: wrong publisher identity rejected: VerificationError
+wheel: pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl sha256: dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37
+publisher claimed by index: {"kind":"GitHub","repository":"pypdfium2-team/pypdfium2","workflow":"main.yaml","environment":"release"}
+VERIFIED: signature, certificate identity and subject digest; predicate https://docs.pypi.org/attestations/publish/v1
+  certificate claim 1.3.6.1.4.1.57264.1.10: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.11: github-hosted
+  certificate claim 1.3.6.1.4.1.57264.1.12: https://github.com/pypdfium2-team/pypdfium2
+  certificate claim 1.3.6.1.4.1.57264.1.13: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.14: refs/heads/main
+  certificate claim 1.3.6.1.4.1.57264.1.18: https://github.com/pypdfium2-team/pypdfium2/.github/workflows/main.yaml@refs/heads/main
+  certificate claim 1.3.6.1.4.1.57264.1.19: 03134b8716ca8791cefedb3ed7e3db12bbe865dd
+  certificate claim 1.3.6.1.4.1.57264.1.21: https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128/attempts/1
+  certificate claim 1.3.6.1.4.1.57264.1.9: https://github.com/pypdfium2-team/pypdfium2/.github/workflows/main.yaml@refs/heads/main
+negative control: wrong publisher identity rejected: VerificationError

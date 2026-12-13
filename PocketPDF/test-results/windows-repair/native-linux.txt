@@ -1,0 +1,24 @@
+NOT RUN: 19 Windows-only tests (class WindowsOnlyTests). They are excluded from the totals below.
+PASS  NativeTests.N01_valid_pdfs_open_report_pages_and_close  (2619 ms)
+PASS  NativeTests.N02_text_image_and_large_fixtures_open  (165 ms)
+PASS  NativeTests.N03_invalid_and_damaged_files_are_rejected_and_the_worker_survives  (188 ms)
+PASS  NativeTests.N04_password_protected_pdf_needs_the_right_password  (146 ms)
+PASS  NativeTests.N05_repeated_open_close_cycles_release_everything  (203 ms)
+PASS  NativeTests.N06_several_documents_stay_independent_and_the_limit_is_enforced  (172 ms)
+PASS  NativeTests.N07_closing_twice_or_an_unknown_document_is_an_error_not_a_crash  (156 ms)
+PASS  NativeTests.N08_a_crash_with_documents_open_restarts_clean_and_old_handles_are_dead  (325 ms)
+PASS  NativeTests.N09_a_hung_worker_with_the_engine_loaded_is_killed_and_replaced  (2305 ms)
+PASS  NativeTests.N10_a_pre_cancelled_open_is_rejected_before_it_reaches_pdfium_and_leaves_a_usable_worker  (193 ms)
+PASS  NativeTests.N11_oversize_files_and_relative_paths_are_refused_before_loading  (157 ms)
+PASS  NativeTests.N12_a_swapped_or_wrong_library_hash_is_refused_before_it_is_loaded  (278 ms)
+PASS  NativeTests.N13_the_worker_is_a_separate_process_and_the_password_is_not_on_its_command_line  (149 ms)
+PASS  NativeTests.N14_disposing_the_client_with_documents_open_ends_the_worker  (151 ms)
+PASS  NativeTests.N15_the_worker_admission_check_enforces_the_aggregate_budget_even_if_a_request_asks_for_more  (183 ms)
+PASS  NativeTests.N16_the_host_never_loads_pdfium_and_the_worker_does  (185 ms)
+    NOT VERIFIED on this operating system: that the worker started no process. Windows-only tests WIN15-WIN17 do it with job accounting and a positive control.
+PASS  NativeTests.N17_documents_with_uri_launch_and_submit_actions_and_javascript_open_inertly  (169 ms)
+PASS  NativeTests.N18_a_worker_request_for_a_file_that_is_a_directory_or_has_nul_is_refused  (161 ms)
+PASS  NativeTests.N19_forced_termination_of_a_slow_operation_discards_the_old_documents_and_a_new_worker_starts_clean  (566 ms)
+
+SUMMARY total=19 passed=19 failed=0 skipped=0 duration=8.5s
+19 tests, 19 passed, 0 failed

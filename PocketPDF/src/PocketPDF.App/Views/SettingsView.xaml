@@ -1,0 +1,56 @@
+<UserControl x:Class="PocketPDF.Desktop.Views.SettingsView"
+             AutomationProperties.AutomationId="Page_Settings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PocketPDF.Presentation.ViewModels;assembly=PocketPDF.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="32,28" MaxWidth="640">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Settings"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" Text="Changes apply and are saved immediately."/>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Appearance"/>
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="ThemeSystem" AutomationProperties.AutomationId="ThemeSystem" GroupName="Theme" Margin="0,5,22,5" Content="Use _Windows setting" IsChecked="{Binding IsThemeSystem}"/>
+                <RadioButton x:Name="ThemeLight" AutomationProperties.AutomationId="ThemeLight" GroupName="Theme" Margin="0,5,22,5" Content="_Light" IsChecked="{Binding IsThemeLight}"/>
+                <RadioButton x:Name="ThemeDark" AutomationProperties.AutomationId="ThemeDark" GroupName="Theme" Content="_Dark" IsChecked="{Binding IsThemeDark}"/>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Startup"/>
+            <RadioButton x:Name="StartupLanding" GroupName="Startup" Content="Show the landing page" IsChecked="{Binding IsStartupLandingPage}"/>
+            <RadioButton x:Name="StartupReopen" GroupName="Startup" Content="Reopen the documents that were open when I closed PocketPDF" IsChecked="{Binding IsStartupReopen}"/>
+            <TextBlock Margin="0,10,0,4" Text="Default landing page"/>
+            <ComboBox x:Name="LandingPageBox" AutomationProperties.Name="Default landing page" ItemsSource="{Binding LandingPages}"
+                      SelectedItem="{Binding SelectedLandingPage}"/>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Recent files"/>
+            <TextBlock Margin="0,0,0,4" Text="Number of recent files to keep"/>
+            <ComboBox x:Name="RecentLimitBox" AutomationProperties.Name="Number of recent files to keep" ItemsSource="{Binding RecentLimits}"
+                      SelectedItem="{Binding SelectedRecentLimit}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,4" Text="Lowering this removes the oldest unpinned entries immediately. Pinned files do not count."/>
+            <Button HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding ClearHistoryCommand}" Content="Clear recent history"
+                    ToolTip="Remove every recent entry, including pinned files. Documents are not deleted."/>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Layout"/>
+            <CheckBox x:Name="RememberLayoutBox" Content="Remember window size, position and panel widths" IsChecked="{Binding RememberWindowLayout}"/>
+            <CheckBox x:Name="ShowSidebarBox" Content="Show the sidebar (Ctrl+B)" IsChecked="{Binding ShowSidebar}"/>
+            <CheckBox x:Name="ShowRightPanelBox" Content="Show the right panel (Ctrl+Shift+B)" IsChecked="{Binding ShowRightPanel}"/>
+            <CheckBox x:Name="SidebarOnRightBox" Content="Place the sidebar on the right" IsChecked="{Binding SidebarOnRight}"/>
+            <Button HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding ResetLayoutCommand}" Content="Reset panel layout"
+                    ToolTip="Show both panels at their default widths and move the sidebar left"/>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Data and privacy"/>
+            <TextBlock TextWrapping="Wrap" Text="{Binding StorageModeText, Mode=OneWay}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,3" Text="{Binding Environment.DataFolder, Mode=OneWay}"/>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,3"
+                       Text="PocketPDF contains no networking features. Recent file paths are stored locally; document contents are not."/>
+            <WrapPanel Margin="0,6,0,0">
+                <Button Margin="0,0,8,0" Command="{Binding OpenDataFolderCommand}" Content="Open data folder" ToolTip="Show the data folder in File Explorer"/>
+                <Button Command="{Binding OpenLogFolderCommand}" Content="Open log folder" ToolTip="Show diagnostic logs in File Explorer"/>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

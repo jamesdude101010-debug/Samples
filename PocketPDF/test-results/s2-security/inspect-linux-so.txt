@@ -1,0 +1,73 @@
+file: libpdfium.so
+size: 8271176
+sha256: c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9
+V8 string markers (ASCII + UTF-16LE): {'v8::': 0, 'snapshot_blob': 0, 'TurboFan': 0, 'Maglev': 0, 'Ignition': 0, 'SyntaxError: ': 0, '--max-old-space-size': 0, 'CFXJS_Engine': 0}
+needed libraries: ['libpthread.so.0', 'libm.so.6', 'libgcc_s.so.1', 'libc.so.6', 'ld-linux-x86-64.so.2']
+V8-only export FPDF_GetRecommendedV8Flags: absent
+V8-only export FPDF_GetArrayBufferAllocatorSharedInstance: absent
+undefined network symbols: []
+undefined process symbols: []
+symbol lines: 14377
+script-engine classes present: ['CJS_EventContextStub', 'CJS_RuntimeStub']
+v8:: / FXJS_ / fxv8:: / cppgc:: symbols: 0
+--- IJS_Runtime::Create(CPDFSDK_FormFillEnvironment*)
+  3fc3b0:	push   %rbp
+  3fc3b1:	mov    %rsp,%rbp
+  3fc3b4:	push   %r14
+  3fc3b6:	push   %rbx
+  3fc3b7:	mov    %rdi,%rbx
+  3fc3ba:	mov    $0x18,%edi
+  3fc3bf:	call   6a9b80 <operator new(unsigned long)@plt>
+  3fc3c4:	mov    %rax,%r14
+  3fc3c7:	mov    %rax,%rdi
+  3fc3ca:	mov    %rbx,%rsi
+  3fc3cd:	call   3fc230 <CJS_RuntimeStub::CJS_RuntimeStub(CPDFSDK_FormFillEnvironment*)>
+  3fc3d2:	mov    %r14,%rax
+  3fc3d5:	pop    %rbx
+  3fc3d6:	pop    %r14
+  3fc3d8:	pop    %rbp
+  3fc3d9:	ret
+--- CJS_RuntimeStub::ExecuteScript(fxcrt::WideString const&)
+  3fc330:	push   %rbp
+  3fc331:	mov    %rsp,%rbp
+  3fc334:	mov    %rdi,%rax
+  3fc337:	movb   $0x0,(%rdi)
+  3fc33a:	movb   $0x0,0x10(%rdi)
+  3fc33e:	pop    %rbp
+  3fc33f:	ret
+--- CJS_EventContextStub::RunScript(fxcrt::WideString const&)
+  3fc1b0:	push   %rbp
+  3fc1b1:	mov    %rsp,%rbp
+  3fc1b4:	push   %r14
+  3fc1b6:	push   %rbx
+  3fc1b7:	sub    $0x20,%rsp
+  3fc1bb:	mov    %rdi,%rbx
+  3fc1be:	lea    -0x396f09(%rip),%rsi        # 652bc <jkj::dragonbox::cache_holder<jkj::dragonbox::ieee754_binary32, void>::cache+0x4ac>
+  3fc1c5:	lea    -0x18(%rbp),%r14
+  3fc1c9:	mov    %r14,%rdi
+  3fc1cc:	call   2b5340 <fxcrt::WideString::WideString(wchar_t const*)>
+  3fc1d1:	lea    -0x28(%rbp),%rdi
+  3fc1d5:	mov    $0x1,%esi
+  3fc1da:	mov    $0x1,%edx
+  3fc1df:	mov    %r14,%rcx
+  3fc1e2:	call   3fc3e0 <IJS_Runtime::JS_Error::JS_Error(int, int, fxcrt::WideString const&)>
+  3fc1e7:	mov    -0x28(%rbp),%rax
+  3fc1eb:	mov    %rax,(%rbx)
+  3fc1ee:	mov    -0x20(%rbp),%rax
+  3fc1f2:	mov    %rax,0x8(%rbx)
+  3fc1f6:	movb   $0x1,0x10(%rbx)
+  3fc1fa:	movq   $0x0,-0x20(%rbp)
+  3fc202:	mov    -0x18(%rbp),%rdi
+  3fc206:	movq   $0x0,-0x18(%rbp)
+  3fc20e:	test   %rdi,%rdi
+  3fc211:	je     3fc218 <CJS_EventContextStub::RunScript(fxcrt::WideString const&)+0x68>
+  3fc213:	call   2b3700 <fxcrt::StringDataTemplate<char>::Release()>
+  3fc218:	mov    %rbx,%rax
+  3fc21b:	add    $0x20,%rsp
+  3fc21f:	pop    %rbx
+  3fc220:	pop    %r14
+  3fc222:	pop    %rbp
+  3fc223:	ret
+stub text (UTF-32LE, Linux wchar_t): 1 occurrence(s)
+
+POSITIVE CONTROL node (contains V8): {'v8::': 847, 'snapshot_blob': 9, 'TurboFan': 70, 'Maglev': 1621, 'Ignition': 30, 'SyntaxError: ': 3, '--max-old-space-size': 4, 'CFXJS_Engine': 0}

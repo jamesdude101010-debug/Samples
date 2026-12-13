@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBrush" Color="#17191D"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#202328"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#262A30"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#3A3F47"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#ECEEF1"/>
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#AEB6C2"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#4C8FE0"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#08131F"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#22364F"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#2D323A"/>
+    <SolidColorBrush x:Key="PressedBrush" Color="#373D46"/>
+    <SolidColorBrush x:Key="SelectedBrush" Color="#293F5C"/>
+    <SolidColorBrush x:Key="NoticeBrush" Color="#4A3D17"/>
+    <SolidColorBrush x:Key="NoticeTextBrush" Color="#FFE9AD"/>
+    <SolidColorBrush x:Key="FocusBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#565D68"/>
+    <SolidColorBrush x:Key="HoverTintBrush" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="PressedTintBrush" Color="#1CFFFFFF"/>
+</ResourceDictionary>

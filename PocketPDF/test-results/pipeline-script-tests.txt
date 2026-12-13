@@ -1,0 +1,86 @@
+Pipeline script tests, Phase 1.2.1, 2026-11-30T20:01Z. PowerShell 7.4.6 on Linux, stand-in programs where needed.
+THIS IS NOT A WINDOWS VALIDATION. Windows PowerShell 5.1 was not tested. The GUI smoke steps were not executed.
+
+== Stage scenarios (expected and observed exit codes)
+ok  want  0 got  0  tests: real suite
+ok  want  4 got  4  tests: planted failure
+ok  want  4 got  4  tests: does not compile
+ok  no stale test summary
+ok  want  2 got  2  build: normal mode on Linux
+ok  want  3 got  3  build: real solution (script test)
+ok  want 10 got 10  build: stand-in solution
+ok  want  3 got  3  build: stand-in with warning
+ok  want  2 got  2  foreign artifacts folder
+ok  want 10 got 10  smoke: ok
+ok  want  6 got  6  smoke: crash
+ok  want  6 got  6  smoke: silent
+ok  want  6 got  6  smoke: dies
+ok  want  6 got  6  smoke: hang
+ok  want  6 got  6  smoke: error
+ok  want  6 got  6  smoke: nosettings
+ok  want  6 got  6  smoke: exitcode
+ok  want  8 got  8  smoke: st-fail
+ok  want  8 got  8  smoke: st-lie
+ok  want  8 got  8  smoke: st-noreport
+ok  want  8 got  8  smoke: st-verifyfail
+ok  want  8 got  8  smoke: st-hang
+ok  want 10 got 10  smoke: isolated, outside the project
+[PASS] Isolation - Launched a copy in a new temporary folder: /tmp/PocketPDF-smoke-<id>/app
+ok  want  5 got  5  smoke: no build result
+ok  want 10 got 10  package: all three launch
+      1 [PASS] Checksums - 3 ZIP checksums written, read back and verified 
+      1 [PASS] Isolation - Launched a copy in a new temporary folder: /tmp/PocketPDF-smoke-<id>/app
+      1 [PASS] Package framework-dependent - Every extracted file matches the published file (SHA-256) 
+      1 [PASS] Package portable - Every extracted file matches the published file (SHA-256) 
+      1 [PASS] Package self-contained - Every extracted file matches the published file (SHA-256) 
+ok  want 10 got 10  package: without launch
+ok  want  9 got  9  package: app crashes
+ok  want  9 got  9  package: runtime file missing
+ok  want  0 got  0  verify: all stubs pass
+ok  want  4 got  4  verify: test fails
+ok  want  3 got  3  verify: build fails
+ok  want  9 got  9  verify: package fails
+ok  want 10 got 10  verify: GUI skipped
+ok  want 10 got 10  verify: package skipped
+ok  want  0 got  0  verify: summary only
+ok  want  1 got  1  verify: script results in normal mode
+ok  want 10 got 10  verify: missing stage
+ok  want  2 got  2  verify: real stages on Linux
+ok  want  2 got  2  wrapper build.ps1
+ok  want  2 got  2  wrapper self-test.ps1
+39 scenarios, 0 unexpected
+
+== Helper functions
+ok   XAML names present (real assembly) -> 'True' (expected 'True')
+ok   XAML name absent -> 'False' (expected 'False')
+ok   assembly without XAML -> 'False' (expected 'False')
+ok   runtime mode self-contained -> 'self-contained' (expected 'self-contained')
+ok   runtime mode framework -> 'framework-dependent' (expected 'framework-dependent')
+ok   runtime mode neither -> 'unknown' (expected 'unknown')
+ok   runtime mode of a real built app -> 'framework-dependent' (expected 'framework-dependent')
+ok   identical folders -> '0' (expected '0')
+ok   changed file -> 'sub/y.txt' (expected 'sub/y.txt')
+ok   missing file -> '1' (expected '1')
+ok   extra file -> 'extra.txt' (expected 'extra.txt')
+ok   checksum matches -> '0' (expected '0')
+ok   checksum mismatch -> 'p.zip' (expected 'p.zip')
+ok   quiet native call keeps stdout -> 'out' (expected 'out')
+0 bad
+
+== The old Phase 1.2 compiled-XAML check on a real assembly that does contain the names (should have said True)
+Existing check (ASCII): False
+
+== Repository readiness (throwaway repository; nothing pushed)
+181 expected files tracked, no differences; 0 build-output or decoy secret files tracked; secret-pattern scan: no matches.
+Checkout with core.autocrlf=true and core.eol=crlf, on Linux: scripts CRLF, test PDFs byte-identical, 75 of 75 tests passed.
+
+build.ps1: 0 parse errors
+ci-build.ps1: 0 parse errors
+ci-common.ps1: 0 parse errors
+ci-package.ps1: 0 parse errors
+ci-smoke.ps1: 0 parse errors
+ci-test.ps1: 0 parse errors
+gui-smoke.ps1: 0 parse errors
+self-test.ps1: 0 parse errors
+verify-windows.ps1: 0 parse errors
+actionlint 1.7.12: no findings

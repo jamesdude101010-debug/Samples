@@ -1,0 +1,329 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using PocketPDF.Application;
+using PocketPDF.Core.Abstractions;
+using PocketPDF.Core.Pdf;
+using PocketPDF.Tests;
+
+namespace PocketPDF.Worker.IntegrationTests;
+
+/// <summary>Opens real PDFs through the real worker process and the real PDFium library. Trusted repository fixtures only.</summary>
+public sealed class NativeTests : IDisposable
+{
+    public const string EnvVar = "POCKETPDF_PDFIUM_PATH";
+    private const string Password = "pocketpdf-test";
+
+    private sealed class NullLog : IAppLog
+    {
+        public void Info(string message) { }
+        public void Warn(string message) { }
+        public void Error(string message, Exception? exception = null) { }
+    }
+
+    private static readonly string Library = Environment.GetEnvironmentVariable(EnvVar)!;
+    private static readonly string Fixtures = FindFixtures();
+    private readonly List<PdfWorkerClient> _clients = [];
+    private readonly Dictionary<string, string> _hashes = [];
+
+    public void Dispose()
+    {
+        foreach (var c in _clients) c.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        // A source PDF must never change.
+        foreach (var (path, hash) in _hashes) Check.Equal(hash, Hash(path));
+    }
+
+    private static string FindFixtures()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "PocketPDF.sln"))) return Path.Combine(dir.FullName, "tests", "fixtures", "pdf");
+        throw new DirectoryNotFoundException("repository root not found");
+    }
+
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+    private static string WorkerPath => Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "PocketPDF.Worker.exe" : "PocketPDF.Worker");
+
+    private string Fx(string name)
+    {
+        var path = Path.Combine(Fixtures, name);
+        _hashes[path] = Hash(path);
+        return path;
+    }
+
+    private PdfWorkerClient Make(WorkerLimits? limits = null, string? sha = null)
+    {
+        // The hash is always supplied: the actual hash of the library under test unless a test passes a deliberately different one.
+        var hash = sha ?? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Library)));
+        var client = new PdfWorkerClient(new WorkerStartOptions(WorkerPath, Library, hash) { TestHooks = true, AllowUnlimitedForTests = true }, limits ?? new WorkerLimits(), new NullLog(), null);
+        _clients.Add(client);
+        return client;
+    }
+
+    private static async Task<PdfWorkerException> Expect(Task task)
+    {
+        try { await task; }
+        catch (PdfWorkerException e) { return e; }
+        throw new Exception("Expected a PdfWorkerException.");
+    }
+
+    [Test] public async Task N01_valid_pdfs_open_report_pages_and_close()
+    {
+        var client = Make();
+        var one = await client.OpenAsync(Fx("one-page.pdf"), null);
+        Check.Equal(1, one.PageCount);
+        var multi = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        Check.True(multi.PageCount > 1);
+        var health = await client.CheckHealthAsync();
+        Check.Equal(2, health.OpenDocuments);
+        Check.True(health.NativeBytes >= new FileInfo(Fx("one-page.pdf")).Length + new FileInfo(Fx("multi-page.pdf")).Length);
+        await client.CloseAsync(one.Handle);
+        await client.CloseAsync(multi.Handle);
+        health = await client.CheckHealthAsync();
+        Check.Equal(0, health.OpenDocuments);
+        Check.Equal(0L, health.NativeBytes);
+    }
+
+    [Test] public async Task N02_text_image_and_large_fixtures_open()
+    {
+        var client = Make();
+        foreach (var name in new[] { "text.pdf", "images.pdf", "large.pdf" })
+        {
+            var doc = await client.OpenAsync(Fx(name), null);
+            Check.True(doc.PageCount >= 1);
+            await client.CloseAsync(doc.Handle);
+        }
+    }
+
+    [Test] public async Task N03_invalid_and_damaged_files_are_rejected_and_the_worker_survives()
+    {
+        var client = Make();
+        foreach (var name in new[] { "corrupted-header.pdf", "corrupted-truncated.pdf", "renamed-image.pdf" })
+            Check.Equal(PdfErrorCode.NotPdfOrDamaged, (await Expect(client.OpenAsync(Fx(name), null))).Code);
+        var empty = Path.Combine(Path.GetTempPath(), "pocketpdf-empty-" + Guid.NewGuid().ToString("N") + ".pdf");
+        File.WriteAllBytes(empty, []);
+        try { Check.Equal(PdfErrorCode.NotPdfOrDamaged, (await Expect(client.OpenAsync(empty, null))).Code); }
+        finally { File.Delete(empty); }
+        Check.Equal(PdfErrorCode.FileNotFound, (await Expect(client.OpenAsync(Path.Combine(Fixtures, "no-such-file.pdf"), null))).Code);
+        var health = await client.CheckHealthAsync();
+        Check.Equal(WorkerState.Ready, health.State);
+        Check.Equal(1, health.Generation);   // none of that restarted the worker
+        Check.Equal(0, health.OpenDocuments);
+        Check.Equal(0L, health.NativeBytes);  // rejected files left no native buffer behind
+    }
+
+    [Test] public async Task N04_password_protected_pdf_needs_the_right_password()
+    {
+        var client = Make();
+        var path = Fx("password-protected.pdf");
+        Check.Equal(PdfErrorCode.PasswordRequiredOrIncorrect, (await Expect(client.OpenAsync(path, null))).Code);
+        Check.Equal(PdfErrorCode.PasswordRequiredOrIncorrect, (await Expect(client.OpenAsync(path, "wrong-password"))).Code);
+        var doc = await client.OpenAsync(path, Password);
+        Check.True(doc.PageCount >= 1);
+        await client.CloseAsync(doc.Handle);
+        Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+    }
+
+    [Test] public async Task N05_repeated_open_close_cycles_release_everything()
+    {
+        var client = Make();
+        var path = Fx("multi-page.pdf");
+        for (var i = 0; i < 200; i++)
+        {
+            var doc = await client.OpenAsync(path, null);
+            await client.CloseAsync(doc.Handle);
+        }
+        var health = await client.CheckHealthAsync();
+        Check.Equal(0, health.OpenDocuments);
+        Check.Equal(0L, health.NativeBytes);
+        Check.Equal(1, health.Generation);
+    }
+
+    [Test] public async Task N06_several_documents_stay_independent_and_the_limit_is_enforced()
+    {
+        var limits = new WorkerLimits { MaxOpenDocuments = 3 };
+        var client = Make(limits);
+        var a = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var b = await client.OpenAsync(Fx("text.pdf"), null);
+        var c = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        Check.True(a.Handle != b.Handle && b.Handle != c.Handle);
+        Check.Equal(PdfErrorCode.TooManyDocuments, (await Expect(client.OpenAsync(Fx("images.pdf"), null))).Code);
+        await client.CloseAsync(b.Handle);                       // out of order
+        Check.Equal(2, (await client.CheckHealthAsync()).OpenDocuments);
+        var d = await client.OpenAsync(Fx("images.pdf"), null);  // a slot is free again
+        await client.CloseAsync(a.Handle); await client.CloseAsync(c.Handle); await client.CloseAsync(d.Handle);
+        Check.Equal(0, (await client.CheckHealthAsync()).OpenDocuments);
+    }
+
+    [Test] public async Task N07_closing_twice_or_an_unknown_document_is_an_error_not_a_crash()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        await client.CloseAsync(doc.Handle);
+        Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.CloseAsync(doc.Handle))).Code);
+        Check.Equal(WorkerState.Ready, (await client.CheckHealthAsync()).State);
+    }
+
+    [Test] public async Task N08_a_crash_with_documents_open_restarts_clean_and_old_handles_are_dead()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var firstPid = (await client.CheckHealthAsync()).ProcessId;
+        Check.Equal(PdfErrorCode.WorkerCrashed, (await Expect(client.SendAsync(new WorkerRequest(0, WorkerOps.TestCrash), default))).Code);
+        var again = await client.OpenAsync(Fx("one-page.pdf"), null);   // restart on demand, engine initialised again
+        Check.Equal(2, again.Handle.Generation);
+        var health = await client.CheckHealthAsync();
+        Check.Equal(1, health.OpenDocuments);   // only the new document; the old worker's documents died with it
+        Check.True(health.ProcessId != firstPid);
+        await client.CloseAsync(doc.Handle);    // stale generation: ignored
+        Check.Equal(1, (await client.CheckHealthAsync()).OpenDocuments);
+        await client.CloseAsync(again.Handle);
+    }
+
+    [Test] public async Task N09_a_hung_worker_with_the_engine_loaded_is_killed_and_replaced()
+    {
+        var client = Make(new WorkerLimits { RequestTimeout = TimeSpan.FromSeconds(2), CancelGrace = TimeSpan.FromMilliseconds(100) });
+        await client.OpenAsync(Fx("one-page.pdf"), null);
+        Check.Equal(PdfErrorCode.Timeout, (await Expect(client.SendAsync(new WorkerRequest(0, WorkerOps.TestHang), default))).Code);
+        var doc = await client.OpenAsync(Fx("text.pdf"), null);
+        Check.Equal(2, doc.Handle.Generation);
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N10_a_pre_cancelled_open_is_rejected_before_it_reaches_pdfium_and_leaves_a_usable_worker()
+    {
+        var client = Make(new WorkerLimits { CancelGrace = TimeSpan.FromSeconds(2) });
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        try { await client.OpenAsync(Fx("large.pdf"), null, cts.Token); }
+        catch (OperationCanceledException) { }
+        catch (PdfWorkerException e) { Check.Equal(PdfErrorCode.Cancelled, e.Code); }
+        var health = await client.CheckHealthAsync();
+        Check.Equal(0, health.OpenDocuments);
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N11_oversize_files_and_relative_paths_are_refused_before_loading()
+    {
+        var client = Make(new WorkerLimits { MaxFileBytes = 100 });
+        Check.Equal(PdfErrorCode.FileTooLarge, (await Expect(client.OpenAsync(Fx("multi-page.pdf"), null))).Code);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.OpenAsync("relative/file.pdf", null))).Code);
+        Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+    }
+
+    [Test] public async Task N12_a_swapped_or_wrong_library_hash_is_refused_before_it_is_loaded()
+    {
+        var wrong = Make(sha: new string('0', 64));
+        Check.Equal(PdfErrorCode.IntegrityCheckFailed, (await Expect(wrong.OpenAsync(Fx("one-page.pdf"), null))).Code);
+        var right = Make(sha: Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Library))));
+        await right.CloseAsync((await right.OpenAsync(Fx("one-page.pdf"), null)).Handle);
+    }
+
+    [Test] public async Task N13_the_worker_is_a_separate_process_and_the_password_is_not_on_its_command_line()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("password-protected.pdf"), Password);
+        var pid = (await client.CheckHealthAsync()).ProcessId;
+        Check.True(pid != Environment.ProcessId);
+        if (File.Exists($"/proc/{pid}/cmdline"))   // Linux only; the Windows equivalent has not been run
+            Check.True(!File.ReadAllText($"/proc/{pid}/cmdline").Contains(Password));
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N14_disposing_the_client_with_documents_open_ends_the_worker()
+    {
+        var client = Make();
+        await client.OpenAsync(Fx("one-page.pdf"), null);
+        var pid = (await client.CheckHealthAsync()).ProcessId;
+        await client.DisposeAsync();
+        var alive = true;
+        try { using var p = Process.GetProcessById(pid); alive = !p.HasExited; } catch (ArgumentException) { alive = false; }
+        Check.True(!alive);
+    }
+
+    [Test] public async Task N15_the_worker_admission_check_enforces_the_aggregate_budget_even_if_a_request_asks_for_more()
+    {
+        // WorkerLimits.Validate makes count x file fit the aggregate, so the client can never ask for more. The worker does not trust
+        // that: this test sends raw requests with an aggregate that is too small for the files, as a buggy or hostile host could.
+        long a = new FileInfo(Fx("one-page.pdf")).Length, m = new FileInfo(Fx("multi-page.pdf")).Length, t = new FileInfo(Fx("text.pdf")).Length;
+        Check.True(t <= m && a < t);
+        var client = Make();
+        WorkerRequest Open(string name, long aggregate) => new(0, WorkerOps.Open, Path: Fx(name), MaxFileBytes: m, MaxDocuments: 4, MaxAggregateBytes: aggregate);
+        var d1 = await client.SendAsync(Open("one-page.pdf", a + m), default);
+        var d2 = await client.SendAsync(Open("multi-page.pdf", a + m), default);                  // exactly a + m: fits
+        Check.Equal(PdfErrorCode.ResourceExhausted, (await Expect(client.SendAsync(Open("text.pdf", a + m), default))).Code);
+        Check.Equal(a + m, (await client.CheckHealthAsync()).NativeBytes);                        // the refusal allocated nothing
+        await client.SendAsync(new WorkerRequest(0, WorkerOps.Close, DocumentId: d2.DocumentId), default);
+        var d3 = await client.SendAsync(Open("text.pdf", a + m), default);                        // closing freed the budget
+        Check.Equal(a + t, (await client.CheckHealthAsync()).NativeBytes);
+        Check.Equal(PdfErrorCode.ResourceExhausted, (await Expect(client.SendAsync(Open("multi-page.pdf", a + m - 1), default))).Code);   // one byte short
+        await client.SendAsync(new WorkerRequest(0, WorkerOps.Close, DocumentId: d1.DocumentId), default);
+        await client.SendAsync(new WorkerRequest(0, WorkerOps.Close, DocumentId: d3.DocumentId), default);
+        Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.SendAsync(new WorkerRequest(0, WorkerOps.Open, Path: Fx("one-page.pdf"), MaxFileBytes: m, MaxDocuments: 4, MaxAggregateBytes: 0), default))).Code);   // limits are mandatory
+    }
+
+    [Test] public async Task N16_the_host_never_loads_pdfium_and_the_worker_does()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var pid = (await client.CheckHealthAsync()).ProcessId;
+        static bool HasPdfium(Process p) { try { return p.Modules.Cast<ProcessModule>().Any(m => m.ModuleName.Contains("pdfium", StringComparison.OrdinalIgnoreCase)); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { throw new Exception("cannot list modules"); } }
+        using (var self = Process.GetCurrentProcess()) Check.True(!HasPdfium(self));
+        using (var worker = Process.GetProcessById(pid)) Check.True(HasPdfium(worker));
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N17_documents_with_uri_launch_and_submit_actions_and_javascript_open_inertly()
+    {
+        // Revised in the Windows repair. The earlier version compared the machine-wide process count before and after, which any
+        // unrelated process can change, so it failed on Windows and could never have proved safety. What this test now asserts is what
+        // can be asserted on every system: the documents open and close, the worker stays the same healthy process, and the worker
+        // exposes no host callback at all (W32: no action, form or JavaScript API is bound). Whether the worker or anything it started
+        // created a process is NOT asserted here: that needs per-worker monitoring, which is done on Windows by WIN15-WIN17 with a
+        // positive control (WIN16). On this system that part is reported as NOT VERIFIED below.
+        var client = Make();
+        foreach (var name in new[] { "actions.pdf", Path.Combine("..", "..", "..", "tools", "s2-spike", "fixtures", "javascript.pdf"), Path.Combine("..", "..", "..", "tools", "s2-spike", "fixtures", "javascript-triggers.pdf") })
+        {
+            var path = Path.GetFullPath(Path.Combine(Fixtures, name));
+            _hashes[path] = Hash(path);
+            var doc = await client.OpenAsync(path, null);
+            Check.True(doc.PageCount >= 1);
+            await client.CloseAsync(doc.Handle);
+        }
+        var health = await client.CheckHealthAsync();
+        Check.Equal(WorkerState.Ready, health.State);
+        Check.Equal(1, health.Generation);
+        Check.Equal(0, health.OpenDocuments);
+        if (!OperatingSystem.IsWindows()) Console.WriteLine("    NOT VERIFIED on this operating system: that the worker started no process. Windows-only tests WIN15-WIN17 do it with job accounting and a positive control.");
+    }
+
+    [Test] public async Task N18_a_worker_request_for_a_file_that_is_a_directory_or_has_nul_is_refused()
+    {
+        var client = Make();
+        Check.True((await Expect(client.OpenAsync(Fixtures, null))).Code is PdfErrorCode.FileUnreadable or PdfErrorCode.FileNotFound);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.OpenAsync(Path.Combine(Fixtures, "one-page.pdf") + "\0.pdf", null))).Code);
+        Check.Equal(WorkerState.Ready, (await client.CheckHealthAsync()).State);
+    }
+
+    [Test] public async Task N19_forced_termination_of_a_slow_operation_discards_the_old_documents_and_a_new_worker_starts_clean()
+    {
+        // The operation is the artificial test-hook delay, not a PDFium call: it exercises cancel -> grace -> kill -> restart with the engine loaded.
+        var client = Make(new WorkerLimits { RequestTimeout = TimeSpan.FromSeconds(20), CancelGrace = TimeSpan.FromMilliseconds(100) });
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        var firstPid = (await client.CheckHealthAsync()).ProcessId;
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(150));
+        Check.Equal(PdfErrorCode.Cancelled, (await Expect(client.SendAsync(new WorkerRequest(0, WorkerOps.TestSlow, Milliseconds: 10_000), cts.Token))).Code);
+        Check.Equal(WorkerState.Failed, (await client.CheckHealthAsync()).State);
+        await client.CloseAsync(doc.Handle);                                  // stale generation: ignored, no error
+        var fresh = await client.OpenAsync(Fx("text.pdf"), null);             // restart; PDFium initialised again
+        Check.Equal(2, fresh.Handle.Generation);
+        var health = await client.CheckHealthAsync();
+        Check.True(health.ProcessId != firstPid);
+        Check.Equal(1, health.OpenDocuments);                                  // only the new document: the old one died with its worker
+        await client.CloseAsync(fresh.Handle);
+        Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+    }
+
+    // NOT SUPPORTED: cancellation of a PDFium open that is already running. FPDF_LoadMemDocument64 has no pause or cancel hook, and
+    // the worker reads its next message only after the current one finishes. The only mechanism is the bounded kill tested above.
+}

@@ -1,0 +1,10 @@
+Windows repair pass: test identifier mapping (baseline corrective ZIP -> this ZIP)
+RENAMED   WIN01_the_worker_reports_the_exact_job_the_host_configured_and_the_host_agrees -> WIN01_the_job_contains_exactly_the_worker_and_never_the_host (id kept; adds member identity check; count expectation unchanged: exactly 1)
+REWRITTEN WIN02 (same name): control premise changed from "in no job" to "not under the job limits this test configured" (see investigation section 6); all limited-worker assertions kept
+REWRITTEN W31 (same name): manual monotonic clock instead of a 600 ms real-time window
+REWRITTEN N17 (same name): machine-wide process count removed (invalid evidence); replaced by WIN15-WIN17 with positive control WIN16
+HOOK      test.crash now a deterministic hard exit (was Environment.FailFast); used by W11, W12, W18, W19, W20, W21, L05, N08; FailFast kept as test.failfast (R06, WIN18); WIN03 uses test.allocfatal (unchanged)
+NEW main  R01-R14 (CrashAndRestartTests)
+NEW win   WIN02b, WIN09-WIN18
+MISSING   none
+Counts: main 148 -> 162; native 19 -> 19; windows-only 8 -> 19.

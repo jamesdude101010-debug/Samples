@@ -1,0 +1,4 @@
+FAIL  SmokeFixtureTests.S01_every_fixture_file_is_listed_in_the_manifest_and_every_listed_file_exists  (32 ms)
+FAIL  SmokeFixtureTests.S02_the_old_pinned_count_would_have_failed_and_the_name_comparison_does_not_depend_on_the_total  (3 ms)
+FAIL  SmokeFixtureTests.S04_the_whole_folder_opens_as_the_manifest_says_and_the_bad_files_do_not_disturb_the_others  (79 ms)
+SUMMARY total=6 passed=3 failed=3 skipped=0 duration=0.1s

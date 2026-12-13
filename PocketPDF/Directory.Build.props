@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Versioning (see WINDOWS_BUILD.md). Change only VersionPrefix for a new version. -->
+  <PropertyGroup>
+    <VersionPrefix>0.1.2</VersionPrefix>
+    <!-- The CI run number. Local builds use 0. -->
+    <BuildNumber Condition="'$(BuildNumber)' == ''">$(CI_BUILD_NUMBER)</BuildNumber>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
+    <FileVersion>$(VersionPrefix).$(BuildNumber)</FileVersion>
+    <InformationalVersion>$(VersionPrefix)+build.$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>PocketPDF</Product>
+  </PropertyGroup>
+</Project>

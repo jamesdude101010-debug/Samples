@@ -1,0 +1,2 @@
+FAIL  CrashAndRestartTests.R03_an_exit_that_lands_at_the_instant_the_timer_fires_is_a_crash  (357 ms)
+SUMMARY total=14 passed=13 failed=1 skipped=0 duration=5.0s

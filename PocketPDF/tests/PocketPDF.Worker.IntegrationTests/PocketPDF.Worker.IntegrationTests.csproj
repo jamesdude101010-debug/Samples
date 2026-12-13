@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <StartupObject>PocketPDF.Worker.IntegrationTests.Entry</StartupObject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../PocketPDF.Tests/TestFramework.cs" Link="TestFramework.cs" />
+    <!-- The same source file the application will use, compiled here so the Windows tests can exercise it without a net10.0-windows reference. -->
+    <Compile Include="../../src/PocketPDF.Platform.Windows/WindowsWorkerLimiter.cs" Link="WindowsWorkerLimiter.cs" />
+    <Compile Include="../../src/PocketPDF.Platform.Windows/JobProbe.cs" Link="JobProbe.cs" />
+    <ProjectReference Include="../../src/PocketPDF.Core/PocketPDF.Core.csproj" />
+    <ProjectReference Include="../../src/PocketPDF.Application/PocketPDF.Application.csproj" />
+    <ProjectReference Include="../../src/PocketPDF.Worker/PocketPDF.Worker.csproj" />
+  </ItemGroup>
+</Project>

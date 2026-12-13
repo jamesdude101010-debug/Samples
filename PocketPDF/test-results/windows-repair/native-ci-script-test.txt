@@ -1,0 +1,36 @@
+## ci-native.ps1 script test with the pinned wheel on Linux (the Windows DLL cannot load here: the final FAIL at exit 4 is expected and is NOT a validation)
+=== PocketPDF stage: native ===
+SCRIPT TEST ONLY - THIS IS NOT A WINDOWS VALIDATION
+[PASS] Wheel SHA-256 - expected 74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd, actual 74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd
+[PASS] DLL in wheel - pypdfium2_raw/pdfium.dll
+[PASS] pdfium.dll SHA-256 - expected 42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29, actual 42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29
+[SKIP] Authenticode (information only) - not Windows
+      > dotnet build /home/claude/phase4/PocketPDF/tests/PocketPDF.Worker.IntegrationTests -c Release
+      exit 0 after 6s; log: /tmp/claude-0/-home-claude/502ad719-501b-54c9-9bfb-a4b13483c4a9/scratchpad/ci-art/logs/native-build.log
+[PASS] Build worker integration tests - exit 0
+      > dotnet /home/claude/phase4/PocketPDF/tests/PocketPDF.Worker.IntegrationTests/bin/Release/net10.0/PocketPDF.Worker.IntegrationTests.dll
+      exit 1 after 4s; log: /tmp/claude-0/-home-claude/502ad719-501b-54c9-9bfb-a4b13483c4a9/scratchpad/ci-art/logs/native-tests.log
+[PASS] Native tests executed - one summary line (runner exit 1)
+[SKIP] Windows-only tests - script test on a non-Windows system
+      FAIL  NativeTests.N01_valid_pdfs_open_report_pages_and_close  (354 ms)
+      FAIL  NativeTests.N02_text_image_and_large_fixtures_open  (236 ms)
+      FAIL  NativeTests.N03_invalid_and_damaged_files_are_rejected_and_the_worker_survives  (161 ms)
+      FAIL  NativeTests.N04_password_protected_pdf_needs_the_right_password  (278 ms)
+      FAIL  NativeTests.N05_repeated_open_close_cycles_release_everything  (204 ms)
+      FAIL  NativeTests.N06_several_documents_stay_independent_and_the_limit_is_enforced  (288 ms)
+      FAIL  NativeTests.N07_closing_twice_or_an_unknown_document_is_an_error_not_a_crash  (173 ms)
+      FAIL  NativeTests.N08_a_crash_with_documents_open_restarts_clean_and_old_handles_are_dead  (182 ms)
+      FAIL  NativeTests.N09_a_hung_worker_with_the_engine_loaded_is_killed_and_replaced  (190 ms)
+      FAIL  NativeTests.N10_a_pre_cancelled_open_is_rejected_before_it_reaches_pdfium_and_leaves_a_usable_worker  (192 ms)
+      FAIL  NativeTests.N11_oversize_files_and_relative_paths_are_refused_before_loading  (147 ms)
+      FAIL  NativeTests.N12_a_swapped_or_wrong_library_hash_is_refused_before_it_is_loaded  (295 ms)
+      FAIL  NativeTests.N13_the_worker_is_a_separate_process_and_the_password_is_not_on_its_command_line  (167 ms)
+      FAIL  NativeTests.N14_disposing_the_client_with_documents_open_ends_the_worker  (145 ms)
+      FAIL  NativeTests.N15_the_worker_admission_check_enforces_the_aggregate_budget_even_if_a_request_asks_for_more  (143 ms)
+      FAIL  NativeTests.N16_the_host_never_loads_pdfium_and_the_worker_does  (147 ms)
+      FAIL  NativeTests.N17_documents_with_uri_launch_and_submit_actions_and_javascript_open_inertly  (147 ms)
+      FAIL  NativeTests.N18_a_worker_request_for_a_file_that_is_a_directory_or_has_nul_is_refused  (164 ms)
+      FAIL  NativeTests.N19_forced_termination_of_a_slow_operation_discards_the_old_documents_and_a_new_worker_starts_clean  (148 ms)
+[FAIL] Native and Windows worker tests - total 19, passed 0, failed 19, skipped 0
+=== native : FAIL (exit 4) ===
+exit=4

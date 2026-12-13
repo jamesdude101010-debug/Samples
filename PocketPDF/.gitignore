@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+artifacts*/
+TestResults/
+publish/
+*.zip
+
+# Editor and user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+launchSettings.json
+
+# Temporary files, local logs, operating system files
+*.log
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# Secrets and signing keys
+.env
+.env.*
+*.pfx
+*.p12
+*.snk
+*.pem
+*.key

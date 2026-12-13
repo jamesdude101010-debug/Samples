@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PocketPDF.Core/PocketPDF.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PocketPDF.Tests" />
+    <InternalsVisibleTo Include="PocketPDF.Worker.IntegrationTests" />
+  </ItemGroup>
+</Project>

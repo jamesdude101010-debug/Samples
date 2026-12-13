@@ -1,0 +1,15 @@
+{
+  "comment": "Single source of truth for tests/fixtures/pdf. Read by the unit tests and by the in-app self-test (--fixtures). Adding, removing or renaming a fixture requires editing this file, or the unit suite fails before the smoke test runs. 'expect' is the Phase 1 open result: Phase 1 reads only the first 1 KB (header) and does not parse the document.",
+  "fixtures": [
+    { "name": "one-page.pdf",            "expect": "Ok",            "kind": "valid",                   "note": "Ordinary one-page PDF 1.3." },
+    { "name": "multi-page.pdf",          "expect": "Ok",            "kind": "valid",                   "note": "Ordinary multi-page PDF 1.3." },
+    { "name": "text.pdf",                "expect": "Ok",            "kind": "valid",                   "note": "Text content." },
+    { "name": "images.pdf",              "expect": "Ok",            "kind": "valid",                   "note": "Embedded images (about 146 KB)." },
+    { "name": "large.pdf",               "expect": "Ok",            "kind": "valid",                   "note": "About 7 MB; header-only check does not read it all." },
+    { "name": "actions.pdf",             "expect": "Ok",            "kind": "valid-unusual-structure", "note": "PDF 1.7 with OpenAction, URI, Launch and SubmitForm actions (added in Phase 2B Stage 1 for the worker security tests). Valid; Phase 1 never executes actions." },
+    { "name": "password-protected.pdf",  "expect": "Ok",            "kind": "encrypted",               "note": "Valid header. Phase 1 has no password handling and does not parse: it opens as an information tab. Password handling belongs to the worker/viewer phase (engine maps it to PasswordRequiredOrIncorrect)." },
+    { "name": "corrupted-truncated.pdf", "expect": "Ok",            "kind": "damaged-valid-header",    "note": "Valid header, truncated body. Phase 1 cannot see the damage; the worker engine reports it when the document is opened for real. Documented Phase 1 limit." },
+    { "name": "corrupted-header.pdf",    "expect": "NotPdfContent", "kind": "damaged-rejected",        "note": "No %PDF- header in the first 1 KB: rejected with a message." },
+    { "name": "renamed-image.pdf",       "expect": "NotPdfContent", "kind": "non-pdf-renamed",         "note": "A PNG image renamed to .pdf: rejected with a message." }
+  ]
+}

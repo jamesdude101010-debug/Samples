@@ -1,0 +1,37 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /OpenAction 6 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R 5 0 R 7 0 R] >>
+endobj
+4 0 obj
+<< /Type /Annot /Subtype /Link /Rect [0 0 100 100] /Border [0 0 0] /A << /S /URI /URI (http://127.0.0.1:9/should-never-be-requested) >> >>
+endobj
+5 0 obj
+<< /Type /Annot /Subtype /Link /Rect [100 100 200 200] /Border [0 0 0] /A << /S /Launch /F (calc.exe) >> >>
+endobj
+6 0 obj
+<< /S /URI /URI (http://127.0.0.1:9/open-action) >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Link /Rect [0 100 100 200] /Border [0 0 0] /A << /S /SubmitForm /F << /FS /URL /F (http://127.0.0.1:9/submit) >> /Flags 4 >> >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000076 00000 n 
+0000000133 00000 n 
+0000000232 00000 n 
+0000000386 00000 n 
+0000000509 00000 n 
+0000000576 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+745
+%%EOF

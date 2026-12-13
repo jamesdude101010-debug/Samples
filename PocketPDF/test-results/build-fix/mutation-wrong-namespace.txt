@@ -1,0 +1,2 @@
+FAIL  SmokeFixtureTests.S10_every_source_file_in_the_app_project_uses_the_apps_root_namespace  (11 ms)
+SUMMARY total=10 passed=9 failed=1 skipped=0 duration=0.2s

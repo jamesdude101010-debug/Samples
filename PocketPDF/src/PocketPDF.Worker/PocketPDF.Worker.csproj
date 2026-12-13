@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- WinExe: no console is allocated, so Windows creates no console host (conhost.exe) for the worker. It speaks only through its pipe. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PocketPDF.Core/PocketPDF.Core.csproj" />
+    <ProjectReference Include="../PocketPDF.Pdf.Pdfium/PocketPDF.Pdf.Pdfium.csproj" />
+    <ProjectReference Include="../PocketPDF.Pdf.Structure/PocketPDF.Pdf.Structure.csproj" />
+    <ProjectReference Include="../PocketPDF.Pdf.Qpdf/PocketPDF.Pdf.Qpdf.csproj" />
+    <ProjectReference Include="../PocketPDF.Ocr/PocketPDF.Ocr.csproj" />
+    <ProjectReference Include="../PocketPDF.Conversion/PocketPDF.Conversion.csproj" />
+    <ProjectReference Include="../PocketPDF.Security/PocketPDF.Security.csproj" />
+    <ProjectReference Include="../PocketPDF.Signing/PocketPDF.Signing.csproj" />
+    <ProjectReference Include="../PocketPDF.Redaction/PocketPDF.Redaction.csproj" />
+  </ItemGroup>
+</Project>

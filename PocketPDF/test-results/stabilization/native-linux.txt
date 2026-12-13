@@ -1,0 +1,22 @@
+NOT RUN: 4 Windows-only tests (class WindowsOnlyTests). They are excluded from the totals below.
+PASS  NativeTests.N01_valid_pdfs_open_report_pages_and_close  (263 ms)
+PASS  NativeTests.N02_text_image_and_large_fixtures_open  (157 ms)
+PASS  NativeTests.N03_invalid_and_damaged_files_are_rejected_and_the_worker_survives  (142 ms)
+PASS  NativeTests.N04_password_protected_pdf_needs_the_right_password  (142 ms)
+PASS  NativeTests.N05_repeated_open_close_cycles_release_everything  (155 ms)
+PASS  NativeTests.N06_several_documents_stay_independent_and_the_limit_is_enforced  (136 ms)
+PASS  NativeTests.N07_closing_twice_or_an_unknown_document_is_an_error_not_a_crash  (159 ms)
+PASS  NativeTests.N08_a_crash_with_documents_open_restarts_clean_and_old_handles_are_dead  (272 ms)
+PASS  NativeTests.N09_a_hung_worker_with_the_engine_loaded_is_killed_and_replaced  (2261 ms)
+PASS  NativeTests.N10_cancelling_an_open_leaves_a_usable_worker_and_no_leaked_document  (146 ms)
+PASS  NativeTests.N11_oversize_files_and_relative_paths_are_refused_before_loading  (173 ms)
+PASS  NativeTests.N12_a_swapped_or_wrong_library_hash_is_refused_before_it_is_loaded  (300 ms)
+PASS  NativeTests.N13_the_worker_is_a_separate_process_and_the_password_is_not_on_its_command_line  (142 ms)
+PASS  NativeTests.N14_disposing_the_client_with_documents_open_ends_the_worker  (128 ms)
+PASS  NativeTests.N15_aggregate_budget_admits_up_to_the_limit_and_refuses_beyond_it_without_leaks  (311 ms)
+PASS  NativeTests.N16_the_host_never_loads_pdfium_and_the_worker_does  (129 ms)
+PASS  NativeTests.N17_documents_with_uri_launch_and_submit_actions_and_javascript_open_inertly  (131 ms)
+PASS  NativeTests.N18_a_worker_request_for_a_file_that_is_a_directory_or_has_nul_is_refused  (131 ms)
+
+SUMMARY total=18 passed=18 failed=0 skipped=0 duration=5.3s
+18 tests, 18 passed, 0 failed

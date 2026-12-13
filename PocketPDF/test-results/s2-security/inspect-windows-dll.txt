@@ -1,0 +1,150 @@
+file: pdfium.dll
+size: 7835648
+sha256: 42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29
+V8 string markers (ASCII + UTF-16LE): {'v8::': 0, 'snapshot_blob': 0, 'TurboFan': 0, 'Maglev': 0, 'Ignition': 0, 'SyntaxError: ': 0, '--max-old-space-size': 0, 'CFXJS_Engine': 0}
+imported DLLs: ['KERNEL32.dll', 'ADVAPI32.dll', 'GDI32.dll', 'USER32.dll']
+PDFium exports: 471
+V8-only export FPDF_GetRecommendedV8Flags: absent
+V8-only export FPDF_GetArrayBufferAllocatorSharedInstance: absent
+stub text 'JavaScript support not present' (UTF-16LE): 1 occurrence(s)
+  referenced by function at 0x1801b1060 (EventContextStub::RunScript candidate)
+  data pointers to it (vtable slots): ['0x1805a3d58']
+--- A. EventContextStub::RunScript candidate @ 0x1801b1060
+  1801b1060: push   rsi
+  1801b1061: push   rdi
+  1801b1062: sub    rsp,0x48
+  1801b1066: mov    rsi,rdx
+  1801b1069: mov    rax,QWORD PTR [rip+0x5a9650]        # 0x18075a6c0
+  1801b1070: xor    rax,rsp
+  1801b1073: mov    QWORD PTR [rsp+0x40],rax
+  1801b1078: lea    rdx,[rip+0x3f2d89]        # 0x1805a3e08
+  1801b107f: lea    rdi,[rsp+0x28]
+  1801b1084: mov    rcx,rdi
+  1801b1087: call   0x18000ff10
+  1801b108c: lea    rcx,[rsp+0x30]
+  1801b1091: mov    edx,0x1
+  1801b1096: mov    r8d,0x1
+  1801b109c: mov    r9,rdi
+  1801b109f: call   0x1801b1300
+  1801b10a4: mov    rax,QWORD PTR [rsp+0x30]
+  1801b10a9: mov    QWORD PTR [rsi],rax
+  1801b10ac: mov    rax,QWORD PTR [rsp+0x38]
+  1801b10b1: mov    QWORD PTR [rsi+0x8],rax
+  1801b10b5: mov    BYTE PTR [rsi+0x10],0x1
+  1801b10b9: mov    QWORD PTR [rsp+0x38],0x0
+  1801b10c2: mov    rcx,QWORD PTR [rsp+0x28]
+  1801b10c7: mov    QWORD PTR [rsp+0x28],0x0
+  1801b10d0: test   rcx,rcx
+  1801b10d3: je     0x1801b10da
+  1801b10d5: call   0x18000de40
+  1801b10da: mov    rax,QWORD PTR [rsp+0x40]
+  1801b10df: xor    rax,rsp
+  1801b10e2: mov    rcx,QWORD PTR [rip+0x5a95d7]        # 0x18075a6c0
+  1801b10e9: cmp    rcx,rax
+  1801b10ec: jne    0x1801b10f8
+  1801b10ee: mov    rax,rsi
+  1801b10f1: add    rsp,0x48
+  1801b10f5: pop    rdi
+  1801b10f6: pop    rsi
+  1801b10f7: ret
+  1801b10f8: mov    rcx,QWORD PTR [rsp+0x40]
+  1801b10fd: xor    rcx,rsp
+  1801b1100: call   0x1804c2a80
+--- B. constructor storing its vtable 0x1805a3d50 @ 0x1801b1050
+  1801b1050: mov    rax,rcx
+  1801b1053: lea    rcx,[rip+0x3f2cf6]        # 0x1805a3d50
+  1801b105a: mov    QWORD PTR [rax],rcx
+  1801b105d: ret
+--- C. caller of B (RuntimeStub::NewEventContext candidate) @ 0x1801b1160
+  1801b1160: push   rsi
+  1801b1161: push   rdi
+  1801b1162: sub    rsp,0x28
+  1801b1166: mov    rax,QWORD PTR [rcx+0x10]
+  1801b116a: test   rax,rax
+  1801b116d: jne    0x1801b11ae
+  1801b116f: mov    rsi,rcx
+  1801b1172: mov    ecx,0x8
+  1801b1177: call   0x1804c2800
+  1801b117c: mov    rdi,rax
+  1801b117f: mov    rcx,rax
+  1801b1182: call   0x1801b1050
+  1801b1187: mov    rcx,QWORD PTR [rsi+0x10]
+  1801b118b: mov    QWORD PTR [rsi+0x10],rdi
+  1801b118f: test   rcx,rcx
+  1801b1192: je     0x1801b11ab
+  1801b1194: mov    rax,QWORD PTR [rcx]
+  1801b1197: mov    rax,QWORD PTR [rax]
+  1801b119a: mov    edx,0x1
+  1801b119f: call   QWORD PTR [rip+0x591ae3]        # 0x180742c88
+  1801b11a5: mov    rax,QWORD PTR [rsi+0x10]
+  1801b11a9: jmp    0x1801b11ae
+  1801b11ab: mov    rax,rdi
+  1801b11ae: add    rsp,0x28
+  1801b11b2: pop    rdi
+  1801b11b3: pop    rsi
+  1801b11b4: ret
+--- D. function storing the vtable 0x1805a3e50 that holds C (RuntimeStub constructor candidate) @ 0x1801b1140
+  1801b1140: mov    rax,rcx
+  1801b1143: lea    rcx,[rip+0x3f2d06]        # 0x1805a3e50
+  1801b114a: mov    QWORD PTR [rax],rcx
+  1801b114d: mov    QWORD PTR [rax+0x8],rdx
+  1801b1151: mov    QWORD PTR [rax+0x10],0x0
+  1801b1159: ret
+  vtable 0x1805a3e50 slots: ['0x1801b11e0', '0x180008ad0', '0x1801b1160', '0x1800039e0', '0x1801b11c0', '0x1801b11d0', '0x412e848000000000']
+---   RuntimeStub vtable slot 0 @ 0x1801b11e0
+  1801b11e0: push   rsi
+  1801b11e1: push   rdi
+  1801b11e2: sub    rsp,0x28
+  1801b11e6: mov    edi,edx
+  1801b11e8: mov    rsi,rcx
+  1801b11eb: mov    rcx,QWORD PTR [rcx+0x10]
+  1801b11ef: mov    QWORD PTR [rsi+0x10],0x0
+  1801b11f7: test   rcx,rcx
+  1801b11fa: je     0x1801b120d
+  1801b11fc: mov    rax,QWORD PTR [rcx]
+  1801b11ff: mov    rax,QWORD PTR [rax]
+  1801b1202: mov    edx,0x1
+  1801b1207: call   QWORD PTR [rip+0x591a7b]        # 0x180742c88
+  1801b120d: mov    QWORD PTR [rsi+0x8],0x0
+  1801b1215: mov    rcx,rsi
+  1801b1218: call   0x1800039e0
+  1801b121d: test   dil,0x1
+  1801b1221: je     0x1801b1230
+  1801b1223: mov    edx,0x18
+  1801b1228: mov    rcx,rsi
+  1801b122b: call   0x1804c2880
+  1801b1230: mov    rax,rsi
+  1801b1233: add    rsp,0x28
+  1801b1237: pop    rdi
+  1801b1238: pop    rsi
+  1801b1239: ret
+---   RuntimeStub vtable slot 4 @ 0x1801b11c0
+  1801b11c0: mov    rax,QWORD PTR [rcx+0x8]
+  1801b11c4: ret
+---   RuntimeStub vtable slot 5 @ 0x1801b11d0
+  1801b11d0: mov    rax,rdx
+  1801b11d3: mov    BYTE PTR [rdx],0x0
+  1801b11d6: mov    BYTE PTR [rdx+0x10],0x0
+  1801b11da: ret
+--- E. caller of D (IJS_Runtime::Create candidate) @ 0x1801b12c0
+  1801b12c0: push   rsi
+  1801b12c1: push   rdi
+  1801b12c2: push   rbx
+  1801b12c3: sub    rsp,0x20
+  1801b12c7: mov    rsi,rdx
+  1801b12ca: mov    rdi,rcx
+  1801b12cd: mov    ecx,0x18
+  1801b12d2: call   0x1804c2800
+  1801b12d7: mov    rbx,rax
+  1801b12da: mov    rcx,rax
+  1801b12dd: mov    rdx,rsi
+  1801b12e0: call   0x1801b1140
+  1801b12e5: mov    QWORD PTR [rdi],rbx
+  1801b12e8: mov    rax,rdi
+  1801b12eb: add    rsp,0x20
+  1801b12ef: pop    rbx
+  1801b12f0: pop    rdi
+  1801b12f1: pop    rsi
+  1801b12f2: ret
+
+POSITIVE CONTROL node (contains V8): {'v8::': 847, 'snapshot_blob': 9, 'TurboFan': 70, 'Maglev': 1621, 'Ignition': 30, 'SyntaxError: ': 3, '--max-old-space-size': 4, 'CFXJS_Engine': 0}

@@ -92,10 +92,11 @@ public sealed class XamlContractTests
 
     private static Type? ViewModelType(string reference)
     {
-        var match = Regex.Match(reference, @"vm:([A-Za-z]+)");
+        var match = Regex.Match(reference, @"(vm|vw):([A-Za-z]+)");
         if (!match.Success) return null;
-        return typeof(MainViewModel).Assembly.GetType($"PocketPDF.Presentation.ViewModels.{match.Groups[1].Value}")
-            ?? throw new InvalidOperationException($"Unknown view model {match.Groups[1].Value}");
+        var ns = match.Groups[1].Value == "vm" ? "PocketPDF.Presentation.ViewModels" : "PocketPDF.Presentation.Viewer";
+        return typeof(MainViewModel).Assembly.GetType($"{ns}.{match.Groups[2].Value}")
+            ?? throw new InvalidOperationException($"Unknown view model {match.Groups[2].Value}");
     }
 
     private static void Walk(string file, XElement element, Type? context, ref int checkedCount, List<string> problems)

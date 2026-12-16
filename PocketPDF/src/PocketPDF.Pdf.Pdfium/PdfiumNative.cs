@@ -14,7 +14,8 @@ internal static partial class PdfiumNative
 
     public static readonly string[] RequiredExports =
         ["FPDF_InitLibraryWithConfig", "FPDF_DestroyLibrary", "FPDF_LoadMemDocument64", "FPDF_CloseDocument", "FPDF_GetLastError", "FPDF_GetPageCount",
-         "FPDF_LoadPage", "FPDF_ClosePage", "FPDF_GetPageWidthF", "FPDF_GetPageHeightF", "FPDFBitmap_CreateEx", "FPDFBitmap_FillRect", "FPDFBitmap_Destroy", "FPDF_RenderPageBitmap"];
+         "FPDF_LoadPage", "FPDF_ClosePage", "FPDF_GetPageWidthF", "FPDF_GetPageHeightF", "FPDFBitmap_CreateEx", "FPDFBitmap_FillRect", "FPDFBitmap_Destroy", "FPDF_RenderPageBitmap",
+         "FPDFText_LoadPage", "FPDFText_ClosePage", "FPDFText_FindStart", "FPDFText_FindNext", "FPDFText_GetSchResultIndex", "FPDFText_GetSchCount", "FPDFText_FindClose", "FPDFText_CountRects", "FPDFText_GetRect", "FPDF_PageToDevice"];
 
     /// <summary>Loads an explicit absolute path. The library search path is never used.</summary>
     /// <summary>Number of times a native load was attempted in this process. Lets tests prove that a refused hash never reaches the loader.</summary>
@@ -49,4 +50,16 @@ internal static partial class PdfiumNative
     [LibraryImport(Lib)] internal static partial int FPDFBitmap_FillRect(nint bitmap, int left, int top, int width, int height, CULong color);
     [LibraryImport(Lib)] internal static partial void FPDFBitmap_Destroy(nint bitmap);
     [LibraryImport(Lib)] internal static partial void FPDF_RenderPageBitmap(nint bitmap, nint page, int startX, int startY, int sizeX, int sizeY, int rotate, int flags);
+
+    // Text search (viewer step). The same functions the Phase 2A spike used for its search check; no text is ever returned to the host, only rectangles.
+    [LibraryImport(Lib)] internal static partial nint FPDFText_LoadPage(nint page);
+    [LibraryImport(Lib)] internal static partial void FPDFText_ClosePage(nint textPage);
+    [LibraryImport(Lib)] internal static partial nint FPDFText_FindStart(nint textPage, nint findWhat, CULong flags, int startIndex);
+    [LibraryImport(Lib)] internal static partial int FPDFText_FindNext(nint search);
+    [LibraryImport(Lib)] internal static partial int FPDFText_GetSchResultIndex(nint search);
+    [LibraryImport(Lib)] internal static partial int FPDFText_GetSchCount(nint search);
+    [LibraryImport(Lib)] internal static partial void FPDFText_FindClose(nint search);
+    [LibraryImport(Lib)] internal static partial int FPDFText_CountRects(nint textPage, int start, int count);
+    [LibraryImport(Lib)] internal static partial int FPDFText_GetRect(nint textPage, int index, out double left, out double top, out double right, out double bottom);
+    [LibraryImport(Lib)] internal static partial int FPDF_PageToDevice(nint page, int startX, int startY, int sizeX, int sizeY, int rotate, double pageX, double pageY, out int deviceX, out int deviceY);
 }

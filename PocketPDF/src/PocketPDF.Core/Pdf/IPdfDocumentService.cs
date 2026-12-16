@@ -53,6 +53,8 @@ public interface IPdfDocumentService : IAsyncDisposable
     /// Renders one page. Scale is output pixels per PDF point (1.0 = 72 dpi); quarter turns rotate clockwise. The size is decided
     /// by <see cref="RenderLimits.TryPlan"/> before anything is allocated; pixels come back through shared memory, never the pipe.
     /// </summary>
+    /// <summary>Finds text on one page. The answer holds match rectangles only. Throws PdfWorkerException (InvalidRequest for a bad query, InvalidPage, UnknownDocument, ...).</summary>
+    Task<PdfPageSearchResult> SearchPageAsync(PdfDocumentHandle handle, int pageIndex, string query, PdfSearchOptions options = PdfSearchOptions.None, CancellationToken ct = default);
     Task<PdfBitmap> RenderPageAsync(PdfDocumentHandle handle, int pageIndex, double scale, int quarterTurns = 0, CancellationToken ct = default);
 }
 
@@ -78,6 +80,8 @@ public interface IPdfEngine : IDisposable
     /// Draws the page into <paramref name="destination"/>, a buffer of <paramref name="destinationBytes"/> bytes owned by the caller.
     /// The description is validated with <see cref="RenderLimits.ValidateBitmap"/> before PDFium is called.
     /// </summary>
+    /// <summary>Text search on one page. The query is validated with <see cref="SearchLimits"/> first.</summary>
+    PdfPageSearchResult SearchPage(int documentId, int pageIndex, string query, int options);
     void RenderInto(int documentId, int pageIndex, nint destination, long destinationBytes, int width, int height, int stride, int quarterTurns);
 }
 

@@ -1,3 +1,4 @@
+using PocketPDF.Core.Pdf;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using PocketPDF.Application;
@@ -32,9 +33,12 @@ public sealed partial class MainViewModel : ObservableObject
     private double _sidebarWidth = AppSettings.DefaultSidebarWidth;
     private double _rightPanelWidth = AppSettings.DefaultRightPanelWidth;
 
+    private readonly IPdfDocumentService? _pdf;
+
     public MainViewModel(SettingsService settings, RecentFilesService recent, IDocumentInspector inspector, IFilePicker filePicker,
-        IDialogService dialogs, IShellService shell, IThemeService theme, IAppLog log, AppEnvironment environment)
+        IDialogService dialogs, IShellService shell, IThemeService theme, IAppLog log, AppEnvironment environment, IPdfDocumentService? pdf = null)
     {
+        _pdf = pdf;
         (_settings, _recent, _inspector, _filePicker) = (settings, recent, inspector, filePicker);
         (_dialogs, _shell, _theme, _log, _environment) = (dialogs, shell, theme, log, environment);
 

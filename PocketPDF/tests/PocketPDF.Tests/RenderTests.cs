@@ -183,11 +183,18 @@ public sealed class RenderTests
 
     // ---------------------------------------------------------------- worker host with a fake engine
 
-    private sealed class FakeEngine : IPdfEngine
+    internal sealed class FakeEngine : IPdfEngine
     {
         public (double, double) Size = (100, 50);
         public PdfErrorCode? Throw;
-        public int RenderCalls;
+        public int RenderCalls, SearchCalls;
+        public PdfPageSearchResult SearchResult = new(0, [], false);
+        public PdfPageSearchResult SearchPage(int documentId, int pageIndex, string query, int options)
+        {
+            SearchCalls++;
+            if (Throw is { } c) throw new PdfEngineException(c);
+            return SearchResult;
+        }
         public (int W, int H, int Stride, int Turns, long Bytes) Last;
         public void Initialize(string libraryPath, string? expectedSha256) { }
         public (int DocumentId, int PageCount) Open(string path, string? password, long maxFileBytes, int maxDocuments, long maxAggregateBytes) => (1, 3);
@@ -209,7 +216,7 @@ public sealed class RenderTests
         public void Dispose() { }
     }
 
-    private sealed class Duplex(Stream input, Stream output) : Stream
+    internal sealed class Duplex(Stream input, Stream output) : Stream
     {
         public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => true;
         public override long Length => throw new NotSupportedException();
@@ -221,7 +228,7 @@ public sealed class RenderTests
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    private static async Task<WorkerResponse> Ask(FakeEngine engine, WorkerRequest request)
+    internal static async Task<WorkerResponse> Ask(FakeEngine engine, WorkerRequest request)
     {
         var input = new MemoryStream();
         await Wire.WriteAsync(input, request, default);

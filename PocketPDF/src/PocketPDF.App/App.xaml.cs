@@ -48,8 +48,10 @@ public partial class App : System.Windows.Application
 
             var theme = new WpfThemeService(this);
             var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+            // The worker (and PDFium inside it) is started lazily on the first document; with no engine files the tabs say so honestly.
+            var pdf = PdfEngineFactory.TryCreate(AppContext.BaseDirectory, _log, out _);
             _main = new MainViewModel(settings, recent, new DocumentInspector(_log), new WpfFilePicker(), new WpfDialogService(),
-                new WpfShellService(), theme, _log, new AppEnvironment(version, paths.Root, paths.LogFolder, paths.IsPortable));
+                new WpfShellService(), theme, _log, new AppEnvironment(version, paths.Root, paths.LogFolder, paths.IsPortable), pdf);
 
             _window = new MainWindow(_main, theme, settings.Current);
             MainWindow = _window;
@@ -85,6 +87,12 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Close documents and stop the worker, but never let a stuck worker keep the application alive.
+        if (_main is not null)
+        {
+            try { Task.Run(_main.ShutdownAsync).Wait(TimeSpan.FromSeconds(8)); }
+            catch (Exception ex) { _log?.Error("Shutting down the PDF engine failed", ex); }
+        }
         _instanceMutex?.Dispose();
         base.OnExit(e);
     }

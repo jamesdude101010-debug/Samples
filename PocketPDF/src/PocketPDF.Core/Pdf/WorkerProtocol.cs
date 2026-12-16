@@ -5,7 +5,7 @@ namespace PocketPDF.Core.Pdf;
 
 public static class WorkerOps
 {
-    public const string Init = "init", Ping = "ping", Open = "open", Close = "close", Shutdown = "shutdown", PageSize = "pagesize", Render = "render";
+    public const string Init = "init", Ping = "ping", Open = "open", Close = "close", Shutdown = "shutdown", PageSize = "pagesize", Render = "render", Search = "search";
     // Accepted only by a worker that was started with --test-hooks. The application never starts one that way.
     public const string TestCrash = "test.crash", TestCrashAfter = "test.crashafter", TestFailFast = "test.failfast", TestHang = "test.hang", TestSlow = "test.slow", TestGarbage = "test.garbage", TestWrongId = "test.wrongid", TestAlloc = "test.alloc", TestSpawn = "test.spawn", TestJobLimits = "test.joblimits", TestAllocFatal = "test.allocfatal";
 }
@@ -17,16 +17,18 @@ public sealed record WorkerRequest(
     string? LibraryPath = null, string? LibrarySha256 = null,
     int DocumentId = 0, long MaxFileBytes = 0, int MaxDocuments = 0, int Milliseconds = 0,
     long MaxAggregateBytes = 0, long Bytes = 0, long RequiredJobMemoryBytes = 0,
-    int PageIndex = 0, double Scale = 1.0, int QuarterTurns = 0, string? SharedName = null, int Width = 0, int Height = 0, int Stride = 0, long MaxBitmapBytes = 0)
+    int PageIndex = 0, double Scale = 1.0, int QuarterTurns = 0, string? SharedName = null, int Width = 0, int Height = 0, int Stride = 0, long MaxBitmapBytes = 0,
+    string? Query = null, int SearchOptions = 0)
 {
-    public override string ToString() => $"WorkerRequest(Id={Id}, Op={Op})";
+    public override string ToString() => $"WorkerRequest(Id={Id}, Op={Op})";   // never the password, the path or the search text
 }
 
 public sealed record WorkerResponse(
     int Id, bool Ok, PdfErrorCode Error = PdfErrorCode.None,
     int DocumentId = 0, int PageCount = 0, int OpenDocuments = 0, long NativeBytes = 0, bool EngineReady = false, int ProcessId = 0, int Generation = 0,
     long JobLimitBytes = 0, long JobPeakBytes = 0, int JobActiveProcesses = 0, uint JobFlags = 0, int JobActiveProcessLimit = 0,
-    double PageWidthPoints = 0, double PageHeightPoints = 0, int Width = 0, int Height = 0, int Stride = 0)
+    double PageWidthPoints = 0, double PageHeightPoints = 0, int Width = 0, int Height = 0, int Stride = 0,
+    int HitCount = 0, bool Truncated = false, int[]? RectCounts = null, double[]? Rects = null)
 {
     public override string ToString() => $"WorkerResponse(Id={Id}, Ok={Ok}, Error={Error})";
 }

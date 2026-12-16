@@ -1,0 +1,221 @@
+<Window x:Class="PocketPDF.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:PocketPDF.Presentation.ViewModels;assembly=PocketPDF.Presentation"
+        xmlns:views="clr-namespace:PocketPDF.Desktop.Views"
+        xmlns:nav="clr-namespace:PocketPDF.Core.Navigation;assembly=PocketPDF.Core"
+        xmlns:settings="clr-namespace:PocketPDF.Core.Settings;assembly=PocketPDF.Core"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="PocketPDF" Width="1280" Height="820" MinWidth="800" MinHeight="480"
+        WindowStartupLocation="CenterScreen" AllowDrop="True" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display" FontFamily="Segoe UI" FontSize="13"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        Icon="Assets/pocketpdf.ico"
+        PreviewDragOver="HandleDragOver" PreviewDragLeave="HandleDragLeave" PreviewDrop="HandleDrop" StateChanged="HandleStateChanged">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}"><views:HomeView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AllToolsViewModel}"><views:AllToolsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ToolPageViewModel}"><views:ToolPageView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DocumentTabViewModel}"><views:DocumentView/></DataTemplate>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenFileCommand}"/>
+        <KeyBinding Modifiers="Control" Key="W" Command="{Binding CloseTabCommand}"/>
+        <KeyBinding Modifiers="Control+Shift" Key="W" Command="{Binding CloseAllCommand}"/>
+        <KeyBinding Modifiers="Control" Key="Tab" Command="{Binding NextTabCommand}"/>
+        <KeyBinding Modifiers="Control+Shift" Key="Tab" Command="{Binding PreviousTabCommand}"/>
+        <KeyBinding Modifiers="Control" Key="B" Command="{Binding ToggleSidebarCommand}"/>
+        <KeyBinding Modifiers="Control+Shift" Key="B" Command="{Binding ToggleRightPanelCommand}"/>
+        <KeyBinding Modifiers="Control" Key="OemComma" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Settings}"/>
+        <KeyBinding Modifiers="Alt" Key="Home" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Home}"/>
+    </Window.InputBindings>
+
+    <Grid x:Name="Root" Background="{DynamicResource WindowBrush}">
+        <DockPanel>
+            <Menu x:Name="MainMenu" AutomationProperties.AutomationId="MainMenu" DockPanel.Dock="Top" Padding="4,2">
+                <MenuItem Header="_File">
+                    <MenuItem Header="_Open…" InputGestureText="Ctrl+O" Command="{Binding OpenFileCommand}"/>
+                    <MenuItem Header="Open _Recent" ItemsSource="{Binding RecentItems}">
+                        <MenuItem.Style>
+                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRecentItems}" Value="False">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                        <Setter Property="ToolTip" Value="There are no recent files yet."/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </MenuItem.Style>
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                <Setter Property="Header" Value="{Binding MenuHeader}"/>
+                                <Setter Property="Command" Value="{Binding OpenCommand}"/>
+                                <Setter Property="ToolTip" Value="{Binding FullPath}"/>
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Open file _location" Command="{Binding ShowInFolderCommand}" ToolTip="Needs an open document tab"/>
+                    <MenuItem Header="Copy file _path" Command="{Binding CopyPathCommand}" ToolTip="Needs an open document tab"/>
+                    <Separator/>
+                    <MenuItem Header="_Close tab" InputGestureText="Ctrl+W" Command="{Binding CloseTabCommand}"/>
+                    <MenuItem Header="Close _all tabs" InputGestureText="Ctrl+Shift+W" Command="{Binding CloseAllCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="E_xit" InputGestureText="Alt+F4" Command="{Binding ExitCommand}"/>
+                </MenuItem>
+                <MenuItem Header="_View">
+                    <MenuItem Header="_Sidebar" InputGestureText="Ctrl+B" IsChecked="{Binding ShowSidebar, Mode=OneWay}" Command="{Binding ToggleSidebarCommand}"/>
+                    <MenuItem Header="_Right panel" InputGestureText="Ctrl+Shift+B" IsChecked="{Binding ShowRightPanel, Mode=OneWay}" Command="{Binding ToggleRightPanelCommand}"/>
+                    <MenuItem Header="Sidebar _on right" IsChecked="{Binding SidebarOnRight, Mode=OneWay}" Command="{Binding SwapSidebarCommand}"/>
+                    <MenuItem Header="Reset _panel layout" Command="{Binding ResetLayoutCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="_Theme">
+                        <MenuItem Header="Use _Windows setting" IsChecked="{Binding IsThemeSystem, Mode=OneWay}" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static settings:ThemePreference.System}"/>
+                        <MenuItem Header="_Light" IsChecked="{Binding IsThemeLight, Mode=OneWay}" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static settings:ThemePreference.Light}"/>
+                        <MenuItem Header="_Dark" IsChecked="{Binding IsThemeDark, Mode=OneWay}" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static settings:ThemePreference.Dark}"/>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="_Next tab" InputGestureText="Ctrl+Tab" Command="{Binding NextTabCommand}"/>
+                    <MenuItem Header="Pre_vious tab" InputGestureText="Ctrl+Shift+Tab" Command="{Binding PreviousTabCommand}"/>
+                </MenuItem>
+                <MenuItem Header="_Go">
+                    <MenuItem Header="_Home" InputGestureText="Alt+Home" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Home}"/>
+                    <MenuItem Header="_All Tools" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.AllTools}"/>
+                    <MenuItem Header="_Settings" InputGestureText="Ctrl+," Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Settings}"/>
+                </MenuItem>
+                <MenuItem Header="_Help">
+                    <MenuItem Header="Open _data folder" Command="{Binding OpenDataFolderCommand}"/>
+                    <MenuItem Header="Open _log folder" Command="{Binding OpenLogFolderCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="_About PocketPDF" Command="{Binding AboutCommand}"/>
+                </MenuItem>
+            </Menu>
+
+            <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1">
+                <DockPanel Margin="8,5" LastChildFill="False">
+                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenFileCommand}" AutomationProperties.AutomationId="ToolbarOpen" ToolTip="Open PDF files (Ctrl+O)" AutomationProperties.Name="Open">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Margin="0,0,8,0" Text="&#xE8E5;"/>
+                            <TextBlock Text="Open"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FlatButton}" Margin="8,0,0,0" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Home}"
+                            ToolTip="Home (Alt+Home)" AutomationProperties.Name="Home">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE80F;"/>
+                    </Button>
+                    <Button Style="{StaticResource FlatButton}" Command="{Binding ShowInFolderCommand}" ToolTip="Open file location (needs an open document)"
+                            AutomationProperties.Name="Open file location">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE838;"/>
+                    </Button>
+                    <Button Style="{StaticResource FlatButton}" Command="{Binding CloseTabCommand}" ToolTip="Close tab, Ctrl+W (needs an open document)"
+                            AutomationProperties.Name="Close tab">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE711;"/>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Settings}"
+                            ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE713;"/>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Command="{Binding ToggleRightPanelCommand}"
+                            ToolTip="Show or hide the right panel (Ctrl+Shift+B)" AutomationProperties.Name="Show or hide the right panel">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE90D;"/>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Command="{Binding ToggleSidebarCommand}"
+                            ToolTip="Show or hide the sidebar (Ctrl+B)" AutomationProperties.Name="Show or hide the sidebar">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE90C;"/>
+                    </Button>
+                </DockPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                <DockPanel Margin="12,4">
+                    <TextBlock DockPanel.Dock="Right" Margin="18,0,0,0" Text="{Binding ThemeText, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}"/>
+                    <TextBlock DockPanel.Dock="Right" Margin="18,0,0,0" Text="{Binding DocumentCountText, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}"/>
+                    <TextBlock Text="{Binding StatusText, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Top" Padding="12,8" Background="{DynamicResource NoticeBrush}"
+                    Visibility="{Binding HasNotification, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Top" Command="{Binding DismissNotificationCommand}" Content="Dismiss" ToolTip="Hide this message"/>
+                    <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,0,12,0" Focusable="False">
+                        <TextBlock x:Name="NotificationText" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource NoticeTextBrush}" Text="{Binding Notification, Mode=OneWay}"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="Workspace">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="LeftColumn" Width="220"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" MinWidth="360"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition x:Name="RightColumn" Width="280"/>
+                </Grid.ColumnDefinitions>
+
+                <views:SidebarView x:Name="Sidebar" Grid.Column="0"/>
+                <GridSplitter x:Name="LeftSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeBehavior="PreviousAndNext" Background="{DynamicResource BorderBrush}" ToolTip="Drag to resize"
+                              AutomationProperties.Name="Resize left panel" DragCompleted="OnSplitterDragCompleted" KeyUp="OnSplitterKeyUp"/>
+
+                <DockPanel Grid.Column="2">
+                    <Border x:Name="TabStrip" DockPanel.Dock="Top" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1" Visibility="{Binding HasTabs, Converter={StaticResource BoolToVisibility}}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Tabs}" IsTabStop="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:DocumentTabViewModel}">
+                                        <Border x:Name="TabBorder" Margin="4,4,0,0" CornerRadius="6,6,0,0" BorderThickness="0,0,0,3" BorderBrush="Transparent">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="_Close" Command="{Binding CloseCommand}"/>
+                                                    <MenuItem Header="Open file _location" Command="{Binding ShowInFolderCommand}"/>
+                                                    <MenuItem Header="Copy file _path" Command="{Binding CopyPathCommand}"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource FlatButton}" MaxWidth="210" Command="{Binding SelectCommand}"
+                                                        ToolTip="{Binding FullPath}" AutomationProperties.Name="{Binding FileName}">
+                                                    <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
+                                                </Button>
+                                                <Button Style="{StaticResource FlatButton}" Padding="7,4" Command="{Binding CloseCommand}"
+                                                        ToolTip="{Binding CloseToolTip}" AutomationProperties.Name="{Binding CloseAccessibleName}">
+                                                    <TextBlock Style="{StaticResource IconText}" FontSize="10" Text="&#xE711;"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                    <ContentControl x:Name="PageHost" Content="{Binding CurrentContent}" IsTabStop="False"/>
+                </DockPanel>
+
+                <GridSplitter x:Name="RightSplitter" Grid.Column="3" Width="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeBehavior="PreviousAndNext" Background="{DynamicResource BorderBrush}" ToolTip="Drag to resize"
+                              AutomationProperties.Name="Resize right panel" DragCompleted="OnSplitterDragCompleted" KeyUp="OnSplitterKeyUp"/>
+                <views:ContextPanelView x:Name="ContextPanel" Grid.Column="4" DataContext="{Binding ContextPanel}"/>
+            </Grid>
+        </DockPanel>
+
+        <Border x:Name="DropOverlay" Visibility="Collapsed" IsHitTestVisible="False" Margin="12" CornerRadius="10" BorderThickness="3"
+                BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}" Opacity="0.94">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold" Text="Drop PDF files to open them"/>
+        </Border>
+    </Grid>
+</Window>

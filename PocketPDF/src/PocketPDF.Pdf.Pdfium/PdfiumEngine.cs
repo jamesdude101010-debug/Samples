@@ -137,6 +137,53 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
         }
     }
 
+    private const int DeviceUnitsPerPoint = 16;   // FPDF_PageToDevice works in integers; 1/16 point keeps the rounding error far below a pixel
+
+    public PdfPageSearchResult SearchPage(int documentId, int pageIndex, string query, int options)
+    {
+        if (!Ready) throw new PdfEngineException(PdfErrorCode.EngineNotInitialized);
+        if (!SearchLimits.IsValidQuery(query) || !SearchLimits.IsValidOptions(options)) throw new PdfEngineException(PdfErrorCode.InvalidRequest);
+        var doc = Find(documentId, pageIndex);
+        var page = PdfiumNative.FPDF_LoadPage(doc.Handle, pageIndex);
+        if (page == 0) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+        nint text = 0, search = 0, wide = 0;
+        try
+        {
+            double pw = PdfiumNative.FPDF_GetPageWidthF(page), ph = PdfiumNative.FPDF_GetPageHeightF(page);
+            if (!(pw > 0 && ph > 0 && double.IsFinite(pw) && double.IsFinite(ph) && pw <= RenderLimits.MaxPageEdgePoints && ph <= RenderLimits.MaxPageEdgePoints)) throw new PdfEngineException(PdfErrorCode.RenderFailed);
+            int sx = (int)Math.Round(pw * DeviceUnitsPerPoint), sy = (int)Math.Round(ph * DeviceUnitsPerPoint);
+            text = PdfiumNative.FPDFText_LoadPage(page);
+            if (text == 0) return new PdfPageSearchResult(pageIndex, [], false);   // a page with no text layer has no matches
+            wide = Marshal.StringToHGlobalUni(query);
+            search = PdfiumNative.FPDFText_FindStart(text, wide, new CULong((uint)options), 0);
+            if (search == 0) return new PdfPageSearchResult(pageIndex, [], false);
+            var hits = new List<PdfSearchHit>();
+            var truncated = false;
+            while (PdfiumNative.FPDFText_FindNext(search) != 0)
+            {
+                if (hits.Count >= SearchLimits.MaxHitsPerPage) { truncated = true; break; }
+                var rectCount = Math.Min(PdfiumNative.FPDFText_CountRects(text, PdfiumNative.FPDFText_GetSchResultIndex(search), PdfiumNative.FPDFText_GetSchCount(search)), SearchLimits.MaxRectsPerHit);
+                var rects = new List<PdfRect>();
+                for (var i = 0; i < rectCount; i++)
+                {
+                    if (PdfiumNative.FPDFText_GetRect(text, i, out var l, out var t, out var r, out var b) == 0) continue;
+                    if (PdfiumNative.FPDF_PageToDevice(page, 0, 0, sx, sy, 0, l, t, out var x1, out var y1) == 0) continue;
+                    if (PdfiumNative.FPDF_PageToDevice(page, 0, 0, sx, sy, 0, r, b, out var x2, out var y2) == 0) continue;
+                    rects.Add(new PdfRect(Math.Min(x1, x2) / (double)DeviceUnitsPerPoint, Math.Min(y1, y2) / (double)DeviceUnitsPerPoint, Math.Max(x1, x2) / (double)DeviceUnitsPerPoint, Math.Max(y1, y2) / (double)DeviceUnitsPerPoint));
+                }
+                if (rects.Count > 0) hits.Add(new PdfSearchHit(rects));
+            }
+            return new PdfPageSearchResult(pageIndex, hits, truncated);
+        }
+        finally
+        {
+            if (search != 0) PdfiumNative.FPDFText_FindClose(search);
+            if (wide != 0) Marshal.FreeHGlobal(wide);
+            if (text != 0) PdfiumNative.FPDFText_ClosePage(text);
+            PdfiumNative.FPDF_ClosePage(page);
+        }
+    }
+
     private Doc Find(int documentId, int pageIndex)
     {
         if (!_docs.TryGetValue(documentId, out var doc)) throw new PdfEngineException(PdfErrorCode.UnknownDocument);

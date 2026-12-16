@@ -65,7 +65,7 @@ public sealed class Session
     public MainViewModel Main { get; }
     public Task Started { get; }
 
-    public Session(string dataFolder, IDocumentInspector? inspector = null)
+    public Session(string dataFolder, IDocumentInspector? inspector = null, PocketPDF.Core.Pdf.IPdfDocumentService? pdf = null)
     {
         var paths = new AppDataPaths(dataFolder);
         Settings = new SettingsService(new JsonSettingsStore(paths, Log), Log);
@@ -73,7 +73,7 @@ public sealed class Session
         Recent = new RecentFilesService(new JsonRecentFilesStore(paths, Log), Settings, Log);
         var warning2 = Recent.Load();
         Main = new MainViewModel(Settings, Recent, inspector ?? new DocumentInspector(Log), Ui, Ui, Ui, Ui, Log,
-            new AppEnvironment("test", paths.Root, paths.LogFolder, false));
+            new AppEnvironment("test", paths.Root, paths.LogFolder, false), pdf);
         Started = Main.InitializeAsync([warning1, warning2]);
     }
 }

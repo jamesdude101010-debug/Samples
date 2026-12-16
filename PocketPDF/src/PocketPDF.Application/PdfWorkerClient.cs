@@ -201,6 +201,22 @@ public sealed class PdfWorkerClient : IPdfDocumentService
         finally { Leave(); }
     }
 
+    public async Task<PdfPageSearchResult> SearchPageAsync(PdfDocumentHandle handle, int pageIndex, string query, PdfSearchOptions options = PdfSearchOptions.None, CancellationToken ct = default)
+    {
+        if (pageIndex < 0) throw new PdfWorkerException(PdfErrorCode.InvalidPage, "The page number is not valid.");
+        if (!SearchLimits.IsValidQuery(query) || !SearchLimits.IsValidOptions((int)options)) throw new PdfWorkerException(PdfErrorCode.InvalidRequest, "The search text is not valid.");
+        await EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ThrowIfClosing();
+            RequireCurrent(handle);
+            var r = await RoundTripCheckedAsync(new WorkerRequest(0, WorkerOps.Search, DocumentId: handle.DocumentId, PageIndex: pageIndex, Query: query, SearchOptions: (int)options), limits.RequestTimeout, ct).ConfigureAwait(false);
+            var hits = SearchLimits.TryUnflatten(r.HitCount, r.RectCounts, r.Rects) ?? throw Fail(PdfErrorCode.ProtocolError);   // an inconsistent answer is a protocol violation
+            return new PdfPageSearchResult(pageIndex, hits, r.Truncated);
+        }
+        finally { Leave(); }
+    }
+
     /// <summary>A handle from an earlier worker generation, or a worker that is not running, means the document is gone.</summary>
     private void RequireCurrent(PdfDocumentHandle handle)
     {

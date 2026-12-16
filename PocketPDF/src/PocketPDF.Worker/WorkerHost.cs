@@ -94,6 +94,13 @@ public sealed class WorkerHost(IPdfEngine engine, bool testHooks)
                 }
                 case WorkerOps.Render:
                     return Render(r);
+                case WorkerOps.Search:
+                {
+                    if (!SearchLimits.IsValidQuery(r.Query) || !SearchLimits.IsValidOptions(r.SearchOptions)) return Fail(r.Id, PdfErrorCode.InvalidRequest);
+                    var found = engine.SearchPage(r.DocumentId, r.PageIndex, r.Query!, r.SearchOptions);
+                    var (counts, rects) = SearchLimits.Flatten(found.Hits);
+                    return Ok(r.Id) with { HitCount = found.Hits.Count, Truncated = found.Truncated, RectCounts = counts, Rects = rects };
+                }
                 case WorkerOps.TestCrash when testHooks:
                     // Abrupt termination with no cleanup and no crash reporting: the exit is immediate and the same on every system.
                     System.Diagnostics.Process.GetCurrentProcess().Kill();

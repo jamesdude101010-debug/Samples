@@ -5,9 +5,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:PocketPDF.Presentation.ViewModels;assembly=PocketPDF.Presentation"
+             xmlns:local="clr-namespace:PocketPDF.Desktop.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:DocumentTabViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid>
+    <Grid Visibility="{Binding HasViewer, Converter={StaticResource BoolToVisibility}}">
+        <local:PdfViewerView DataContext="{Binding Viewer}"/>
+    </Grid>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding HasNoViewer, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Margin="32,28" MaxWidth="760">
             <TextBlock Style="{StaticResource PageTitle}" Text="{Binding FileName, Mode=OneWay}"/>
             <Border Margin="0,16" Padding="14" CornerRadius="6" Background="{DynamicResource NoticeBrush}">
@@ -35,4 +40,5 @@
             </WrapPanel>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

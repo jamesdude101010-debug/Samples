@@ -474,6 +474,161 @@ public sealed class NativeTests : IDisposable
         await client.CloseAsync(doc.Handle);
     }
 
+    // ---------------------------------------------------------------- viewer step: text search (real PDFium)
+
+    [Test] public async Task N30_search_finds_every_occurrence_with_rectangles_inside_the_page()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("text.pdf"), null);
+        var size = await client.GetPageSizeAsync(doc.Handle, 0);
+        for (var page = 0; page < doc.PageCount; page++)
+        {
+            var r = await client.SearchPageAsync(doc.Handle, page, "quick brown");
+            Check.Equal(55, r.Hits.Count);                       // one per line, 55 lines per page
+            Check.True(!r.Truncated);
+            foreach (var rect in r.Hits.SelectMany(h => h.Rects))
+                Check.True(rect.Left >= 0 && rect.Top >= 0 && rect.Right <= size.WidthPoints + 1 && rect.Bottom <= size.HeightPoints + 1 && rect.Width > 5 && rect.Height > 3);
+            // Reading order: top of each hit never above the previous one.
+            for (var i = 1; i < r.Hits.Count; i++) Check.True(r.Hits[i].Rects[0].Top >= r.Hits[i - 1].Rects[0].Top);
+        }
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N31_search_options_case_whole_word_and_no_text_pages()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("text.pdf"), null);
+        Check.Equal(55, (await client.SearchPageAsync(doc.Handle, 0, "QUICK BROWN")).Hits.Count);                                   // ignores case by default
+        Check.Equal(0, (await client.SearchPageAsync(doc.Handle, 0, "QUICK BROWN", PdfSearchOptions.MatchCase)).Hits.Count);
+        Check.Equal(55, (await client.SearchPageAsync(doc.Handle, 0, "quick brown", PdfSearchOptions.MatchCase)).Hits.Count);
+        Check.Equal(0, (await client.SearchPageAsync(doc.Handle, 0, "qui", PdfSearchOptions.WholeWord)).Hits.Count);
+        Check.Equal(55, (await client.SearchPageAsync(doc.Handle, 0, "qui")).Hits.Count);
+        Check.Equal(0, (await client.SearchPageAsync(doc.Handle, 0, "zebra-not-present")).Hits.Count);
+        var many = await client.SearchPageAsync(doc.Handle, 0, "e");                                                                   // more than the per-page cap
+        Check.Equal(SearchLimits.MaxHitsPerPage, many.Hits.Count); Check.True(many.Truncated);
+        await client.CloseAsync(doc.Handle);
+        var img = await client.OpenAsync(Fx("images.pdf"), null);                                                                       // image-only pages have no text
+        for (var p = 0; p < img.PageCount; p++) Check.Equal(0, (await client.SearchPageAsync(img.Handle, p, "the")).Hits.Count);
+        await client.CloseAsync(img.Handle);
+    }
+
+    [Test] public async Task N32_search_locates_text_on_the_right_page_and_near_the_top_of_it()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        Check.Equal(25, doc.PageCount);
+        for (var p = 0; p < doc.PageCount; p++)
+        {
+            var r = await client.SearchPageAsync(doc.Handle, p, $"page {p + 1} of 25");
+            Check.Equal(1, r.Hits.Count);
+            Check.True(r.Hits[0].Rects[0].Top is > 40 and < 90);   // the line is drawn about 72 points from the top of an A4 page
+            if (p > 0) Check.Equal(0, (await client.SearchPageAsync(doc.Handle, p, $"page {p} of 25")).Hits.Count);
+        }
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N33_search_rejects_bad_pages_and_queries_and_the_worker_survives()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("one-page.pdf"), null);
+        Check.Equal(PdfErrorCode.InvalidPage, (await Expect(client.SearchPageAsync(doc.Handle, 5, "x"))).Code);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.SearchPageAsync(doc.Handle, 0, ""))).Code);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.SearchPageAsync(doc.Handle, 0, new string('x', 1000)))).Code);
+        await client.CloseAsync(doc.Handle);
+        Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.SearchPageAsync(doc.Handle, 0, "x"))).Code);
+        Check.Equal(1, (await client.CheckHealthAsync()).Generation);
+    }
+
+    // ---- viewer fixtures: small trusted PDFs written by the test itself (rotation, huge pages), so no binary fixture or manifest hash changes ----
+
+    private static string WriteTrustedPdf(string name, params (string Box, int Rotate)[] pages)
+    {
+        var kids = new List<string>();
+        for (var i = 0; i < pages.Length; i++) kids.Add($"{4 + i * 2} 0 R");
+        // Layout: 1 catalog, 2 pages, 3 font, then (page, content) pairs.
+        var objs = new List<string> { "<< /Type /Catalog /Pages 2 0 R >>", $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {pages.Length} >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>" };
+        for (var i = 0; i < pages.Length; i++)
+        {
+            var content = $"BT /F1 24 Tf 40 60 Td (Rotated fixture page {i + 1}) Tj ET";
+            objs.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [{pages[i].Box}] /Rotate {pages[i].Rotate} /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + i * 2} 0 R >>");
+            objs.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
+        }
+        var sb = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objs.Count; i++) { offsets.Add(sb.Length); sb.Append($"{i + 1} 0 obj\n{objs[i]}\nendobj\n"); }
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {objs.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {objs.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        var path = Path.Combine(Path.GetTempPath(), $"pocketpdf-viewer-{Guid.NewGuid():N}-{name}");
+        File.WriteAllBytes(path, System.Text.Encoding.ASCII.GetBytes(sb.ToString()));
+        return path;
+    }
+
+    [Test] public async Task N34_rotated_pages_report_their_displayed_size_and_render_and_search_correctly()
+    {
+        var path = WriteTrustedPdf("rotated.pdf", ("0 0 400 200", 0), ("0 0 400 200", 90), ("0 0 400 200", 180), ("0 0 400 200", 270));
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            Check.Equal(4, doc.PageCount);
+            var sizes = new List<PdfPageSize>();
+            for (var p = 0; p < 4; p++) sizes.Add(await client.GetPageSizeAsync(doc.Handle, p));
+            Check.True(sizes[0].WidthPoints > sizes[0].HeightPoints && sizes[2].WidthPoints > sizes[2].HeightPoints);   // 0 and 180: landscape
+            Check.True(sizes[1].WidthPoints < sizes[1].HeightPoints && sizes[3].WidthPoints < sizes[3].HeightPoints);   // 90 and 270: portrait
+            foreach (var turns in new[] { 0, 1, 2, 3 })
+            {
+                var bmp = await client.RenderPageAsync(doc.Handle, 1, 1.0, turns);
+                var landscape = (turns % 2 == 0) == (sizes[1].WidthPoints > sizes[1].HeightPoints);
+                Check.True((bmp.Width > bmp.Height) == landscape);
+                Check.True(bmp.Bgra.Any(b => b != 255));                                                              // the text drew something
+            }
+            Check.Equal(1, (await client.SearchPageAsync(doc.Handle, 1, "fixture page 2")).Hits.Count);
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N35_a_page_of_the_maximum_PDF_size_is_refused_or_drawn_within_limits_never_crashing_the_worker()
+    {
+        var path = WriteTrustedPdf("huge.pdf", ("0 0 14400 14400", 0), ("0 0 400 200", 0));
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var huge = await client.GetPageSizeAsync(doc.Handle, 0);
+            Check.True(huge.WidthPoints >= 14000);
+            // At 100% (scale 1.333 display units) this is 19200 px per side = 368 Mpx: over the pixel limit, so the plan refuses it before anything is allocated.
+            await Expect(client.RenderPageAsync(doc.Handle, 0, 96.0 / 72.0));
+            // The same page at a small scale is fine, and the worker is still alive for the next page.
+            var small = await client.RenderPageAsync(doc.Handle, 0, 0.25);
+            Check.True(small.Width <= 3600 && small.Width > 0);
+            var next = await client.RenderPageAsync(doc.Handle, 1, 1.0);
+            Check.True(next.Width > 0);
+            Check.Equal(WorkerState.Ready, (await client.CheckHealthAsync()).State);
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N36_several_documents_stay_open_independently_and_close_one_by_one()
+    {
+        var client = Make();
+        var a = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        var b = await client.OpenAsync(Fx("text.pdf"), null);
+        var c = await client.OpenAsync(Fx("one-page.pdf"), null);
+        Check.True((await client.CheckHealthAsync()).OpenDocuments == 3);
+        var pa = await client.RenderPageAsync(a.Handle, 24, 0.5);
+        var pb = await client.RenderPageAsync(b.Handle, 0, 0.5);
+        Check.True(pa.Width > 0 && pb.Width > 0);
+        await client.CloseAsync(b.Handle);
+        Check.True((await client.RenderPageAsync(c.Handle, 0, 0.5)).Width > 0);                                  // the others are untouched
+        await Expect(client.RenderPageAsync(b.Handle, 0, 0.5));            // the closed one is gone
+        await client.CloseAsync(a.Handle); await client.CloseAsync(c.Handle);
+        Check.Equal(0, (await client.CheckHealthAsync()).OpenDocuments);
+    }
+
     // NOT SUPPORTED: cancellation of a PDFium open that is already running. FPDF_LoadMemDocument64 has no pause or cancel hook, and
     // the worker reads its next message only after the current one finishes. The only mechanism is the bounded kill tested above.
 }

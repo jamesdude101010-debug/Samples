@@ -1,6 +1,8 @@
 using PocketPDF.Core.Documents;
 using PocketPDF.Core.Navigation;
+using PocketPDF.Core.Pdf;
 using PocketPDF.Core.Settings;
+using PocketPDF.Presentation.Viewer;
 
 namespace PocketPDF.Presentation.ViewModels;
 
@@ -114,9 +116,36 @@ public sealed partial class MainViewModel
             tab.Info = info;
             return tab;
         }
-        tab = new DocumentTabViewModel(info, Select, Close, t => ShowInFolder(t.FullPath), t => CopyPath(t.FullPath));
+        // With a PDF service each tab gets its own viewer, which opens the document in the worker and renders pages on demand.
+        // Without one (no engine in this build) the tab shows file information and says why.
+        var viewer = _pdf is null ? null : new PdfViewerViewModel(_pdf, info.FullPath, _log);
+        tab = new DocumentTabViewModel(info, Select, Close, t => ShowInFolder(t.FullPath), t => CopyPath(t.FullPath), viewer);
         Tabs.Add(tab);
+        if (viewer is not null) _ = StartViewerAsync(viewer);
         return tab;
+    }
+
+    private async Task StartViewerAsync(PdfViewerViewModel viewer)
+    {
+        try { await viewer.OpenAsync(); }
+        catch (Exception ex) { _log.Error("A viewer failed to open a document", ex); }
+    }
+
+    private async Task DisposeViewerAsync(PdfViewerViewModel? viewer)
+    {
+        if (viewer is null) return;
+        try { await viewer.DisposeAsync(); }
+        catch (Exception ex) { _log.Error("A viewer failed to close a document", ex); }
+    }
+
+    /// <summary>Stops the worker process (which closes every document with it). Called once when the application exits, from a thread that is not the UI thread.</summary>
+    public async Task ShutdownAsync()
+    {
+        if (_pdf is not null)
+        {
+            try { await _pdf.DisposeAsync(); }
+            catch (Exception ex) { _log.Error("The PDF engine did not shut down cleanly", ex); }
+        }
     }
 
     private void Select(DocumentTabViewModel tab)
@@ -142,6 +171,7 @@ public sealed partial class MainViewModel
         if (index < 0) return;
         var wasSelected = ReferenceEquals(tab, SelectedTab);
         Tabs.RemoveAt(index);
+        _ = DisposeViewerAsync(tab.Viewer);
         if (!wasSelected) return;
         if (Tabs.Count > 0) Select(Tabs[Math.Min(index, Tabs.Count - 1)]);
         else Navigate(NavPageId.Home);
@@ -151,7 +181,9 @@ public sealed partial class MainViewModel
     {
         var showingDocument = SelectedTab is not null;
         SetSelectedTab(null);
+        var viewers = Tabs.Select(t => t.Viewer).OfType<PdfViewerViewModel>().ToArray();
         Tabs.Clear();
+        foreach (var v in viewers) _ = DisposeViewerAsync(v);
         if (showingDocument) Navigate(NavPageId.Home);
     }
 

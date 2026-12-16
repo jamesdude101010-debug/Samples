@@ -1,0 +1,30 @@
+<Window Style="{StaticResource AppWindowStyle}" x:Class="SwiftFetch.App.Dialogs.AddUrlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Enter new address to download" Width="520" Height="128" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="12,12,12,8">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,0">
+            <TextBlock Text="Address" VerticalAlignment="Center" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+            <ComboBox x:Name="AddressBox" IsEditable="True" Height="24"/>
+        </DockPanel>
+        <StackPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="2">
+            <Button x:Name="OkButton" Content="OK" IsDefault="True" Height="24" Click="Ok_Click"/>
+            <Button Content="Cancel" IsCancel="True" Height="24" Margin="0,8,0,0"/>
+        </StackPanel>
+        <GroupBox Grid.Row="1" Grid.Column="0" Margin="0,8,12,0" Padding="4,2">
+            <GroupBox.Header><CheckBox x:Name="UseAuth" Content="Use authorization" Checked="Auth_Changed" Unchecked="Auth_Changed"/></GroupBox.Header>
+            <Grid IsEnabled="{Binding IsChecked, ElementName=UseAuth}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Login" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                <TextBox x:Name="LoginBox" Grid.Column="1" Height="22"/>
+                <TextBlock Text="Password" Grid.Column="2" VerticalAlignment="Center" Margin="16,0,8,0"/>
+                <PasswordBox x:Name="PasswordBox" Grid.Column="3" Height="22"/>
+            </Grid>
+        </GroupBox>
+    </Grid>
+</Window>

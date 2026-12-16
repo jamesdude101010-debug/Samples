@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows-only. NOT part of SwiftFetch.sln (which must build on any OS); use SwiftFetch.Windows.sln. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>SwiftFetch</AssemblyName>
+    <RootNamespace>SwiftFetch.App</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+    <ProjectReference Include="..\SwiftFetch.Storage.Sqlite\SwiftFetch.Storage.Sqlite.csproj" />
+    <ProjectReference Include="..\SwiftFetch.App.Core\SwiftFetch.App.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SwiftFetch.Engine.Tests</RootNamespace>
+    <AssemblyName>SwiftFetch.Engine.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.Storage.Sqlite\SwiftFetch.Storage.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.TestServer\SwiftFetch.TestServer.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.App.Core\SwiftFetch.App.Core.csproj" />
+  </ItemGroup>
+</Project>

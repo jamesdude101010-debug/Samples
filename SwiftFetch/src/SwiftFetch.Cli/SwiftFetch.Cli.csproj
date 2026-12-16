@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SwiftFetch.Cli</RootNamespace>
+    <AssemblyName>swiftfetch</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+    <ProjectReference Include="..\SwiftFetch.Storage.Sqlite\SwiftFetch.Storage.Sqlite.csproj" />
+  </ItemGroup>
+</Project>

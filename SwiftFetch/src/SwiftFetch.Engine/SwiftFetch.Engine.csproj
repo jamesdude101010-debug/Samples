@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SwiftFetch.Engine</RootNamespace>
+    <AssemblyName>SwiftFetch.Engine</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SwiftFetch.Engine.Tests" />
+  </ItemGroup>
+</Project>

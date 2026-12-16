@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SwiftFetch.Storage.Sqlite</RootNamespace>
+    <AssemblyName>SwiftFetch.Storage.Sqlite</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+  </ItemGroup>
+</Project>

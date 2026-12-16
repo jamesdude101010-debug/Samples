@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- UI-framework-free logic of the desktop app (view-models, menus, rules, settings). Fully unit-testable on any OS;
+       the WPF project is a thin shell over this library. -->
+  <PropertyGroup>
+    <RootNamespace>SwiftFetch.App.Core</RootNamespace>
+    <AssemblyName>SwiftFetch.App.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SwiftFetch.Engine.Tests" />
+  </ItemGroup>
+</Project>

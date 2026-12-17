@@ -4,6 +4,7 @@ using SwiftFetch.App.Core.ViewModels;
 using SwiftFetch.Engine.Core;
 using SwiftFetch.Engine.Model;
 using SwiftFetch.Storage.Sqlite;
+using System.IO;
 
 namespace SwiftFetch.App.Services;
 

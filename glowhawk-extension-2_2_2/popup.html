@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>GlowHawk</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header>
+  <img src="icons/icon48.png" width="30" height="30" alt="">
+  <div class="brand"><h1>GlowHawk</h1><p id="saved" role="status">Changes save automatically</p></div>
+  <label class="switch master"><span id="state">On</span><input type="checkbox" role="switch" id="enabled" aria-label="Highlighting"></label>
+</header>
+
+<nav role="tablist" aria-label="Mode">
+  <button role="tab" id="tab-card" data-mode="card" aria-controls="panel"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M5 6h6M5 9h4"/></svg>Cards<i></i></button>
+  <button role="tab" id="tab-table" data-mode="table" aria-controls="panel"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M2 6.5h12M2 10h12M6.5 6.5v7"/></svg>Table / Row<i></i></button>
+</nav>
+
+<main id="panel" role="tabpanel">
+  <section class="status">
+    <div class="row"><div><strong id="modeName"></strong><p id="modeHelp"></p></div>
+      <input type="checkbox" role="switch" data-f="on" id="modeOn"></div>
+    <p id="summary" role="status"></p>
+    <div id="phrases" aria-label="Currently searching for"></div>
+  </section>
+
+  <section id="selectedOnlyBox" class="row">
+    <label for="selectedOnly"><strong>Selected row only</strong><p>Highlights follow your selection.</p></label>
+    <input type="checkbox" role="switch" data-f="selectedOnly" id="selectedOnly">
+  </section>
+
+  <section>
+    <h2>Company name matching</h2>
+    <p>Matches the first words of each name, never later words.</p>
+    <div id="lengths" class="chips"></div>
+    <p id="example" class="example"></p>
+  </section>
+
+  <section>
+    <h2>Appearance</h2>
+    <div id="look"></div>
+    <label class="row line-switch">Underline<input type="checkbox" role="switch" data-f="underline"></label>
+    <button id="resetLook" class="quiet">Reset appearance</button>
+  </section>
+
+  <details>
+    <summary>Where to read and search</summary>
+    <div id="fields"></div>
+  </details>
+
+  <details>
+    <summary>More options</summary>
+    <label class="row">Match tickers only in capitals<input type="checkbox" role="switch" data-f="capsTicker"></label>
+    <label class="row table-only">Highlight ticker and company cells<input type="checkbox" role="switch" data-f="highlightSources"></label>
+    <label class="row">Skip single words shorter than<input type="number" data-f="minChars" min="0" max="30"></label>
+    <label class="row">Recheck the page every (seconds)<input type="number" id="interval" min="1" max="3600"></label>
+    <button id="reset" class="quiet">Reset this mode to defaults</button>
+  </details>
+</main>
+<script src="core.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

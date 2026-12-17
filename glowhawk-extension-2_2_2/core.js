@@ -9,7 +9,9 @@
       companyKey: 'company', tickerKey: 'ticker', summaryKey: 'llm_summary', ...look() },
     table: { on: true, row: 'tr[data-i]', selected: 'tr.sel', selectedOnly: true,
       title: 'td[data-col="c:3"]', ticker: 'td[data-col="c:4"]', company: 'td[data-col="c:5"]', summary: 'td[data-col="c:6"]',
-      rowNumber: 'td.rn', highlightSources: false, ...look() }
+      rowNumber: 'td.rn', highlightSources: false, ...look() },
+    // Floating editor colours are deliberately independent from Table / Row appearance.
+    popupAppearance: { ...APPEARANCE }
   };
   const SELECTORS = { card: ['card', 'title', 'key', 'value'], table: ['row', 'selected', 'title', 'ticker', 'company', 'summary', 'rowNumber'] };
 

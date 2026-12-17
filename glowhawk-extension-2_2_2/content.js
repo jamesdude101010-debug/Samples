@@ -13,7 +13,7 @@
   const lastText = new WeakMap();   // source cell text from before inline editing
   const editors = new WeakMap();    // editor input -> { label, row }
   const highlights = new Map();
-  let cfg, active = [], errors = {}, style, observer, timer, pending, worker;
+  let cfg, active = [], errors = {}, style, observer, timer, pending, worker, mirrorResizeObserver;
   let structural = false, total = 0, cost = 0, seq = 0, clicked = null, clickedAt = -1, editor = null, lastSelected = [], phase = 'idle';
   let recent = [], recentAt = [];   // the last rows that were selected, and their positions in the table
   let mirror = null;                // the transparent text layer over the open editor's textarea
@@ -252,6 +252,8 @@
     if (!mirror) return;
     dbg('mirror removed; ranges dropped:', mirror.ranges.length);
     cancelAnimationFrame(mirror.frame);
+    mirrorResizeObserver?.disconnect();
+    mirrorResizeObserver = null;
     clearRanges(mirror);
     mirror.el.remove();
     mirror = null;
@@ -266,31 +268,53 @@
     return true;
   }
 
-  // Copies the textarea's box and text metrics onto the mirror and puts it exactly over the textarea.
+  // The mirror lives in the document root and uses viewport coordinates from getBoundingClientRect().
+  // This avoids mixing viewport coordinates with a positioned/transformed popup's local coordinate system.
+  // A scale derived from the rendered/layout dimensions keeps ordinary CSS scale/zoom transforms aligned.
   function layout(m) {
     const { input, el } = m, cs = getComputedStyle(input);
-    const host = input.closest('.cell-pop, [role="dialog"]');
-    const inHost = !!host && getComputedStyle(host).position !== 'static';
-    const mount = inHost ? host : document.documentElement;
+    const mount = document.documentElement;
     if (el.parentNode !== mount) mount.append(el);
+    // Put the mirror in the browser's top layer when supported. A normal fixed-position
+    // descendant can still be displaced by transforms/zoom on <html> or <body>; the
+    // top layer escapes those ancestor coordinate systems while retaining viewport coords.
+    if (!m.topLayer && typeof el.showPopover === 'function') {
+      try {
+        el.setAttribute('popover', 'manual');
+        el.showPopover();
+        m.topLayer = true;
+      } catch (error) { dbg('top-layer mirror unavailable; using fixed fallback', error); }
+    }
     const r = input.getBoundingClientRect();
     const px = name => parseFloat(cs.getPropertyValue(name)) || 0;
-    // A visible scrollbar narrows the textarea's text area; the mirror keeps the same wrapping width.
-    const bar = Math.max(0, input.offsetWidth - input.clientWidth - px('border-left-width') - px('border-right-width'));
-    let left = r.left, top = r.top;
-    if (inHost) {
-      const h = host.getBoundingClientRect();
-      left = r.left - h.left - host.clientLeft + host.scrollLeft;
-      top = r.top - h.top - host.clientTop + host.scrollTop;
+    let matrix;
+    // getBoxQuads gives the actual transformed border-box corners, so scale, rotation and skew
+    // are represented by one affine matrix rather than approximated from the bounding rectangle.
+    const quad = input.getBoxQuads?.({ box: 'border' })?.[0];
+    if (quad && input.offsetWidth && input.offsetHeight) {
+      const a = (quad.p2.x - quad.p1.x) / input.offsetWidth;
+      const b = (quad.p2.y - quad.p1.y) / input.offsetWidth;
+      const c = (quad.p4.x - quad.p1.x) / input.offsetHeight;
+      const d = (quad.p4.y - quad.p1.y) / input.offsetHeight;
+      matrix = `matrix(${a},${b},${c},${d},${quad.p1.x},${quad.p1.y})`;
+    } else {
+      const sx = input.offsetWidth > 0 ? r.width / input.offsetWidth : 1;
+      const sy = input.offsetHeight > 0 ? r.height / input.offsetHeight : 1;
+      matrix = `matrix(${sx},0,0,${sy},${r.left},${r.top})`;
     }
-    const css = `position:${inHost ? 'absolute' : 'fixed'};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px;` +
+    // A visible scrollbar narrows the textarea's text area; mirror the textarea's inner text width.
+    const bar = Math.max(0, input.offsetWidth - input.clientWidth - px('border-left-width') - px('border-right-width'));
+    const css = `position:fixed;left:0;top:0;width:${input.offsetWidth}px;height:${input.offsetHeight}px;` +
       `margin:0;box-sizing:border-box;border:solid transparent;border-width:${cs.borderTopWidth} ${cs.borderRightWidth} ${cs.borderBottomWidth} ${cs.borderLeftWidth};` +
       COPY.map(name => `${name}:${name === 'padding-right' ? `${px('padding-right') + bar}px` : cs.getPropertyValue(name)}`).join(';') +
-      ';overflow:hidden;color:transparent;background:none;text-shadow:none;pointer-events:none;user-select:none;' +
-      'z-index:2147483647;transform:none;opacity:1;visibility:visible;display:block;float:none;outline:0;min-width:0;min-height:0;max-width:none;max-height:none;' +
-      // On a light textarea the highlight is multiplied with what is underneath, so the caret and the selection stay visible inside a highlighted word.
+      `;overflow:hidden;color:transparent;background:none;text-shadow:none;pointer-events:none;user-select:none;` +
+      `z-index:2147483647;transform:${matrix};transform-origin:top left;opacity:1;visibility:visible;display:block;float:none;outline:0;margin:0;inset:auto;min-width:0;min-height:0;max-width:none;max-height:none;` +
       `mix-blend-mode:${lightBackground(input) ? 'multiply' : 'normal'}`;
-    if (m.css !== css) { el.style.cssText = css; m.css = css; }
+    if (m.css !== css) {
+      el.style.cssText = css;
+      m.css = css;
+      dbg('mirror geometry', { topLayer: m.topLayer, rect: { left: r.left, top: r.top, width: r.width, height: r.height }, layout: { width: input.offsetWidth, height: input.offsetHeight, clientWidth: input.clientWidth, clientHeight: input.clientHeight }, matrix });
+    }
     if (el.scrollTop !== input.scrollTop) el.scrollTop = input.scrollTop;
     if (el.scrollLeft !== input.scrollLeft) el.scrollLeft = input.scrollLeft;
   }
@@ -334,13 +358,17 @@
     if (m.painted !== m.row) paint(m);
   }
 
-  function tick() {
-    if (!mirror) return;
-    mirror.frame = 0;
-    if (!alive()) return;
-    if (!mirror.input.isConnected) return removeMirror();
-    refreshMirror();
-    mirror.frame = requestAnimationFrame(tick);
+  // Coalesce input, scroll, resize and observer notifications into one animation frame.
+  // There is no permanent requestAnimationFrame polling loop while the editor is idle.
+  function scheduleMirror() {
+    if (!mirror || mirror.frame) return;
+    mirror.frame = requestAnimationFrame(() => {
+      if (!mirror) return;
+      mirror.frame = 0;
+      if (!alive()) return;
+      if (!mirror.input.isConnected) return removeMirror();
+      refreshMirror();
+    });
   }
 
   // Keeps the mirror matched to the editor that is open, and removes it when the editor goes.
@@ -354,12 +382,15 @@
       el.setAttribute('aria-hidden', 'true');
       el.setAttribute('data-glowhawk-mirror', '');
       ours.add(el); ours.add(tail);
-      mirror = { input: want.input, el, tail, node: null, value: null, css: '', row: null, painted: null, ranges: [], frame: 0 };
+      mirror = { input: want.input, el, tail, node: null, value: null, css: '', row: null, painted: null, ranges: [], frame: 0, topLayer: false };
+      mirrorResizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleMirror) : null;
+      mirrorResizeObserver?.observe(want.input);
+      const popup = want.input.closest('.cell-pop, [role="dialog"]');
+      if (popup) mirrorResizeObserver?.observe(popup);
       dbg('mirror created for', want.field, 'row', want.number);
     }
     mirror.row = want.row;
     refreshMirror();
-    if (!mirror.frame) mirror.frame = requestAnimationFrame(tick);
   }
 
   // ---- Deciding what to process ----
@@ -444,6 +475,7 @@
     }
     // An editor that has just opened or closed is followed at once, so its words never show unhighlighted for a moment.
     if (popup && active.includes('table')) { setEditor(findEditor()); syncMirror(); }
+    if (mirror && changed) scheduleMirror();
     if (changed) schedule();
   }
 
@@ -455,6 +487,7 @@
     clickedAt = clicked ? rowsNow().indexOf(clicked) : -1;
   };
   const onInput = e => {
+    if (mirror && e.target === mirror.input) scheduleMirror();
     for (const mode of active) {
       const record = e.target.closest?.(selectorOf(mode));
       if (records.has(record)) { mark(record); schedule(); }
@@ -466,11 +499,17 @@
     structural = true;
     schedule();
   }
+  const onMirrorScroll = () => scheduleMirror();
+  const onViewportChange = () => scheduleMirror();
   const LISTEN = [['click', onSelect], ['keyup', onSelect], ['focusin', onSelect], ['dblclick', onDouble],
-    ['input', onInput], ['change', onInput], ['visibilitychange', recheck]];
+    ['input', onInput], ['change', onInput], ['scroll', onMirrorScroll], ['visibilitychange', recheck]];
 
   function stop() {
     observer?.disconnect();
+    mirrorResizeObserver?.disconnect();
+    mirrorResizeObserver = null;
+    window.removeEventListener('resize', onViewportChange, true);
+    window.removeEventListener('scroll', onViewportChange, true);
     clearInterval(timer);
     clearTimeout(pending);
     clearTimeout(worker);
@@ -515,8 +554,8 @@
     });
     if (!active.length) return;
     style = document.createElement('style');
-    // The editor's highlights are drawn with the table's colours.
-    const kinds = [...active.map(mode => [mode, mode]), ...(active.includes('table') ? [['edit', 'table']] : [])];
+    // Floating editor highlights use their own appearance settings, independent of table-cell colours.
+    const kinds = [...active.map(mode => [mode, mode]), ...(active.includes('table') ? [['edit', 'popupAppearance']] : [])];
     style.textContent = kinds.flatMap(([mode, from]) => TYPES.map((type, priority) => {
       const highlight = new Highlight();
       highlight.priority = priority; // tickers sit above company names
@@ -529,6 +568,8 @@
     observer = new MutationObserver(onMutations);
     observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true });
     for (const [type, fn] of LISTEN) document.addEventListener(type, fn, { capture: true, passive: true });
+    window.addEventListener('resize', onViewportChange, true);
+    window.addEventListener('scroll', onViewportChange, true);
     // Catches values changed by script, which fire no event.
     timer = setInterval(recheck, Math.min(3600, Math.max(1, cfg.interval)) * 1000);
     structural = true;

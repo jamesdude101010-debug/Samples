@@ -54,22 +54,20 @@ function renderFields() {
 }
 
 let lookTimer;
-const paintMark = (mark, type) => {
-  const look = G.paint(cfg[mode], type);
+const paintMark = (mark, type, settings = cfg[mode]) => {
+  const look = G.paint(settings, type);
   Object.assign(mark.style, { background: look.background, color: look.color, textDecoration: look.line });
 };
 
 // Colour, hex and opacity controls with a live preview.
-function lookGroup() {
-  const settings = cfg[mode];
+function lookGroup(settings, onChange) {
   const company = el('mark', { textContent: 'Regex Pharma Inc' }), ticker = el('mark', { textContent: 'RXPH' });
   const preview = el('p', { className: 'preview' }, company, ' (', ticker, ') rose today.');
   preview.setAttribute('aria-label', 'Preview');
   const update = () => {
-    paintMark(company, 'company');
-    paintMark(ticker, 'ticker');
-    clearTimeout(lookTimer);
-    lookTimer = setTimeout(save, 200);
+    paintMark(company, 'company', settings);
+    paintMark(ticker, 'ticker', settings);
+    onChange();
   };
   const color = (name, label) => {
     const k = name;
@@ -95,15 +93,22 @@ function lookGroup() {
     slider.oninput = () => { settings[k] = Number(slider.value); output.textContent = slider.value + '%'; update(); };
     return el('div', { className: 'row control' }, el('span', { textContent: label }), el('span', { className: 'pair' }, slider, output));
   };
-  paintMark(company, 'company');
-  paintMark(ticker, 'ticker');
+  paintMark(company, 'company', settings);
+  paintMark(ticker, 'ticker', settings);
   return [preview,
     color('companyColor', 'Company background'), color('tickerColor', 'Ticker background'), color('textColor', 'Text color'),
     opacity('bgOpacity', 'Background opacity'), opacity('textOpacity', 'Text opacity')];
 }
 
 function renderLook() {
-  $('#look').replaceChildren(...lookGroup());
+  $('#look').replaceChildren(...lookGroup(cfg[mode], () => {
+    clearTimeout(lookTimer); lookTimer = setTimeout(save, 200);
+  }));
+  $('#popupLookSection').hidden = mode !== 'table';
+  $('#popupUnderline').checked = cfg.popupAppearance.underline;
+  $('#popupLook').replaceChildren(...lookGroup(cfg.popupAppearance, () => {
+    clearTimeout(lookTimer); lookTimer = setTimeout(save, 200);
+  }));
 }
 
 function renderLengths() {
@@ -211,6 +216,12 @@ chrome.storage.local.get(null).then(stored => {
   $('#resetLook').onclick = () => {
     clearTimeout(lookTimer);
     Object.assign(cfg[mode], G.APPEARANCE);
+    save(); render();
+  };
+  $('#popupUnderline').onchange = e => { cfg.popupAppearance.underline = e.target.checked; save(); };
+  $('#resetPopupLook').onclick = () => {
+    clearTimeout(lookTimer);
+    Object.assign(cfg.popupAppearance, G.APPEARANCE);
     save(); render();
   };
   let armed;

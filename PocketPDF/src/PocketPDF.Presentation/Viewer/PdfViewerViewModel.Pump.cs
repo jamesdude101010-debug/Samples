@@ -141,6 +141,7 @@ public sealed partial class PdfViewerViewModel
             _searchCts?.Cancel();
             _canReopen = true;
             State = ViewerState.Failed;
+            MessageTitle = ViewerMessages.TitleFor(code);
             Message = ViewerMessages.ForEngineFailure(code);
         }
         _log.Warn($"The PDF engine failed while viewing: {code}");

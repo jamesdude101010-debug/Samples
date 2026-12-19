@@ -37,7 +37,7 @@ internal static partial class PdfiumNative
 
     [LibraryImport(Lib)] internal static partial void FPDF_InitLibraryWithConfig(in LibraryConfig config);
     [LibraryImport(Lib)] internal static partial void FPDF_DestroyLibrary();
-    [LibraryImport(Lib)] internal static partial nint FPDF_LoadMemDocument64(nint data, nuint size, [MarshalAs(UnmanagedType.LPUTF8Str)] string? password);
+    [LibraryImport(Lib)] internal static partial nint FPDF_LoadMemDocument64(nint data, nuint size, nint password);   // password: a NUL-terminated UTF-8 buffer owned (and wiped) by the caller, or 0
     [LibraryImport(Lib)] internal static partial void FPDF_CloseDocument(nint document);
     [LibraryImport(Lib)] internal static partial CULong FPDF_GetLastError();
     [LibraryImport(Lib)] internal static partial int FPDF_GetPageCount(nint document);

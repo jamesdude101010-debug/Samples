@@ -133,9 +133,18 @@ public sealed class PdfWorkerClient : IPdfDocumentService
     public async Task<PdfDocumentInfo> OpenAsync(string path, string? password, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
+        if (!DocumentLimits.IsValidPassword(password)) throw new PdfWorkerException(PdfErrorCode.InvalidRequest, "The password is not acceptable.");   // never echoes the password
+        if (password is { Length: 0 }) password = null;   // an empty password means none
         var request = new WorkerRequest(0, WorkerOps.Open, Path: path, Password: password, MaxFileBytes: limits.MaxFileBytes, MaxDocuments: limits.MaxOpenDocuments, MaxAggregateBytes: limits.MaxAggregateDocumentBytes);
         var response = await SendAsync(request, ct).ConfigureAwait(false);
-        return new PdfDocumentInfo(new PdfDocumentHandle(response.Generation, response.DocumentId), response.PageCount);
+        var handle = new PdfDocumentHandle(response.Generation, response.DocumentId);
+        if (response.PageCount is < 1 or > DocumentLimits.MaxPages)
+        {
+            // The worker should never answer like this (it enforces the same limit). Do not keep a document the host cannot trust: close it and report a protocol error.
+            try { await CloseAsync(handle, CancellationToken.None).ConfigureAwait(false); } catch (PdfWorkerException) { }
+            throw new PdfWorkerException(PdfErrorCode.ProtocolError, "The engine reported an impossible page count.");
+        }
+        return new PdfDocumentInfo(handle, response.PageCount);
     }
 
     public async Task CloseAsync(PdfDocumentHandle handle, CancellationToken ct = default)

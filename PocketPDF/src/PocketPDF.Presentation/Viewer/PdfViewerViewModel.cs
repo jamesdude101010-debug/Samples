@@ -7,7 +7,7 @@ using PocketPDF.Presentation.Mvvm;
 
 namespace PocketPDF.Presentation.Viewer;
 
-public enum ViewerState { NotOpened, Opening, Ready, NeedsPassword, Failed, Closed }
+public enum ViewerState { NotOpened, Opening, Ready, NeedsPassword, Failed, Closed, Locked }
 
 /// <summary>
 /// Everything the page viewer does, with no UI types: it talks to <see cref="IPdfDocumentService"/> (PDFium lives only in the worker),
@@ -71,17 +71,27 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
         NextMatchCommand = new RelayCommand(() => MoveMatch(1), () => MatchCount > 0);
         PreviousMatchCommand = new RelayCommand(() => MoveMatch(-1), () => MatchCount > 0);
         ClearSearchCommand = new RelayCommand(ClearSearch);
-        SubmitPasswordCommand = new AsyncRelayCommand(p => OpenAsync(p as string), ex => _log.Error("Opening a protected document failed unexpectedly", ex));
+        SubmitPasswordCommand = new AsyncRelayCommand(p => SubmitPasswordAsync(p as string), ex => _log.Error("Opening a protected document failed unexpectedly", ex));
+        CancelPasswordCommand = new RelayCommand(CancelPassword, () => _state == ViewerState.NeedsPassword);
+        EnterPasswordCommand = new RelayCommand(EnterPassword, () => _state == ViewerState.Locked);
+        CloseCommand = new RelayCommand(() => CloseRequested?.Invoke(this));
         ReopenCommand = new AsyncRelayCommand(_ => OpenAsync(null), ex => _log.Error("Reopening failed unexpectedly", ex));
     }
 
     // ---------------------------------------------------------------- state
 
-    public ViewerState State { get => _state; private set { if (SetProperty(ref _state, value)) { OnPropertyChanged(nameof(IsReady)); OnPropertyChanged(nameof(IsBusy)); OnPropertyChanged(nameof(NeedsPassword)); OnPropertyChanged(nameof(HasProblem)); OnPropertyChanged(nameof(CanReopen)); RaiseCommandStates(); } } }
+    public ViewerState State { get => _state; private set { if (SetProperty(ref _state, value)) { OnPropertyChanged(nameof(IsReady)); OnPropertyChanged(nameof(IsBusy)); OnPropertyChanged(nameof(NeedsPassword)); OnPropertyChanged(nameof(IsLocked)); OnPropertyChanged(nameof(OpenFailed)); OnPropertyChanged(nameof(HasProblem)); OnPropertyChanged(nameof(CanReopen)); RaiseCommandStates(); } } }
     public bool IsReady => _state == ViewerState.Ready;
     public bool IsBusy => _state == ViewerState.Opening;
     public bool NeedsPassword => _state == ViewerState.NeedsPassword;
-    public bool HasProblem => _state is ViewerState.Failed or ViewerState.NeedsPassword;
+    /// <summary>The user chose not to enter the password. The document stays closed; the tab offers to ask again or to close.</summary>
+    public bool IsLocked => _state == ViewerState.Locked;
+    /// <summary>The document could not be opened or the engine lost it (not the password and not the page-level errors).</summary>
+    public bool OpenFailed => _state == ViewerState.Failed;
+    public bool HasProblem => _state is ViewerState.Failed or ViewerState.NeedsPassword or ViewerState.Locked;
+    /// <summary>A short heading for the message card (what happened), separate from the longer explanation in <see cref="Message"/>.</summary>
+    public string? MessageTitle { get => _messageTitle; private set => SetProperty(ref _messageTitle, value); }
+    private string? _messageTitle;
     /// <summary>The loading, password or error text for the current state. Null when pages are showing normally.</summary>
     public string? Message { get => _message; private set { if (SetProperty(ref _message, value)) OnPropertyChanged(nameof(HasMessage)); } }
     public bool HasMessage => _message is not null;
@@ -140,6 +150,48 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
     public ICommand ClearSearchCommand { get; }
     public ICommand SubmitPasswordCommand { get; }
     public ICommand ReopenCommand { get; }
+    /// <summary>Leaves the password prompt without opening the document.</summary>
+    public ICommand CancelPasswordCommand { get; }
+    /// <summary>Shows the password prompt again after it was cancelled.</summary>
+    public ICommand EnterPasswordCommand { get; }
+    /// <summary>Asks the owner of this viewer (the tab) to close it. Closing the document in the engine happens through <see cref="DisposeAsync"/>.</summary>
+    public ICommand CloseCommand { get; }
+    public event Action<PdfViewerViewModel>? CloseRequested;
+
+    /// <summary>
+    /// An empty password never goes to the engine: the prompt stays and says what is missing. Only one submission runs at a time, so a double
+    /// click or a repeated Enter cannot open the document twice or use up attempts. The password lives in this call and the one below, and is neither stored nor logged.
+    /// </summary>
+    private async Task SubmitPasswordAsync(string? password)
+    {
+        if (_state != ViewerState.NeedsPassword) return;
+        if (string.IsNullOrEmpty(password)) { MessageTitle = "Password required"; Message = "Enter the password to open this document."; return; }
+        await OpenAsync(password);
+    }
+
+    private void CancelPassword()
+    {
+        lock (_lock)
+        {
+            if (_disposed || _state != ViewerState.NeedsPassword) return;
+            MessageTitle = "Document is locked";
+            Message = "This document is password protected and has not been opened. Nothing was changed.";
+            State = ViewerState.Locked;
+        }
+    }
+
+    private void EnterPassword()
+    {
+        lock (_lock)
+        {
+            if (_disposed || _state != ViewerState.Locked) return;
+            MessageTitle = "Password required";
+            Message = PasswordPrompt;
+            State = ViewerState.NeedsPassword;
+        }
+    }
+
+    private const string PasswordPrompt = "This PDF is password protected. Enter the password to view it. The password is used only to open this document and is not saved.";
 
     /// <summary>How long after a zoom or rotation change the viewer waits before it renders at the new scale. A burst of Ctrl+wheel steps renders once. Zero in tests.</summary>
     public TimeSpan RenderDebounce { get; set; } = TimeSpan.FromMilliseconds(150);
@@ -149,7 +201,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
 
     private void RaiseCommandStates()
     {
-        foreach (var c in new object[] { NextPageCommand, PreviousPageCommand, FirstPageCommand, LastPageCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand, FitWidthCommand, FitPageCommand, RotateRightCommand, RotateLeftCommand, ToggleViewModeCommand, GoToInputCommand, NextMatchCommand, PreviousMatchCommand })
+        foreach (var c in new object[] { CancelPasswordCommand, EnterPasswordCommand, NextPageCommand, PreviousPageCommand, FirstPageCommand, LastPageCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand, FitWidthCommand, FitPageCommand, RotateRightCommand, RotateLeftCommand, ToggleViewModeCommand, GoToInputCommand, NextMatchCommand, PreviousMatchCommand })
             (c as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
@@ -168,6 +220,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
             old = _handle; _handle = null;
             ResetDocumentState();
             State = ViewerState.Opening;
+            MessageTitle = "Opening document";
             Message = "Opening document…";
         }
         if (old is { } oldHandle) await TryCloseAsync(oldHandle);
@@ -186,7 +239,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
                 _sizes[0] = first;
                 for (var i = 0; i < PageCount; i++) Thumbnails.Add(new ThumbnailViewModel(i, p => GoToPage(p + 1)));
                 _currentIndex = 0;
-                Message = null;
+                Message = null; MessageTitle = null;
                 State = ViewerState.Ready;
                 UpdateThumbnailSelection();
                 Relayout(keepAnchor: false);
@@ -203,8 +256,8 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
             {
                 if (_disposed || version != _openVersion) return;
                 State = ViewerState.NeedsPassword;
-                Message = password is null ? "This PDF is password protected. Enter the password to view it. The password is used only to open this document and is not saved."
-                    : "The password is not correct. Try again.";
+                MessageTitle = "Password required";
+                Message = password is null ? PasswordPrompt : "The password is not correct. Try again.";
             }
         }
         catch (PdfWorkerException ex)
@@ -212,8 +265,9 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
             lock (_lock)
             {
                 if (_disposed || version != _openVersion) return;
-                _canReopen = ViewerMessages.IsEngineFailure(ex.Code) && ex.Code is PdfErrorCode.WorkerCrashed or PdfErrorCode.Timeout or PdfErrorCode.Busy;
+                _canReopen = ViewerMessages.IsRetryable(ex.Code);
                 State = ViewerState.Failed;
+                MessageTitle = ViewerMessages.TitleFor(ex.Code);
                 Message = ViewerMessages.ForOpen(ex.Code);
             }
             _log.Warn($"The viewer could not open a document: {ex.Code}");

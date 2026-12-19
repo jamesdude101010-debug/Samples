@@ -65,3 +65,12 @@ Supersedes items 8 and 9 above. Full list and limits: `docs/PHASE2C_RENDER_PATH_
 - Not verified on Windows: WPF compile, panel appearance/themes, real clicking. See docs/OUTLINE_NAVIGATION_REPORT.md.
 - **Unchanged and unresolved:** horizontal touchpad gestures do not scroll a zoomed-in page horizontally (vertical touchpad scrolling and the horizontal scrollbar work). This phase did not touch scrolling.
 - **Unchanged:** CVE-2026-130976 remains INCONCLUSIVE and release-blocking; the PDFium pin is untouched.
+
+## Passwords and open errors (Phase 2F)
+
+- The password is not stored, logged or shown, and the native copy PocketPDF makes for PDFium is wiped right after use. **It cannot be wiped everywhere:** .NET strings are immutable, so the typed password exists as a managed string (in the UI, the worker request and the worker) until the garbage collector removes it; the WPF PasswordBox also keeps its own copy while it is being edited. This shortens its lifetime, it does not guarantee its removal.
+- The password prompt is inline in the tab, not a modal window, so other tabs stay usable. Escape or Cancel locks the tab ("Enter password" / "Close tab").
+- PDFium has one "password" error for missing and wrong passwords; the engine tells them apart by whether a password was supplied. A document whose user password is empty opens without a prompt (owner-only restrictions are not enforced or shown by this read-only viewer).
+- "File in use" detection relies on the OS sharing-violation error (Windows 32/33). Not verified on Windows.
+- Documents claiming more than 50,000 pages are refused as probably damaged.
+- Not verified on Windows: WPF compile of the new card, its appearance and focus behaviour, locked-file and permission errors with real Windows files. Horizontal touchpad scrolling is still unresolved. CVE-2026-130976 stays INCONCLUSIVE and release-blocking.

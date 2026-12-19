@@ -59,3 +59,17 @@ Mark each Pass, Fail or Not run. Use the files in tests\fixtures\pdf. **No item 
 6. Unicode titles (accents, CJK, Arabic, emoji) display correctly; dark theme and high contrast are readable.
 7. Open two PDFs in tabs: each tab shows its own bookmarks; closing a tab leaves the other untouched.
 8. Rendering, zoom, rotation, thumbnails and search still work with the panel open; no PocketPDF.Worker.exe remains after closing the app.
+
+## Passwords and errors — manual checks on Windows (Phase 2F)
+Fixtures: `tests\fixtures\encrypted\` (passwords are in `tests\fixtures\generate_encrypted_fixtures.py`: user-aes256 = `user-pass-256` or `owner-pass-256`; user-aes128 = `user-pass-128`; unicode-aes256 = `pässwörd-日本語`; owner-only-aes256 opens with no password) and `tests\fixtures\pdf\password-protected.pdf` (`pocketpdf-test`).
+1. Open user-aes256.pdf: a "Password required" card appears with a hidden password box focused; the other tabs keep working.
+2. Click Open with the box empty: it says to enter a password, nothing else happens.
+3. Type a wrong password, Enter: "The password is not correct. Try again."; the box is empty and focused; the right password opens the document.
+4. "Show" reveals the typed text and hides it again; Escape or Cancel shows "Document is locked" with "Enter password" and "Close tab" (both work).
+5. Open two encrypted files in two tabs with different passwords: each asks for its own; a wrong password in one does not affect the other.
+6. owner-only-aes256.pdf opens without any prompt. Unicode password works.
+7. Open a corrupted file (corrupted-header.pdf): "Can't open this file" with Close tab (no Try again). A missing file: a single notice, repeated opens replace it.
+8. Open a PDF held open by another program with exclusive access (e.g. copy it and open the copy in a tool that locks it): "File is in use"; after closing that tool, Try again opens it.
+9. Remove read permission on a copy (Properties > Security): "Access denied".
+10. End PocketPDF.Worker.exe in Task Manager while a document is open: the tab shows "The PDF engine stopped" and Try again recovers; other tabs show the same notice for their own documents and recover with Try again.
+11. Close the app: no PocketPDF.Worker.exe remains.

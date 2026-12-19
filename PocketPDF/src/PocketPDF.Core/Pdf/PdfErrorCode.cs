@@ -43,4 +43,10 @@ public enum PdfErrorCode
     SharedMemoryFailed,
     /// <summary>PDFium could not load or draw the page.</summary>
     RenderFailed,
+    /// <summary>The file is open in another program in a way that forbids reading it (a sharing or lock violation).</summary>
+    FileLocked,
+    /// <summary>Windows refused access to the file (permissions, or the path is not a file).</summary>
+    AccessDenied,
+    /// <summary>The document claims more pages than <see cref="DocumentLimits.MaxPages"/>; it is refused before any page is touched.</summary>
+    TooManyPages,
 }

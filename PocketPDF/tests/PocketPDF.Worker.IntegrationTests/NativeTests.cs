@@ -49,6 +49,13 @@ public sealed class NativeTests : IDisposable
         return path;
     }
 
+    private string FxEnc(string name)
+    {
+        var path = Path.Combine(Path.GetDirectoryName(Fixtures)!, "encrypted", name);
+        _hashes[path] = Hash(path);
+        return path;
+    }
+
     private PdfWorkerClient Make(WorkerLimits? limits = null, string? sha = null)
     {
         // The hash is always supplied: the actual hash of the library under test unless a test passes a deliberately different one.
@@ -114,8 +121,8 @@ public sealed class NativeTests : IDisposable
     {
         var client = Make();
         var path = Fx("password-protected.pdf");
-        Check.Equal(PdfErrorCode.PasswordRequiredOrIncorrect, (await Expect(client.OpenAsync(path, null))).Code);
-        Check.Equal(PdfErrorCode.PasswordRequiredOrIncorrect, (await Expect(client.OpenAsync(path, "wrong-password"))).Code);
+        Check.Equal(PdfErrorCode.PasswordRequired, (await Expect(client.OpenAsync(path, null))).Code);          // Phase 2F: "needed" and "wrong" are told apart
+        Check.Equal(PdfErrorCode.PasswordIncorrect, (await Expect(client.OpenAsync(path, "wrong-password"))).Code);
         var doc = await client.OpenAsync(path, Password);
         Check.True(doc.PageCount >= 1);
         await client.CloseAsync(doc.Handle);
@@ -300,7 +307,7 @@ public sealed class NativeTests : IDisposable
     [Test] public async Task N18_a_worker_request_for_a_file_that_is_a_directory_or_has_nul_is_refused()
     {
         var client = Make();
-        Check.True((await Expect(client.OpenAsync(Fixtures, null))).Code is PdfErrorCode.FileUnreadable or PdfErrorCode.FileNotFound);
+        Check.True((await Expect(client.OpenAsync(Fixtures, null))).Code is PdfErrorCode.FileUnreadable or PdfErrorCode.FileNotFound or PdfErrorCode.AccessDenied);
         Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.OpenAsync(Path.Combine(Fixtures, "one-page.pdf") + "\0.pdf", null))).Code);
         Check.Equal(WorkerState.Ready, (await client.CheckHealthAsync()).State);
     }
@@ -833,6 +840,123 @@ public sealed class NativeTests : IDisposable
             Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.GetOutlineAsync(a.Handle))).Code);
             Check.True((await client.GetOutlineAsync(b.Handle)).IsEmpty);                                 // the other document answers on its own
             await client.CloseAsync(b.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    // ---- Phase 2F: passwords and file errors, through the real worker and the real PDFium ----
+
+    [Test] public async Task N50_user_and_owner_passwords_open_the_document_and_a_wrong_or_missing_one_does_not()
+    {
+        var client = Make();
+        var path = FxEnc("user-aes256.pdf");                                                         // user password differs from owner password
+        Check.Equal(PdfErrorCode.PasswordRequired, (await Expect(client.OpenAsync(path, null))).Code);
+        Check.Equal(PdfErrorCode.PasswordRequired, (await Expect(client.OpenAsync(path, ""))).Code);   // empty means none
+        Check.Equal(PdfErrorCode.PasswordIncorrect, (await Expect(client.OpenAsync(path, "wrong"))).Code);
+        Check.Equal(PdfErrorCode.PasswordIncorrect, (await Expect(client.OpenAsync(path, "USER-PASS-256"))).Code);   // case matters
+        foreach (var pw in new[] { "user-pass-256", "owner-pass-256" })
+        {
+            var doc = await client.OpenAsync(path, pw);
+            Check.True((await client.RenderPageAsync(doc.Handle, 0, 0.5)).Width > 0);                // really readable, not just "opened"
+            await client.CloseAsync(doc.Handle);
+        }
+        Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);                                // failed attempts left nothing behind
+    }
+
+    [Test] public async Task N51_a_document_with_only_an_owner_password_opens_without_asking()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(FxEnc("owner-only-aes256.pdf"), null);
+        Check.True((await client.RenderPageAsync(doc.Handle, 0, 0.5)).Width > 0);
+        await client.CloseAsync(doc.Handle);
+        var withOwner = await client.OpenAsync(FxEnc("owner-only-aes256.pdf"), "owner-pass-only");   // supplying the owner password is fine too
+        await client.CloseAsync(withOwner.Handle);
+    }
+
+    [Test] public async Task N52_older_128_bit_AES_and_unicode_passwords_work()
+    {
+        var client = Make();
+        var a = await client.OpenAsync(FxEnc("user-aes128.pdf"), "user-pass-128");
+        var b = await client.OpenAsync(FxEnc("unicode-aes256.pdf"), "pässwörd-日本語");
+        Check.True(a.PageCount == 1 && b.PageCount == 1);
+        Check.Equal(PdfErrorCode.PasswordIncorrect, (await Expect(client.OpenAsync(FxEnc("unicode-aes256.pdf"), "passwörd-日本語"))).Code);
+        await client.CloseAsync(a.Handle); await client.CloseAsync(b.Handle);
+    }
+
+    [Test] public async Task N53_unacceptable_passwords_are_refused_before_the_engine_sees_them()
+    {
+        var client = Make();
+        var path = FxEnc("user-aes256.pdf");
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.OpenAsync(path, "abc\0def"))).Code);
+        Check.Equal(PdfErrorCode.InvalidRequest, (await Expect(client.OpenAsync(path, new string('x', DocumentLimits.MaxPasswordChars + 1)))).Code);
+        var ok = await client.OpenAsync(path, "user-pass-256");                                         // the worker is unharmed
+        await client.CloseAsync(ok.Handle);
+    }
+
+    [Test] public async Task N54_several_encrypted_documents_open_independently_and_close_one_by_one()
+    {
+        var client = Make();
+        var copyA = CopyFixture(FxEnc("user-aes256.pdf"), "tab-a.pdf");
+        var copyB = CopyFixture(FxEnc("unicode-aes256.pdf"), "tab-b.pdf");
+        try
+        {
+            var a = await client.OpenAsync(copyA, "user-pass-256");
+            Check.Equal(PdfErrorCode.PasswordIncorrect, (await Expect(client.OpenAsync(copyB, "user-pass-256"))).Code);   // A's password does not open B
+            var b = await client.OpenAsync(copyB, "pässwörd-日本語");
+            Check.Equal(2, (await client.CheckHealthAsync()).OpenDocuments);
+            await client.CloseAsync(a.Handle);
+            Check.True((await client.RenderPageAsync(b.Handle, 0, 0.5)).Width > 0);                                      // B is untouched
+            await client.CloseAsync(b.Handle);
+            Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+        }
+        finally { File.Delete(copyA); File.Delete(copyB); }
+    }
+
+    private static string CopyFixture(string source, string name)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"pocketpdf-pw-{Guid.NewGuid():N}-{name}");
+        File.Copy(source, path);
+        return path;
+    }
+
+    [Test] public async Task N55_missing_file_folder_and_corrupted_files_give_the_right_codes()
+    {
+        var client = Make();
+        Check.Equal(PdfErrorCode.FileNotFound, (await Expect(client.OpenAsync(Path.Combine(Path.GetTempPath(), $"pocketpdf-none-{Guid.NewGuid():N}.pdf"), null))).Code);
+        Check.Equal(PdfErrorCode.FileNotFound, (await Expect(client.OpenAsync(Path.Combine(Path.GetTempPath(), $"pocketpdf-nodir-{Guid.NewGuid():N}", "x.pdf"), null))).Code);
+        Check.Equal(PdfErrorCode.AccessDenied, (await Expect(client.OpenAsync(Path.GetTempPath(), null))).Code);          // a folder is not a file the user may read as one
+        foreach (var name in new[] { "corrupted-header.pdf", "corrupted-truncated.pdf", "renamed-image.pdf" })
+            Check.Equal(PdfErrorCode.NotPdfOrDamaged, (await Expect(client.OpenAsync(Fx(name), null))).Code);
+        var fine = await client.OpenAsync(Fx("one-page.pdf"), null);                                                          // and the worker carries on
+        await client.CloseAsync(fine.Handle);
+    }
+
+    [Test] public async Task N56_a_file_another_handle_holds_exclusively_is_reported_as_in_use()
+    {
+        var path = CopyFixture(Fx("one-page.pdf"), "locked.pdf");
+        try
+        {
+            var client = Make();
+            await using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Check.Equal(PdfErrorCode.FileLocked, (await Expect(client.OpenAsync(path, null))).Code);
+            }
+            var doc = await client.OpenAsync(path, null);                                                                     // released: now it opens
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N57_a_document_claiming_too_many_pages_is_refused_and_the_worker_and_memory_are_unharmed()
+    {
+        var path = WriteOutlinePdf("too-many-pages.pdf", DocumentLimits.MaxPages + 1, []);
+        try
+        {
+            var client = Make();
+            Check.Equal(PdfErrorCode.TooManyPages, (await Expect(client.OpenAsync(path, null))).Code);
+            Check.Equal(0, (await client.CheckHealthAsync()).OpenDocuments); Check.Equal(0L, (await client.CheckHealthAsync()).NativeBytes);
+            var fine = await client.OpenAsync(Fx("one-page.pdf"), null);
+            await client.CloseAsync(fine.Handle);
         }
         finally { File.Delete(path); }
     }

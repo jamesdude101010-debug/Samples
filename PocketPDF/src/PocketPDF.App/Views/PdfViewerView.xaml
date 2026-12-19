@@ -206,17 +206,48 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <!-- Opening / error / password -->
+                <!-- Opening / error / password / locked: one card, so every problem looks and behaves the same -->
                 <Border Background="{DynamicResource WindowBrush}" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisible}}">
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock TextWrapping="Wrap" TextAlignment="Center" Text="{Binding Message, Mode=OneWay}" AutomationProperties.AutomationId="Viewer_Message"/>
-                        <StackPanel Margin="0,14,0,0" Visibility="{Binding NeedsPassword, Converter={StaticResource BoolToVisible}}">
-                            <PasswordBox x:Name="PasswordInput" AutomationProperties.AutomationId="Viewer_Password" KeyDown="PasswordInput_KeyDown"/>
-                            <Button Margin="0,8,0,0" HorizontalAlignment="Center" Content="Open" Click="PasswordSubmit_Click" AutomationProperties.AutomationId="Viewer_PasswordOpen"/>
+                    <Border MaxWidth="460" Margin="24" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="8"
+                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Text="{Binding MessageTitle, Mode=OneWay}" AutomationProperties.AutomationId="Viewer_MessageTitle"/>
+                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" Text="{Binding Message, Mode=OneWay}" AutomationProperties.AutomationId="Viewer_Message"/>
+
+                            <!-- Password entry: hidden by default, with a Show toggle. The password is read by the code-behind once, handed to the command, and cleared. -->
+                            <StackPanel Margin="0,16,0,0" Visibility="{Binding NeedsPassword, Converter={StaticResource BoolToVisible}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox x:Name="PasswordInput" MaxLength="512" Padding="6,5" AutomationProperties.AutomationId="Viewer_Password"
+                                                 AutomationProperties.Name="Password" KeyDown="PasswordInput_KeyDown"/>
+                                    <TextBox x:Name="PasswordPlain" MaxLength="512" Padding="6,5" Visibility="Collapsed" AutomationProperties.AutomationId="Viewer_PasswordPlain"
+                                             AutomationProperties.Name="Password (visible)" KeyDown="PasswordInput_KeyDown"/>
+                                    <ToggleButton x:Name="ShowPasswordToggle" Grid.Column="1" Margin="8,0,0,0" Padding="10,4" Content="Show" ToolTip="Show or hide the password while you type"
+                                                  AutomationProperties.AutomationId="Viewer_PasswordShow" Checked="ShowPassword_Changed" Unchecked="ShowPassword_Changed"/>
+                                </Grid>
+                                <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Margin="0,0,8,0" Padding="14,5" Command="{Binding CancelPasswordCommand}" Content="Cancel" AutomationProperties.AutomationId="Viewer_PasswordCancel"/>
+                                    <Button Padding="14,5" Style="{StaticResource PrimaryButton}" IsDefault="False" Content="Open" Click="PasswordSubmit_Click" AutomationProperties.AutomationId="Viewer_PasswordOpen"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Locked (password prompt cancelled) -->
+                            <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisible}}">
+                                <Button Margin="0,0,8,0" Padding="14,5" Command="{Binding CloseCommand}" Content="Close tab" AutomationProperties.AutomationId="Viewer_LockedClose"/>
+                                <Button Padding="14,5" Style="{StaticResource PrimaryButton}" Command="{Binding EnterPasswordCommand}" Content="Enter password" AutomationProperties.AutomationId="Viewer_EnterPassword"/>
+                            </StackPanel>
+
+                            <!-- Failed: Try again only where trying again can help; Close tab always -->
+                            <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding OpenFailed, Converter={StaticResource BoolToVisible}}">
+                                <Button Margin="0,0,8,0" Padding="14,5" Command="{Binding CloseCommand}" Content="Close tab" AutomationProperties.AutomationId="Viewer_FailedClose"/>
+                                <Button Padding="14,5" Style="{StaticResource PrimaryButton}" Command="{Binding ReopenCommand}" Content="Try again"
+                                        Visibility="{Binding CanReopen, Converter={StaticResource BoolToVisible}}" AutomationProperties.AutomationId="Viewer_Reopen"/>
+                            </StackPanel>
                         </StackPanel>
-                        <Button Margin="0,14,0,0" HorizontalAlignment="Center" Command="{Binding ReopenCommand}" Content="Try again"
-                                Visibility="{Binding CanReopen, Converter={StaticResource BoolToVisible}}" AutomationProperties.AutomationId="Viewer_Reopen"/>
-                    </StackPanel>
+                    </Border>
                 </Border>
             </Grid>
         </Grid>

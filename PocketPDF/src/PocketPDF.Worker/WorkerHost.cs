@@ -82,6 +82,7 @@ public sealed class WorkerHost(IPdfEngine engine, bool testHooks)
                 case WorkerOps.Ping:
                     return Ok(r.Id);
                 case WorkerOps.Open:
+                    if (!DocumentLimits.IsValidPassword(r.Password)) return Fail(r.Id, PdfErrorCode.InvalidRequest);
                     var (id, pages) = engine.Open(r.Path ?? "", r.Password, r.MaxFileBytes, r.MaxDocuments, r.MaxAggregateBytes);
                     return Ok(r.Id) with { DocumentId = id, PageCount = pages };
                 case WorkerOps.Close:

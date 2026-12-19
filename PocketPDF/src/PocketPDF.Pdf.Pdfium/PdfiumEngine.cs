@@ -77,15 +77,18 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
             }
             catch (FileNotFoundException) { throw new PdfEngineException(PdfErrorCode.FileNotFound); }
             catch (DirectoryNotFoundException) { throw new PdfEngineException(PdfErrorCode.FileNotFound); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or OverflowException) { throw new PdfEngineException(PdfErrorCode.FileUnreadable); }
+            catch (UnauthorizedAccessException) { throw new PdfEngineException(PdfErrorCode.AccessDenied); }
+            catch (IOException e) when (IsSharingViolation(e)) { throw new PdfEngineException(PdfErrorCode.FileLocked); }
+            catch (Exception e) when (e is IOException or OverflowException) { throw new PdfEngineException(PdfErrorCode.FileUnreadable); }
             catch (OutOfMemoryException) { throw new PdfEngineException(PdfErrorCode.ResourceExhausted); }
 
-            var handle = PdfiumNative.FPDF_LoadMemDocument64(data, (nuint)length, string.IsNullOrEmpty(password) ? null : password);
-            if (handle == 0) throw new PdfEngineException(MapError((uint)PdfiumNative.FPDF_GetLastError().Value));
-            if (PdfiumNative.FPDF_GetPageCount(handle) is var pages && pages <= 0)
+            var handle = LoadWithPassword(data, length, password);
+            if (handle == 0) throw new PdfEngineException(MapError((uint)PdfiumNative.FPDF_GetLastError().Value, !string.IsNullOrEmpty(password)));
+            var pages = PdfiumNative.FPDF_GetPageCount(handle);
+            if (pages <= 0 || pages > DocumentLimits.MaxPages)
             {
                 PdfiumNative.FPDF_CloseDocument(handle);
-                throw new PdfEngineException(PdfErrorCode.NotPdfOrDamaged);
+                throw new PdfEngineException(pages > DocumentLimits.MaxPages ? PdfErrorCode.TooManyPages : PdfErrorCode.NotPdfOrDamaged);
             }
             var id = ++_nextId;
             _docs[id] = new Doc(handle, data, length, pages);
@@ -94,6 +97,33 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
         }
         finally { if (data != 0) NativeMemory.Free((void*)data); }
     }
+
+    /// <summary>
+    /// The password goes to PDFium as a NUL-terminated UTF-8 buffer that this method allocates, and wipes and frees as soon as the call returns
+    /// (the marshaller's own temporary copy could not be wiped). The managed string it came from still exists until the garbage collector
+    /// removes it: .NET strings cannot be overwritten, so this reduces how long the password sits in memory, it does not guarantee its removal.
+    /// </summary>
+    private static nint LoadWithPassword(nint data, long length, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return PdfiumNative.FPDF_LoadMemDocument64(data, (nuint)length, 0);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(password);
+        var native = (nint)NativeMemory.Alloc((nuint)bytes.Length + 1);
+        try
+        {
+            var span = new Span<byte>((void*)native, bytes.Length + 1);
+            bytes.CopyTo(span); span[bytes.Length] = 0;
+            return PdfiumNative.FPDF_LoadMemDocument64(data, (nuint)length, native);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(new Span<byte>((void*)native, bytes.Length + 1));
+            NativeMemory.Free((void*)native);
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    /// <summary>Windows: ERROR_SHARING_VIOLATION (32) and ERROR_LOCK_VIOLATION (33). Unix emulates sharing with advisory locks and reports EWOULDBLOCK (11).</summary>
+    private static bool IsSharingViolation(IOException e) => (e.HResult & 0xFFFF) is 32 or 33 or 11;
 
     private const int BgraFormat = 4;          // FPDFBitmap_BGRA
     private const int AnnotationFlag = 0x01;   // FPDF_ANNOT: draw appearance streams only; there is no form environment, so nothing is interactive
@@ -291,11 +321,12 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
         return doc;
     }
 
-    private static PdfErrorCode MapError(uint code) => code switch
+    /// <summary>PDFium reports "password" with one code; this engine knows whether one was supplied, so it can say "needed" or "wrong".</summary>
+    private static PdfErrorCode MapError(uint code, bool passwordSupplied) => code switch
     {
         2 => PdfErrorCode.FileUnreadable,
         3 => PdfErrorCode.NotPdfOrDamaged,
-        4 => PdfErrorCode.PasswordRequiredOrIncorrect,
+        4 => passwordSupplied ? PdfErrorCode.PasswordIncorrect : PdfErrorCode.PasswordRequired,
         5 => PdfErrorCode.UnsupportedSecurity,
         _ => PdfErrorCode.Internal,
     };

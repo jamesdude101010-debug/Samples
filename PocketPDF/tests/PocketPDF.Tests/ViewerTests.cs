@@ -27,6 +27,7 @@ public sealed class ViewerTests
         public HashSet<int> OpenDocs = [];
         public int Opens, Closes;
         public string? RequiredPassword;
+        public Dictionary<string, string> PasswordsByPath = [];   // a document-specific password, keyed by the path the viewer opens
         public PdfErrorCode? FailOpen;
         public Func<int, PdfErrorCode?>? FailRenderPage;
         public int BusyRenders;
@@ -43,7 +44,8 @@ public sealed class ViewerTests
             {
                 Opens++;
                 if (FailOpen is { } c) throw new PdfWorkerException(c, "fail");
-                if (RequiredPassword is not null && password != RequiredPassword)
+                var required = PasswordsByPath.TryGetValue(path, out var perPath) ? perPath : RequiredPassword;
+                if (required is not null && password != required)
                     throw new PdfWorkerException(password is null ? PdfErrorCode.PasswordRequiredOrIncorrect : PdfErrorCode.PasswordIncorrect, "password");
                 var doc = _nextDoc++; OpenDocs.Add(doc);
                 return Task.FromResult(new PdfDocumentInfo(new PdfDocumentHandle(Generation, doc), Pages.Count));
@@ -98,6 +100,15 @@ public sealed class ViewerTests
     {
         var end = Environment.TickCount64 + ms;
         while (!condition()) { if (Environment.TickCount64 > end) throw new Exception("Timed out waiting for: " + what); await Task.Delay(5); }
+    }
+
+    private sealed class RecordingLog : IAppLog
+    {
+        public readonly List<string> Lines = [];
+        public void Info(string message) { lock (Lines) Lines.Add(message); }
+        public void Warn(string message) { lock (Lines) Lines.Add(message); }
+        public void Error(string message, Exception? exception = null) { lock (Lines) Lines.Add(message + " " + exception); }
+        public string All() { lock (Lines) return string.Join("\n", Lines); }
     }
 
     private static async Task<(PdfViewerViewModel Vm, FakePdf Pdf)> OpenViewer(FakePdf? pdf = null, int pages = 10, double vw = 800, double vh = 600, bool debounce = false)
@@ -791,5 +802,190 @@ public sealed class ViewerTests
         Check.True(!vm.ShowOutline);
         vm.ToggleOutlineCommand.Execute(null); Check.True(vm.ShowOutline);
         vm.ToggleOutlineCommand.Execute(null); Check.True(!vm.ShowOutline);
+    }
+
+    // ---------------------------------------------------------------- Phase 2F: passwords and open errors
+
+    [Test] public async Task P01_an_empty_password_is_not_sent_and_the_prompt_stays()
+    {
+        var pdf = new FakePdf { RequiredPassword = "pw" };
+        var (vm, _) = await OpenViewer(pdf);
+        Check.Equal(ViewerState.NeedsPassword, vm.State); Check.Equal("Password required", vm.MessageTitle);
+        var opens = pdf.Opens;
+        vm.SubmitPasswordCommand.Execute(""); vm.SubmitPasswordCommand.Execute(null);
+        await Task.Delay(30);
+        Check.Equal(opens, pdf.Opens);                                            // the engine was not asked
+        Check.Equal(ViewerState.NeedsPassword, vm.State); Check.True(vm.Message!.Contains("Enter the password"));
+    }
+
+    [Test] public async Task P02_a_wrong_password_can_be_retried_until_the_right_one_opens_the_document()
+    {
+        var pdf = new FakePdf { RequiredPassword = "right" };
+        var (vm, _) = await OpenViewer(pdf);
+        foreach (var wrong in new[] { "no", "nope", "still wrong" })
+        {
+            await vm.OpenAsync(wrong);
+            Check.Equal(ViewerState.NeedsPassword, vm.State); Check.True(vm.Message!.Contains("not correct"));
+            Check.True(vm.NeedsPassword && !vm.IsReady && !vm.IsLocked);
+        }
+        await vm.OpenAsync("right");
+        Check.True(vm.IsReady && vm.Message is null && vm.MessageTitle is null); Check.Equal(10, vm.PageCount);
+        Check.Equal(1, pdf.OpenDocs.Count);                                       // failed attempts left no document behind
+    }
+
+    [Test] public async Task P03_cancelling_locks_the_tab_without_opening_and_the_prompt_can_come_back()
+    {
+        var pdf = new FakePdf { RequiredPassword = "pw" };
+        var (vm, _) = await OpenViewer(pdf);
+        Check.True(vm.CancelPasswordCommand.CanExecute(null));
+        vm.CancelPasswordCommand.Execute(null);
+        Check.Equal(ViewerState.Locked, vm.State); Check.True(vm.IsLocked && !vm.NeedsPassword && !vm.IsReady);
+        Check.True(vm.Message!.Contains("not been opened")); Check.Equal(0, pdf.OpenDocs.Count);
+        Check.True(!vm.CancelPasswordCommand.CanExecute(null)); Check.True(vm.EnterPasswordCommand.CanExecute(null));
+        vm.SubmitPasswordCommand.Execute("pw"); await Task.Delay(30);              // a stray submit while locked does nothing
+        Check.True(vm.IsLocked && pdf.OpenDocs.Count == 0);
+        vm.EnterPasswordCommand.Execute(null);
+        Check.True(vm.NeedsPassword);
+        await vm.OpenAsync("pw");
+        Check.True(vm.IsReady);
+        Check.True(!vm.CancelPasswordCommand.CanExecute(null));                    // nothing to cancel once open
+    }
+
+    [Test] public async Task P04_the_close_command_asks_the_owner_to_close_and_works_in_every_problem_state()
+    {
+        var pdf = new FakePdf { RequiredPassword = "pw" };
+        var (vm, _) = await OpenViewer(pdf);
+        var requests = 0; vm.CloseRequested += _ => requests++;
+        vm.CloseCommand.Execute(null);                                            // at the password prompt
+        vm.CancelPasswordCommand.Execute(null); vm.CloseCommand.Execute(null);    // when locked
+        Check.Equal(2, requests);
+        var failing = new FakePdf { FailOpen = PdfErrorCode.NotPdfOrDamaged };
+        var (vm2, _) = await OpenViewer(failing);
+        var r2 = 0; vm2.CloseRequested += _ => r2++; vm2.CloseCommand.Execute(null);
+        Check.Equal(1, r2);
+    }
+
+    [Test] public async Task P05_the_password_never_reaches_the_log_or_any_message()
+    {
+        const string secret = "S3cr3t-P@ss-日本";
+        var log = new RecordingLog();
+        var pdf = new FakePdf { RequiredPassword = "other" };
+        var vm = new PdfViewerViewModel(pdf, "/trusted/test.pdf", log) { RenderDebounce = TimeSpan.Zero };
+        await vm.OpenAsync();
+        await vm.OpenAsync(secret);                                               // wrong
+        pdf.FailOpen = PdfErrorCode.WorkerCrashed; await vm.OpenAsync(secret);    // engine failure while the password is in flight
+        pdf.FailOpen = null; pdf.RequiredPassword = secret; await vm.OpenAsync(secret);
+        Check.True(vm.IsReady);
+        Check.True(!log.All().Contains(secret) && !log.All().Contains("S3cr3t"));
+        Check.True(!(vm.Message ?? "").Contains("S3cr3t") && !(vm.MessageTitle ?? "").Contains("S3cr3t"));
+        Check.True(!new WorkerRequest(1, WorkerOps.Open, Path: "/x.pdf", Password: secret).ToString().Contains("S3cr3t"));   // nor in the protocol record's text
+    }
+
+    [Test] public async Task P06_every_failure_gets_a_plain_title_and_message_and_only_retryable_ones_offer_try_again()
+    {
+        var retryable = new HashSet<PdfErrorCode> { PdfErrorCode.FileLocked, PdfErrorCode.FileUnreadable, PdfErrorCode.FileNotFound, PdfErrorCode.AccessDenied, PdfErrorCode.Busy,
+            PdfErrorCode.TooManyDocuments, PdfErrorCode.ResourceExhausted, PdfErrorCode.WorkerCrashed, PdfErrorCode.Timeout, PdfErrorCode.UnknownDocument };
+        foreach (var code in new[] { PdfErrorCode.FileNotFound, PdfErrorCode.FileLocked, PdfErrorCode.AccessDenied, PdfErrorCode.FileUnreadable, PdfErrorCode.NotPdfOrDamaged, PdfErrorCode.FileTooLarge,
+            PdfErrorCode.TooManyPages, PdfErrorCode.UnsupportedSecurity, PdfErrorCode.TooManyDocuments, PdfErrorCode.ResourceExhausted, PdfErrorCode.Busy, PdfErrorCode.WorkerCrashed, PdfErrorCode.Timeout,
+            PdfErrorCode.WorkerUnavailable, PdfErrorCode.EngineLoadFailed, PdfErrorCode.IntegrityCheckFailed, PdfErrorCode.ProtocolError, PdfErrorCode.Internal })
+        {
+            var (vm, _) = await OpenViewer(new FakePdf { FailOpen = code });
+            Check.Equal(ViewerState.Failed, vm.State);
+            Check.True(!string.IsNullOrWhiteSpace(vm.MessageTitle) && !string.IsNullOrWhiteSpace(vm.Message), code.ToString());
+            Check.True(!vm.Message!.Contains("Exception") && !vm.Message.Contains(" at ") && !vm.Message.Contains("/trusted") && !vm.Message.Contains(code.ToString()), code.ToString());
+            Check.Equal(retryable.Contains(code), vm.CanReopen);
+            Check.True(vm.OpenFailed);
+        }
+        foreach (var code in Enum.GetValues<PdfErrorCode>())                      // nothing falls through to an empty text
+        {
+            Check.True(ViewerMessages.ForOpen(code).Length > 10); Check.True(ViewerMessages.TitleFor(code).Length > 3);
+        }
+    }
+
+    [Test] public async Task P07_try_again_after_the_file_is_released_opens_it_and_a_crash_during_the_password_asks_again()
+    {
+        var pdf = new FakePdf { FailOpen = PdfErrorCode.FileLocked };
+        var (vm, _) = await OpenViewer(pdf);
+        Check.True(vm.CanReopen && vm.Message!.Contains("Another program"));
+        pdf.FailOpen = null;
+        vm.ReopenCommand.Execute(null); await Task.Delay(50);
+        Check.True(vm.IsReady && !vm.OpenFailed);
+
+        var enc = new FakePdf { RequiredPassword = "pw" };
+        var (vm2, _) = await OpenViewer(enc);
+        enc.FailOpen = PdfErrorCode.WorkerCrashed;                                 // the worker dies while the password is being checked
+        await vm2.OpenAsync("pw");
+        Check.Equal(ViewerState.Failed, vm2.State); Check.True(vm2.CanReopen); Check.True(vm2.Message!.Contains("stopped"));
+        enc.FailOpen = null;
+        await vm2.OpenAsync();                                                     // try again: the password is not remembered, so it asks
+        Check.Equal(ViewerState.NeedsPassword, vm2.State);
+        await vm2.OpenAsync("pw"); Check.True(vm2.IsReady);
+        enc.FailOpen = PdfErrorCode.Timeout; await vm2.OpenAsync("pw");            // and a timeout is handled the same way
+        Check.True(vm2.State == ViewerState.Failed && vm2.CanReopen);
+    }
+
+    [Test] public async Task P08_closing_at_any_point_leaves_no_document_open_in_the_engine()
+    {
+        var pdf = new FakePdf { RequiredPassword = "pw" };
+        var (vm, _) = await OpenViewer(pdf);
+        await vm.DisposeAsync();                                                   // while the prompt is showing
+        Check.Equal(0, pdf.OpenDocs.Count); Check.Equal(ViewerState.Closed, vm.State);
+        await vm.OpenAsync("pw");                                                  // a closed viewer ignores late input
+        Check.Equal(0, pdf.OpenDocs.Count);
+
+        var (vm2, pdf2) = await OpenViewer(new FakePdf { RequiredPassword = "pw" });
+        await vm2.OpenAsync("pw"); Check.Equal(1, pdf2.OpenDocs.Count);
+        await vm2.DisposeAsync(); Check.Equal(0, pdf2.OpenDocs.Count);
+        await vm2.DisposeAsync();                                                  // twice is harmless
+    }
+
+    [Test] public async Task P09_tabs_with_different_passwords_are_independent_and_a_failing_tab_does_not_disturb_the_others()
+    {
+        using var temp = new TempFolder();
+        var a = temp.File("a.pdf"); var b = temp.File("b.pdf"); var c = temp.File("c.pdf"); var d = temp.File("d.pdf");
+        var pdf = new FakePdf { PasswordsByPath = new() { [a] = "pw-a", [b] = "pw-b" } };
+        var s = new Session(Path.Combine(temp.Root, "data"), null, pdf);
+        await s.Started;
+        await s.Main.OpenPathsAsync([a, b, c]);
+        await WaitFor(() => s.Main.Tabs.Count == 3 && s.Main.Tabs[2].Viewer!.IsReady, "plain tab ready");
+        var (ta, tb, tc) = (s.Main.Tabs[0].Viewer!, s.Main.Tabs[1].Viewer!, s.Main.Tabs[2].Viewer!);
+        await WaitFor(() => ta.NeedsPassword && tb.NeedsPassword, "both encrypted tabs ask");
+        await ta.OpenAsync("pw-b");                                                // the other document's password does not open A
+        Check.True(ta.NeedsPassword && ta.Message!.Contains("not correct"));
+        Check.True(tb.NeedsPassword && tb.Message!.Contains("password protected")); // B is unaffected by A's wrong attempt
+        await ta.OpenAsync("pw-a");
+        Check.True(ta.IsReady && tb.NeedsPassword && tc.IsReady);
+        tb.CancelPasswordCommand.Execute(null);                                    // cancelling B touches nobody else
+        Check.True(tb.IsLocked && ta.IsReady && tc.IsReady);
+        tb.CloseCommand.Execute(null);                                             // "Close tab" on the locked tab
+        await WaitFor(() => s.Main.Tabs.Count == 2, "locked tab closed");
+        Check.True(s.Main.Tabs.All(t => t.Viewer!.IsReady));
+        pdf.FailOpen = PdfErrorCode.NotPdfOrDamaged;                               // a new document that fails to open ...
+        await s.Main.OpenPathsAsync([d]);
+        await WaitFor(() => s.Main.Tabs.Count == 3 && s.Main.Tabs[2].Viewer!.OpenFailed, "failed tab");
+        Check.True(s.Main.Tabs[0].Viewer!.IsReady && s.Main.Tabs[1].Viewer!.IsReady);   // ... leaves the others as they were
+        Check.Equal(2, pdf.OpenDocs.Count);
+    }
+
+    [Test] public async Task P10_the_same_missing_file_does_not_pile_up_messages()
+    {
+        using var temp = new TempFolder();
+        var s = new Session(Path.Combine(temp.Root, "data"), null, new FakePdf());
+        await s.Started;
+        var missing = Path.Combine(temp.Root, "gone.pdf");
+        await s.Main.OpenPathsAsync([missing]);
+        var first = s.Main.Notification;
+        await s.Main.OpenPathsAsync([missing]);
+        Check.True(first is not null && s.Main.Notification == first);             // replaced, not appended
+        Check.Equal(1, s.Main.Notification!.Split('\n').Length);
+        Check.Equal(0, s.Main.Tabs.Count);
+    }
+
+    [Test] public void P11_password_validation_rules()
+    {
+        Check.True(DocumentLimits.IsValidPassword(null) && DocumentLimits.IsValidPassword("") && DocumentLimits.IsValidPassword("pässwörd 日本語 😀"));
+        Check.True(DocumentLimits.IsValidPassword(new string('x', DocumentLimits.MaxPasswordChars)));
+        Check.True(!DocumentLimits.IsValidPassword(new string('x', DocumentLimits.MaxPasswordChars + 1)));
+        Check.True(!DocumentLimits.IsValidPassword("a\0b"));
     }
 }

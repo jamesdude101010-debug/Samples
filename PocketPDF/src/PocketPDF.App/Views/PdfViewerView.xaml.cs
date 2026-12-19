@@ -26,6 +26,7 @@ public partial class PdfViewerView : UserControl
         Detach();
         _vm = e.NewValue as PdfViewerViewModel;
         if (_vm is null) return;
+        _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.ScrollRequested += OnScrollRequested;
         _vm.ThumbnailScrollRequested += OnThumbnailScrollRequested;
         ReportViewport();
@@ -35,6 +36,7 @@ public partial class PdfViewerView : UserControl
     private void Detach()
     {
         if (_vm is null) return;
+        _vm.PropertyChanged -= OnViewModelPropertyChanged;
         _vm.ScrollRequested -= OnScrollRequested;
         _vm.ThumbnailScrollRequested -= OnThumbnailScrollRequested;
         _vm = null;
@@ -90,17 +92,54 @@ public partial class PdfViewerView : UserControl
     private void PasswordInput_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) { SubmitPassword(); e.Handled = true; }
+        else if (e.Key == Key.Escape && _vm?.CancelPasswordCommand.CanExecute(null) == true) { ClearPasswordFields(); _vm.CancelPasswordCommand.Execute(null); e.Handled = true; }
     }
 
     private void PasswordSubmit_Click(object sender, RoutedEventArgs e) => SubmitPassword();
 
+    private bool PasswordVisible => ShowPasswordToggle.IsChecked == true;
+
+    private void ShowPassword_Changed(object sender, RoutedEventArgs e)
+    {
+        // Moves the text between the two boxes; neither keeps it after submit or cancel.
+        if (PasswordVisible)
+        {
+            PasswordPlain.Text = PasswordInput.Password; PasswordInput.Password = "";
+            PasswordInput.Visibility = Visibility.Collapsed; PasswordPlain.Visibility = Visibility.Visible;
+            PasswordPlain.Focus(); PasswordPlain.CaretIndex = PasswordPlain.Text.Length;
+        }
+        else
+        {
+            PasswordInput.Password = PasswordPlain.Text; PasswordPlain.Text = "";
+            PasswordPlain.Visibility = Visibility.Collapsed; PasswordInput.Visibility = Visibility.Visible;
+            PasswordInput.Focus();
+        }
+    }
+
     private void SubmitPassword()
     {
         if (_vm is null) return;
-        // The password goes straight to the command and the box is cleared at once; it is never stored.
-        var password = PasswordInput.Password;
-        PasswordInput.Clear();
+        // The password goes straight to the command and both boxes are cleared at once; it is never stored here.
+        var password = PasswordVisible ? PasswordPlain.Text : PasswordInput.Password;
+        ClearPasswordFields();
         _vm.SubmitPasswordCommand.Execute(password);
+    }
+
+    private void ClearPasswordFields()
+    {
+        PasswordInput.Clear(); PasswordPlain.Clear();
+        ShowPasswordToggle.IsChecked = false;   // the next prompt starts hidden
+    }
+
+    // When the prompt appears (first time, after a wrong password, or after "Enter password") the box gets the keyboard; when it goes away nothing is left in it.
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(PdfViewerViewModel.State) || _vm is null) return;
+        var needsPassword = _vm.NeedsPassword;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (needsPassword) PasswordInput.Focus(); else ClearPasswordFields();
+        });
     }
 
     private void BindKeys()

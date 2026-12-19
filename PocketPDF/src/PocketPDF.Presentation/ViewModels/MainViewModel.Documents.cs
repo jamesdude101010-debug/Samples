@@ -121,7 +121,12 @@ public sealed partial class MainViewModel
         var viewer = _pdf is null ? null : new PdfViewerViewModel(_pdf, info.FullPath, _log);
         tab = new DocumentTabViewModel(info, Select, Close, t => ShowInFolder(t.FullPath), t => CopyPath(t.FullPath), viewer);
         Tabs.Add(tab);
-        if (viewer is not null) _ = StartViewerAsync(viewer);
+        if (viewer is not null)
+        {
+            var owner = tab;
+            viewer.CloseRequested += _ => Close(owner);   // the "Close tab" button on a failure or password card
+            _ = StartViewerAsync(viewer);
+        }
         return tab;
     }
 

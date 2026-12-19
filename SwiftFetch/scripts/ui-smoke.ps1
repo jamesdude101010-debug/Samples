@@ -3,6 +3,10 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 dotnet build SwiftFetch.Windows.sln -c Release
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Windows build failed. UI smoke test was not started."
+    exit $LASTEXITCODE
+}
 $out = Join-Path (Get-Location) ("ui-smoke-results\" + (Get-Date -Format yyyyMMdd-HHmmss))
 dotnet run --project tests\SwiftFetch.App.UiSmoke -c Release --no-build -- $out
 $code = $LASTEXITCODE

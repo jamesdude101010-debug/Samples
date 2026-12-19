@@ -101,6 +101,12 @@ public sealed class WorkerHost(IPdfEngine engine, bool testHooks)
                     var (counts, rects) = SearchLimits.Flatten(found.Hits);
                     return Ok(r.Id) with { HitCount = found.Hits.Count, Truncated = found.Truncated, RectCounts = counts, Rects = rects };
                 }
+                case WorkerOps.Outline:
+                {
+                    if (r.OutlineStart < 0 || r.OutlineStart >= OutlineLimits.MaxEntries) return Fail(r.Id, PdfErrorCode.InvalidRequest);
+                    var chunk = engine.GetOutlineChunk(r.DocumentId, r.OutlineStart);
+                    return Ok(r.Id) with { Truncated = chunk.Truncated, OutlineDepths = chunk.Depths, OutlinePages = chunk.Pages, OutlineTitles = chunk.Titles, OutlineNext = chunk.Next, OutlineTotal = chunk.Total };
+                }
                 case WorkerOps.TestCrash when testHooks:
                     // Abrupt termination with no cleanup and no crash reporting: the exit is immediate and the same on every system.
                     System.Diagnostics.Process.GetCurrentProcess().Kill();

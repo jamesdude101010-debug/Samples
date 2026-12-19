@@ -55,3 +55,13 @@ Supersedes items 8 and 9 above. Full list and limits: `docs/PHASE2C_RENDER_PATH_
 3. A worker that returns an inconsistent bitmap description is rejected by code, but no end-to-end test makes a real worker do so.
 4. Render time and memory are unmeasured; the host keeps one managed copy of each returned bitmap.
 5. CVE-2026-130976 remains INCONCLUSIVE; rendering parses untrusted-capable content inside a worker that is not an OS sandbox. Trusted local fixtures only; no distribution.
+
+## Outline (bookmark) navigation — status and limits
+
+- Read-only. Bookmarks are shown and clicked; there is no creating, editing or saving.
+- Only bookmarks with a page destination navigate (a GoTo action resolves to its page). Bookmarks that are only headings, web links, launch actions or point at a page that does not exist are shown but do nothing. Actions are never read or run.
+- Limits: 10,000 bookmarks, 32 levels, 200 characters per title (shortened with "…"). Beyond them the outline is cut off and the panel says so.
+- Active-section highlight: the last bookmark whose page is not after the current page (ties go to the later one in document order). Bookmarks that jump around the document still give one answer, but not always the one a human reader would pick. The highlighted entry is not scrolled into view automatically in a long tree.
+- Not verified on Windows: WPF compile, panel appearance/themes, real clicking. See docs/OUTLINE_NAVIGATION_REPORT.md.
+- **Unchanged and unresolved:** horizontal touchpad gestures do not scroll a zoomed-in page horizontally (vertical touchpad scrolling and the horizontal scrollbar work). This phase did not touch scrolling.
+- **Unchanged:** CVE-2026-130976 remains INCONCLUSIVE and release-blocking; the PDFium pin is untouched.

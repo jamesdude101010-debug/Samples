@@ -184,6 +184,106 @@ public sealed unsafe class PdfiumEngine : IPdfEngine
         }
     }
 
+    private const int MaxTitleBytes = 8192;   // a title needing more than this (4,095 characters) is not a heading: it is shown as empty instead of being copied
+
+    /// <summary>
+    /// Walks the bookmark tree depth first with an explicit stack (no recursion, so depth cannot exhaust the stack), skipping the first
+    /// <paramref name="start"/> entries, and collects entries until the chunk is full. Everything is copied into managed values here;
+    /// no native pointer leaves this method. A bookmark chain that loops back on itself is detected by remembering the nodes already seen.
+    /// </summary>
+    public PdfOutlineChunk GetOutlineChunk(int documentId, int start)
+    {
+        if (!Ready) throw new PdfEngineException(PdfErrorCode.EngineNotInitialized);
+        if (!_docs.TryGetValue(documentId, out var doc)) throw new PdfEngineException(PdfErrorCode.UnknownDocument);
+        if (start < 0 || start >= OutlineLimits.MaxEntries) throw new PdfEngineException(PdfErrorCode.InvalidRequest);
+
+        var depths = new List<int>(); var pages = new List<int>(); var titles = new List<string>();
+        var seen = new HashSet<nint>();
+        var pending = new Stack<(nint Node, int Depth)>();   // the next sibling still to visit at each open level
+        var first = PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, 0);
+        if (first != 0) pending.Push((first, 0));
+        var index = 0; var visits = 0; var bytes = 0; var truncated = false; var next = -1;
+
+        while (pending.Count > 0)
+        {
+            var (node, depth) = pending.Pop();
+            if (++visits > OutlineLimits.MaxNodeVisits || !seen.Add(node)) { truncated |= visits > OutlineLimits.MaxNodeVisits; if (visits > OutlineLimits.MaxNodeVisits) break; continue; }
+            if (index >= OutlineLimits.MaxEntries) { truncated = true; break; }
+
+            // The sibling is looked up before the children are visited, and pushed first so it is visited after them.
+            var sibling = PdfiumNative.FPDFBookmark_GetNextSibling(doc.Handle, node);
+            if (sibling != 0) pending.Push((sibling, depth));
+
+            if (index >= start)
+            {
+                var title = OutlineLimits.CleanTitle(ReadTitle(node));
+                var cost = OutlineLimits.EstimateBytes(title);
+                if (titles.Count > 0 && bytes + cost > OutlineLimits.MaxChunkBytes) { next = index; break; }   // this entry starts the next chunk
+                bytes += cost;
+                depths.Add(depth); pages.Add(ReadPage(doc, node)); titles.Add(title);
+            }
+            index++;
+
+            if (depth + 1 >= OutlineLimits.MaxDepth)
+            {
+                // Deeper levels are not shown; say so instead of silently dropping them.
+                if (PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, node) != 0) truncated = true;
+                continue;
+            }
+            var child = PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, node);
+            if (child != 0) pending.Push((child, depth + 1));
+        }
+        // Total is what this walk has seen so far; when the walk stopped for a full chunk, count the rest cheaply by the same rules.
+        var total = next >= 0 ? CountEntries(doc, ref truncated) : index;
+        return new PdfOutlineChunk([.. depths], [.. pages], [.. titles], next, total, truncated);
+    }
+
+    /// <summary>Counts entries with the same traversal and limits as the walk above, reading no titles or destinations.</summary>
+    private static int CountEntries(Doc doc, ref bool truncated)
+    {
+        var seen = new HashSet<nint>(); var pending = new Stack<(nint Node, int Depth)>();
+        var first = PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, 0);
+        if (first != 0) pending.Push((first, 0));
+        int count = 0, visits = 0;
+        while (pending.Count > 0)
+        {
+            var (node, depth) = pending.Pop();
+            if (++visits > OutlineLimits.MaxNodeVisits) { truncated = true; break; }
+            if (!seen.Add(node)) continue;
+            if (count >= OutlineLimits.MaxEntries) { truncated = true; break; }
+            var sibling = PdfiumNative.FPDFBookmark_GetNextSibling(doc.Handle, node);
+            if (sibling != 0) pending.Push((sibling, depth));
+            count++;
+            if (depth + 1 >= OutlineLimits.MaxDepth) { if (PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, node) != 0) truncated = true; continue; }
+            var child = PdfiumNative.FPDFBookmark_GetFirstChild(doc.Handle, node);
+            if (child != 0) pending.Push((child, depth + 1));
+        }
+        return count;
+    }
+
+    private static string ReadTitle(nint node)
+    {
+        var size = (long)PdfiumNative.FPDFBookmark_GetTitle(node, 0, new CULong(0)).Value;
+        if (size <= 2 || size > MaxTitleBytes) return "";
+        var buffer = (nint)NativeMemory.Alloc((nuint)size);
+        try
+        {
+            var written = (long)PdfiumNative.FPDFBookmark_GetTitle(node, buffer, new CULong((uint)size)).Value;
+            if (written <= 2 || written > size) return "";
+            return Marshal.PtrToStringUni(buffer, (int)(written / 2) - 1);   // UTF-16LE, minus the terminator; unpaired surrogates stay as they are and are shown as the replacement glyph by the UI
+        }
+        finally { NativeMemory.Free((void*)buffer); }
+    }
+
+    /// <summary>The page a bookmark goes to, or NoPage. Only the destination is read; an action (a web link, a launch) is never looked at.</summary>
+    private static int ReadPage(Doc doc, nint node)
+    {
+        var dest = PdfiumNative.FPDFBookmark_GetDest(doc.Handle, node);
+        if (dest == 0) return PdfOutlineEntry.NoPage;
+        var page = PdfiumNative.FPDFDest_GetDestPageIndex(doc.Handle, dest);
+        return page >= 0 && page < doc.Pages ? page : PdfOutlineEntry.NoPage;
+    }
+
     private Doc Find(int documentId, int pageIndex)
     {
         if (!_docs.TryGetValue(documentId, out var doc)) throw new PdfEngineException(PdfErrorCode.UnknownDocument);

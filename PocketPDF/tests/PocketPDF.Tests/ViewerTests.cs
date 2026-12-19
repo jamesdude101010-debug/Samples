@@ -74,6 +74,18 @@ public sealed class ViewerTests
             if (!RenderLimits.TryPlan(Pages[page].W, Pages[page].H, scale, turns, RenderLimits.MaxBitmapBytes, out var plan, out var err)) throw new PdfWorkerException(err, "plan");
             return new PdfBitmap(plan.Width, plan.Height, plan.Stride, new byte[plan.Bytes]);
         }
+        public PdfOutline Outline = PdfOutline.Empty;
+        public int OutlineCalls;
+        public TaskCompletionSource? OutlineGate;
+        public Func<PdfDocumentHandle, PdfOutline>? OutlineFor;
+        public PdfErrorCode? OutlineError;
+        public async Task<PdfOutline> GetOutlineAsync(PdfDocumentHandle h, CancellationToken ct = default)
+        {
+            lock (_l) OutlineCalls++;
+            if (OutlineGate is { } g) await g.Task;
+            if (OutlineError is { } e) throw new PdfWorkerException(e, "outline");
+            return OutlineFor?.Invoke(h) ?? Outline;
+        }
         public Task<PdfPageSearchResult> SearchPageAsync(PdfDocumentHandle h, int page, string query, PdfSearchOptions options = PdfSearchOptions.None, CancellationToken ct = default)
         {
             Check(h, page);
@@ -616,5 +628,168 @@ public sealed class ViewerTests
         await WaitFor(() => pdf.OpenDocs.Count == 3, "three documents open");
         s.Main.CloseAllCommand.Execute(null);
         await WaitFor(() => pdf.OpenDocs.Count == 0, "all documents closed");
+    }
+
+    // ---------------------------------------------------------------- outline (bookmarks)
+
+    private static PdfOutline Book() => OutlineLimits.BuildTree(
+        [0, 1, 1, 0, 1, 0], [0, 1, 3, 5, -1, 8], ["Intro", "Background", "Scope", "Body", "Heading only", "End"], false);
+
+    private static async Task<(PdfViewerViewModel Vm, FakePdf Pdf)> OpenWithOutline(PdfOutline? outline = null, int pages = 10)
+    {
+        var pdf = new FakePdf { Outline = outline ?? Book() };
+        var (vm, p) = await OpenViewer(pdf, pages);
+        await vm.OutlineLoaded;
+        return (vm, p);
+    }
+
+    [Test] public async Task V32_the_outline_is_read_once_in_the_background_and_shown_as_a_tree()
+    {
+        var gate = new TaskCompletionSource();
+        var pdf = new FakePdf { Outline = Book(), OutlineGate = gate };
+        var (vm, _) = await OpenViewer(pdf);
+        Check.Equal(OutlineState.Loading, vm.OutlineState); Check.True(vm.IsOutlineLoading && !vm.HasOutline);
+        Check.True(vm.IsReady);                                                  // viewing is not held up by the outline
+        gate.SetResult(); await vm.OutlineLoaded;
+        Check.Equal(OutlineState.Ready, vm.OutlineState); Check.True(vm.HasOutline && !vm.IsOutlineLoading);
+        Check.Equal(3, vm.OutlineRoots.Count); Check.Equal(6, vm.OutlineCount);
+        Check.Equal("Background,Scope", string.Join(",", vm.OutlineRoots[0].Children.Select(c => c.Title)));
+        Check.Equal(1, pdf.OutlineCalls);                                        // exactly one request
+        vm.SetViewport(800, 600, 100); vm.GoToPage(4); vm.SetZoom(1.5, ZoomMode.Custom);
+        Check.Equal(1, pdf.OutlineCalls);                                        // navigating and zooming never ask again
+    }
+
+    [Test] public async Task V33_a_document_without_bookmarks_shows_the_empty_state()
+    {
+        var (vm, _) = await OpenWithOutline(PdfOutline.Empty);
+        Check.Equal(OutlineState.Empty, vm.OutlineState); Check.True(vm.OutlineIsEmpty && !vm.HasOutline);
+        Check.True(vm.OutlineMessage.Contains("no bookmarks")); Check.Equal(0, vm.OutlineRoots.Count);
+    }
+
+    [Test] public async Task V34_a_failed_read_is_reported_the_viewer_keeps_working_and_retry_works()
+    {
+        var pdf = new FakePdf { Outline = Book(), OutlineError = PdfErrorCode.Timeout };
+        var (vm, _) = await OpenViewer(pdf);
+        await vm.OutlineLoaded;
+        Check.Equal(OutlineState.Failed, vm.OutlineState); Check.True(vm.OutlineFailed); Check.True(vm.OutlineMessage.Contains("could not be read"));
+        Check.True(vm.IsReady && vm.PageCount == 10);                            // the document is still viewable
+        vm.GoToPage(3); Check.Equal(3, vm.CurrentPage);
+        Check.True(vm.RetryOutlineCommand.CanExecute(null));
+        pdf.OutlineError = null;
+        vm.RetryOutlineCommand.Execute(null); await vm.OutlineLoaded;
+        Check.Equal(OutlineState.Ready, vm.OutlineState); Check.Equal(2, pdf.OutlineCalls);
+        Check.True(!vm.RetryOutlineCommand.CanExecute(null));
+    }
+
+    [Test] public async Task V35_clicking_a_bookmark_goes_to_its_page_nested_bookmarks_too()
+    {
+        var (vm, _) = await OpenWithOutline();
+        vm.SetViewport(800, 600, 0);
+        var scope = vm.OutlineRoots[0].Children[1];
+        Check.True(scope.NavigateCommand.CanExecute(null));
+        scope.NavigateCommand.Execute(null);
+        Check.Equal(4, vm.CurrentPage);                                          // page index 3 is page 4
+        vm.OutlineRoots[2].NavigateCommand.Execute(null);
+        Check.Equal(9, vm.CurrentPage);
+        vm.OutlineRoots[0].NavigateCommand.Execute(null);                        // a parent with a destination navigates too
+        Check.Equal(1, vm.CurrentPage);
+    }
+
+    [Test] public async Task V36_entries_without_a_valid_page_never_navigate_and_expanding_never_navigates()
+    {
+        var (vm, _) = await OpenWithOutline(OutlineLimits.BuildTree([0, 1, 0], [-1, -1, 99], ["Part I", "Heading", "Beyond the end"], false));
+        vm.SetViewport(800, 600, 0); vm.GoToPage(5);
+        foreach (var n in new[] { vm.OutlineRoots[0], vm.OutlineRoots[0].Children[0], vm.OutlineRoots[1] })
+        {
+            n.NavigateCommand.Execute(null);
+        }
+        Check.Equal(5, vm.CurrentPage);                                          // nothing moved, and the engine was not asked for an invalid page
+        var parent = vm.OutlineRoots[0]; parent.IsExpanded = false; parent.IsExpanded = true;
+        Check.Equal(5, vm.CurrentPage);
+        Check.True(!vm.OutlineRoots[0].CanNavigate && vm.OutlineRoots[0].DisplayTitle == "Part I");
+        Check.True(vm.OutlineRoots[1].CanNavigate && vm.OutlineRoots[1].PageIndex == 99);   // the model keeps it; the view model refuses a page the document does not have
+    }
+
+    [Test] public async Task V37_the_active_section_follows_the_current_page_and_never_navigates()
+    {
+        var (vm, _) = await OpenWithOutline();
+        vm.SetViewport(800, 600, 0);
+        Check.Equal("Intro", vm.ActiveOutlineNode?.Title);                       // page 1
+        vm.GoToPage(2); Check.Equal("Background", vm.ActiveOutlineNode?.Title);
+        vm.GoToPage(3); Check.Equal("Background", vm.ActiveOutlineNode?.Title);  // still inside it
+        vm.GoToPage(4); Check.Equal("Scope", vm.ActiveOutlineNode?.Title);
+        vm.GoToPage(7); Check.Equal("Body", vm.ActiveOutlineNode?.Title);        // "Heading only" has no page and is never active
+        vm.GoToPage(10); Check.Equal("End", vm.ActiveOutlineNode?.Title);
+        Check.Equal(1, vm.OutlineRoots.Count(r => r.IsActive) + vm.OutlineRoots[0].Children.Count(c => c.IsActive));   // exactly one highlighted
+        Check.Equal(10, vm.CurrentPage);                                         // updating the highlight never moved the page
+    }
+
+    [Test] public async Task V38_out_of_order_and_shared_destinations_still_give_one_sensible_active_section()
+    {
+        // Document order differs from page order, and two bookmarks share page 4.
+        var o = OutlineLimits.BuildTree([0, 0, 0, 0], [6, 1, 3, 3], ["Late", "Early", "Shared A", "Shared B"], false);
+        var (vm, _) = await OpenWithOutline(o);
+        vm.SetViewport(800, 600, 0);
+        Check.True(vm.ActiveOutlineNode is null);                                // page 1 comes before every destination: no section is active
+        vm.GoToPage(2); Check.Equal("Early", vm.ActiveOutlineNode?.Title);
+        vm.GoToPage(4); Check.Equal("Shared B", vm.ActiveOutlineNode?.Title);    // the later of the two on that page
+        vm.GoToPage(8); Check.Equal("Late", vm.ActiveOutlineNode?.Title);
+        vm.OutlineRoots[2].NavigateCommand.Execute(null);                        // the user clicks the first of the shared pair
+        Check.Equal("Shared A", vm.ActiveOutlineNode?.Title);                    // their choice stays highlighted while they are on that page
+    }
+
+    [Test] public async Task V39_each_viewer_keeps_its_own_outline()
+    {
+        var a = new FakePdf { Outline = OutlineLimits.BuildTree([0], [0], ["Document A"], false) };
+        var b = new FakePdf { Outline = OutlineLimits.BuildTree([0, 0], [0, 1], ["Document B1", "Document B2"], false) };
+        var (va, _) = await OpenViewer(a); var (vb, _) = await OpenViewer(b);
+        await va.OutlineLoaded; await vb.OutlineLoaded;
+        Check.Equal("Document A", va.OutlineRoots.Single().Title);
+        Check.Equal("Document B1,Document B2", string.Join(",", vb.OutlineRoots.Select(r => r.Title)));
+        vb.OutlineRoots[1].NavigateCommand.Execute(null);
+        Check.Equal(1, va.CurrentPage);                                          // navigating one never moves the other
+    }
+
+    [Test] public async Task V40_a_late_answer_after_reopening_or_closing_is_dropped()
+    {
+        var gate = new TaskCompletionSource();
+        var pdf = new FakePdf { Outline = OutlineLimits.BuildTree([0], [0], ["Stale"], false), OutlineGate = gate };
+        var (vm, _) = await OpenViewer(pdf);
+        var firstLoad = vm.OutlineLoaded;
+        pdf.OutlineFor = h => OutlineLimits.BuildTree([0], [0], ["Doc" + h.DocumentId], false);
+        await vm.OpenAsync();                                                    // reopen while the first read is still waiting: new handle
+        Check.Equal(OutlineState.Loading, vm.OutlineState);
+        gate.SetResult(); await firstLoad; await vm.OutlineLoaded;
+        Check.Equal(OutlineState.Ready, vm.OutlineState);
+        Check.Equal("Doc2", vm.OutlineRoots.Single().Title);                     // the newest document's outline, never the stale one
+
+        var gate2 = new TaskCompletionSource();
+        var pdf2 = new FakePdf { Outline = Book(), OutlineGate = gate2 };
+        var (vm2, _) = await OpenViewer(pdf2);
+        var pending = vm2.OutlineLoaded;
+        await vm2.DisposeAsync();                                                // closed during retrieval
+        gate2.SetResult(); await pending;
+        Check.Equal(0, vm2.OutlineRoots.Count); Check.True(!vm2.HasOutline);
+    }
+
+    [Test] public async Task V41_reopening_and_password_flows_reset_the_outline()
+    {
+        var pdf = new FakePdf { Outline = Book(), RequiredPassword = "pw" };
+        var (vm, _) = await OpenViewer(pdf);
+        Check.Equal(OutlineState.Idle, vm.OutlineState); Check.Equal(0, vm.OutlineRoots.Count);   // nothing read before the document opens
+        Check.Equal(0, pdf.OutlineCalls);
+        await vm.OpenAsync("pw"); await vm.OutlineLoaded;
+        Check.True(vm.HasOutline); Check.Equal(1, pdf.OutlineCalls);
+        pdf.FailOpen = PdfErrorCode.NotPdfOrDamaged;
+        await vm.OpenAsync("pw");
+        Check.Equal(0, vm.OutlineRoots.Count); Check.Equal(OutlineState.Idle, vm.OutlineState);   // a failed reopen leaves no old outline behind
+    }
+
+    [Test] public async Task V42_the_outline_panel_can_be_toggled_and_starts_hidden()
+    {
+        var (vm, _) = await OpenWithOutline();
+        Check.True(!vm.ShowOutline);
+        vm.ToggleOutlineCommand.Execute(null); Check.True(vm.ShowOutline);
+        vm.ToggleOutlineCommand.Execute(null); Check.True(!vm.ShowOutline);
     }
 }

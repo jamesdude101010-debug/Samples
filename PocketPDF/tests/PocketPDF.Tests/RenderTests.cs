@@ -189,6 +189,14 @@ public sealed class RenderTests
         public PdfErrorCode? Throw;
         public int RenderCalls, SearchCalls;
         public PdfPageSearchResult SearchResult = new(0, [], false);
+        public int OutlineCalls;
+        public PdfOutlineChunk OutlineResult = new([], [], [], -1, 0, false);
+        public PdfOutlineChunk GetOutlineChunk(int documentId, int start)
+        {
+            OutlineCalls++;
+            if (Throw is { } c) throw new PdfEngineException(c);
+            return OutlineResult;
+        }
         public PdfPageSearchResult SearchPage(int documentId, int pageIndex, string query, int options)
         {
             SearchCalls++;

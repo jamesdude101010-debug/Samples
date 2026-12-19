@@ -217,6 +217,36 @@ public sealed class PdfWorkerClient : IPdfDocumentService
         finally { Leave(); }
     }
 
+    public async Task<PdfOutline> GetOutlineAsync(PdfDocumentHandle handle, CancellationToken ct = default)
+    {
+        var depths = new List<int>(); var pages = new List<int>(); var titles = new List<string>();
+        var start = 0; var truncated = false; var total = 0;
+        // One round trip per slice. Each slice is its own request, so other requests (a page render, say) can interleave and the 64 KiB frame limit always holds.
+        while (true)
+        {
+            await EnterAsync(ct).ConfigureAwait(false);
+            PdfOutlineChunk chunk;
+            try
+            {
+                ThrowIfClosing();
+                RequireCurrent(handle);
+                var r = await RoundTripCheckedAsync(new WorkerRequest(0, WorkerOps.Outline, DocumentId: handle.DocumentId, OutlineStart: start), limits.RequestTimeout, ct).ConfigureAwait(false);
+                if (r.OutlineDepths is null || r.OutlinePages is null || r.OutlineTitles is null) throw Fail(PdfErrorCode.ProtocolError);
+                chunk = new PdfOutlineChunk(r.OutlineDepths, r.OutlinePages, r.OutlineTitles, r.OutlineNext, r.OutlineTotal, r.Truncated);
+                if (!OutlineLimits.IsValidChunk(chunk, start, depths.Count == 0 ? -1 : depths[^1]) || depths.Count + chunk.Depths.Length > OutlineLimits.MaxEntries
+                    || (start > 0 && chunk.Total != total)) throw Fail(PdfErrorCode.ProtocolError);   // an inconsistent answer is a protocol violation
+            }
+            finally { Leave(); }
+            depths.AddRange(chunk.Depths); pages.AddRange(chunk.Pages); titles.AddRange(chunk.Titles);
+            total = chunk.Total; truncated |= chunk.Truncated;
+            if (chunk.Next < 0) break;
+            start = chunk.Next;
+        }
+        if (depths.Count == 0) return PdfOutline.Empty with { Truncated = truncated };
+        try { return OutlineLimits.BuildTree(depths, pages, titles, truncated); }
+        catch (ArgumentException) { throw Fail(PdfErrorCode.ProtocolError); }
+    }
+
     /// <summary>A handle from an earlier worker generation, or a worker that is not running, means the document is gone.</summary>
     private void RequireCurrent(PdfDocumentHandle handle)
     {

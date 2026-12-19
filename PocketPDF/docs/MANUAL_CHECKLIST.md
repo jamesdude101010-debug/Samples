@@ -48,3 +48,14 @@ Mark each Pass, Fail or Not run. Use the files in tests\fixtures\pdf. **No item 
 - [ ] 32. Starting a second copy shows "already running".
 - [ ] 33. Open and close 100 tabs: the app stays responsive; note memory in Task Manager before and after.
 - [ ] 34. Start with the network disabled: everything above still works.
+
+## Bookmarks (outline) — manual checks on Windows
+
+1. Open a PDF with bookmarks, tick "Bookmarks" (or Ctrl+B): the tree appears; headings are readable, long titles are cut with "…" and show the full title in a tooltip.
+2. Expand and collapse with the arrows: the page does not change.
+3. Click a bookmark (also a parent bookmark): the view goes to its page; Enter/Space on the selected entry does the same; arrow keys alone do not navigate.
+4. Scroll the document: the highlighted bookmark follows the page; nothing jumps.
+5. A PDF without bookmarks shows "This document has no bookmarks."; a heading-only bookmark does nothing when clicked.
+6. Unicode titles (accents, CJK, Arabic, emoji) display correctly; dark theme and high contrast are readable.
+7. Open two PDFs in tabs: each tab shows its own bookmarks; closing a tab leaves the other untouched.
+8. Rendering, zoom, rotation, thumbnails and search still work with the panel open; no PocketPDF.Worker.exe remains after closing the app.

@@ -55,6 +55,8 @@ public interface IPdfDocumentService : IAsyncDisposable
     /// </summary>
     /// <summary>Finds text on one page. The answer holds match rectangles only. Throws PdfWorkerException (InvalidRequest for a bad query, InvalidPage, UnknownDocument, ...).</summary>
     Task<PdfPageSearchResult> SearchPageAsync(PdfDocumentHandle handle, int pageIndex, string query, PdfSearchOptions options = PdfSearchOptions.None, CancellationToken ct = default);
+    /// <summary>Reads the document's bookmarks (outline). A document without one gives <see cref="PdfOutline.Empty"/>. Throws PdfWorkerException (UnknownDocument, ProtocolError, ...).</summary>
+    Task<PdfOutline> GetOutlineAsync(PdfDocumentHandle handle, CancellationToken ct = default);
     Task<PdfBitmap> RenderPageAsync(PdfDocumentHandle handle, int pageIndex, double scale, int quarterTurns = 0, CancellationToken ct = default);
 }
 
@@ -82,6 +84,8 @@ public interface IPdfEngine : IDisposable
     /// </summary>
     /// <summary>Text search on one page. The query is validated with <see cref="SearchLimits"/> first.</summary>
     PdfPageSearchResult SearchPage(int documentId, int pageIndex, string query, int options);
+    /// <summary>One slice of the outline starting at entry <paramref name="start"/>, at most <see cref="OutlineLimits.MaxChunkBytes"/> of estimated JSON. Throws PdfEngineException(UnknownDocument | EngineNotInitialized).</summary>
+    PdfOutlineChunk GetOutlineChunk(int documentId, int start);
     void RenderInto(int documentId, int pageIndex, nint destination, long destinationBytes, int width, int height, int stride, int quarterTurns);
 }
 

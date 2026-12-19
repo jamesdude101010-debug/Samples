@@ -629,6 +629,214 @@ public sealed class NativeTests : IDisposable
         Check.Equal(0, (await client.CheckHealthAsync()).OpenDocuments);
     }
 
+    // ---- outline (bookmarks): trusted PDFs written by the test itself, read through the real worker and the real PDFium ----
+
+    private sealed record Bm(string Title, string? Dest, List<Bm>? Kids = null);
+
+    /// <summary>Writes a PDF with <paramref name="pages"/> blank pages and the given bookmark tree. Dest: null = none, "n" = page index n, "uri" = a web-link action, "goto:n" = a GoTo action to page n, "loop" is not used here.</summary>
+    private static string WriteOutlinePdf(string name, int pages, List<Bm> roots, Action<List<string>, int[]>? tamper = null)
+    {
+        var flat = new List<(Bm Node, int Parent, List<int> Kids)>();
+        // preorder numbering without recursion: object number of bookmark k is 4 + pages + k
+        var stack = new Stack<(Bm Node, int Parent)>();
+        for (var i = roots.Count - 1; i >= 0; i--) stack.Push((roots[i], -1));
+        var childrenOf = new Dictionary<int, List<int>>();
+        var rootIds = new List<int>();
+        while (stack.Count > 0)
+        {
+            var (node, parent) = stack.Pop();
+            var id = flat.Count;
+            flat.Add((node, parent, []));
+            if (parent < 0) rootIds.Add(id); else flat[parent].Kids.Add(id);
+            if (node.Kids is { } kids) for (var i = kids.Count - 1; i >= 0; i--) stack.Push((kids[i], id));
+        }
+        int Obj(int k) => 4 + pages + k;
+        string Hex(string t) => "<FEFF" + string.Concat(System.Text.Encoding.BigEndianUnicode.GetBytes(t).Select(b => b.ToString("X2"))) + ">";
+        var objs = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R" + (flat.Count > 0 ? " /Outlines 3 0 R" : "") + " >>",
+            $"<< /Type /Pages /Kids [{string.Join(' ', Enumerable.Range(0, pages).Select(p => $"{4 + p} 0 R"))}] /Count {pages} >>",
+            flat.Count > 0 ? $"<< /Type /Outlines /First {Obj(rootIds[0])} 0 R /Last {Obj(rootIds[^1])} 0 R /Count {flat.Count} >>" : "<< /Type /Outlines >>",
+        };
+        for (var p = 0; p < pages; p++) objs.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>");
+        for (var k = 0; k < flat.Count; k++)
+        {
+            var (node, parent, kids) = flat[k];
+            var siblings = parent < 0 ? rootIds : flat[parent].Kids;
+            var at = siblings.IndexOf(k);
+            var sb = new System.Text.StringBuilder($"<< /Title {Hex(node.Title)} /Parent {(parent < 0 ? 3 : Obj(parent))} 0 R");
+            if (at > 0) sb.Append($" /Prev {Obj(siblings[at - 1])} 0 R");
+            if (at < siblings.Count - 1) sb.Append($" /Next {Obj(siblings[at + 1])} 0 R");
+            if (kids.Count > 0) sb.Append($" /First {Obj(kids[0])} 0 R /Last {Obj(kids[^1])} 0 R /Count {kids.Count}");
+            if (node.Dest is "uri") sb.Append(" /A << /S /URI /URI (http://127.0.0.1:9/never-opened) >>");
+            else if (node.Dest is { } d && d.StartsWith("goto:")) sb.Append($" /A << /S /GoTo /D [{4 + int.Parse(d[5..])} 0 R /Fit] >>");
+            else if (node.Dest is { } n) sb.Append($" /Dest [{(int.Parse(n) < pages ? (4 + int.Parse(n)).ToString() : "9999")} 0 R /Fit]");
+            sb.Append(" >>");
+            objs.Add(sb.ToString());
+        }
+        tamper?.Invoke(objs, [pages, flat.Count]);
+        var text = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objs.Count; i++) { offsets.Add(text.Length); text.Append($"{i + 1} 0 obj\n{objs[i]}\nendobj\n"); }
+        var xref = text.Length;
+        text.Append($"xref\n0 {objs.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) text.Append($"{o:D10} 00000 n \n");
+        text.Append($"trailer\n<< /Size {objs.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        var path = Path.Combine(Path.GetTempPath(), $"pocketpdf-outline-{Guid.NewGuid():N}-{name}");
+        File.WriteAllBytes(path, System.Text.Encoding.ASCII.GetBytes(text.ToString()));
+        return path;
+    }
+
+    private static string Titles(PdfOutline o) => string.Join("|", OutlineLimits.Walk(o).Select(e => new string(' ', 0) + e.Title));
+
+    [Test] public async Task N40_a_document_without_bookmarks_gives_an_empty_outline_quickly()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var outline = await client.GetOutlineAsync(doc.Handle);
+        Check.True(outline.IsEmpty && outline.Roots.Count == 0 && !outline.Truncated);
+        Check.True(sw.ElapsedMilliseconds < 2000);
+        await client.CloseAsync(doc.Handle);
+    }
+
+    [Test] public async Task N41_nested_unicode_bookmarks_on_different_pages_come_back_with_their_real_pages()
+    {
+        var tree = new List<Bm>
+        {
+            new("Chapter 1", "0", [new("Section 1.1", "1"), new("Übersicht — Größe", "3", [new("第一章 はじめに", "4")])]),
+            new("مقدمة وعنوان", "5"),
+            new("Привет, мир 😀", "2"),
+        };
+        var path = WriteOutlinePdf("nested.pdf", 6, tree);
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.Equal(6, o.Count); Check.Equal(3, o.Roots.Count);
+            Check.Equal("Chapter 1|Section 1.1|Übersicht — Größe|第一章 はじめに|مقدمة وعنوان|Привет, мир 😀", Titles(o));
+            Check.Equal("0,1,3,4,5,2", string.Join(",", OutlineLimits.Walk(o).Select(e => e.PageIndex)));
+            Check.Equal("Section 1.1,Übersicht — Größe", string.Join(",", o.Roots[0].Children.Select(c => c.Title)));
+            Check.Equal("第一章 はじめに", o.Roots[0].Children[1].Children.Single().Title);
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N42_missing_invalid_and_action_destinations_are_not_navigable_and_nothing_is_opened()
+    {
+        var tree = new List<Bm>
+        {
+            new("No destination", null),
+            new("Page that does not exist", "50"),
+            new("Web link", "uri"),
+            new("GoTo action", "goto:2"),
+            new("Normal", "1"),
+        };
+        var path = WriteOutlinePdf("dests.pdf", 3, tree);
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.Equal("No destination|Page that does not exist|Web link|GoTo action|Normal", Titles(o));
+            Check.Equal("-1,-1,-1,2,1", string.Join(",", OutlineLimits.Walk(o).Select(e => e.PageIndex)));   // a GoTo resolves to its page; a link never does
+            Check.True(OutlineLimits.Walk(o).Where(e => e.Title is "Web link" or "No destination").All(e => !e.CanNavigate));
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N43_a_large_outline_arrives_in_several_slices_and_is_reassembled_exactly()
+    {
+        var tree = Enumerable.Range(0, 3000).Select(i => new Bm($"Entry {i:D4} " + new string('é', 90), (i % 7).ToString())).ToList();
+        var path = WriteOutlinePdf("large.pdf", 7, tree);
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.Equal(3000, o.Count); Check.True(!o.Truncated);
+            Check.Equal("Entry 0000 " + new string('é', 90), o.Roots[0].Title); Check.Equal("Entry 2999 " + new string('é', 90), o.Roots[2999].Title);
+            Check.Equal(2999 % 7, o.Roots[2999].PageIndex);
+            Check.True(OutlineLimits.Walk(o).Select(e => e.Id).SequenceEqual(Enumerable.Range(0, 3000)));   // no entry lost, repeated or reordered across slices
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N44_more_bookmarks_than_the_limit_are_cut_off_and_reported_not_rejected()
+    {
+        var tree = Enumerable.Range(0, OutlineLimits.MaxEntries + 50).Select(i => new Bm("b" + i, "0")).ToList();
+        var path = WriteOutlinePdf("huge-outline.pdf", 1, tree);
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.Equal(OutlineLimits.MaxEntries, o.Count); Check.True(o.Truncated);
+            Check.Equal("Worker still alive", (await client.CheckHealthAsync()).State == WorkerState.Ready ? "Worker still alive" : "dead");
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N45_excessive_nesting_is_cut_at_the_depth_limit_and_reported()
+    {
+        var node = new Bm("L" + 60, "0");
+        for (var d = 59; d >= 0; d--) node = new Bm("L" + d, "0", [node]);
+        var path = WriteOutlinePdf("deep.pdf", 1, [node]);
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.Equal(OutlineLimits.MaxDepth, o.Count); Check.True(o.Truncated);
+            Check.Equal("L" + (OutlineLimits.MaxDepth - 1), OutlineLimits.Walk(o).Last().Title);
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N46_a_bookmark_chain_that_loops_back_on_itself_ends_and_the_worker_survives()
+    {
+        var tree = new List<Bm> { new("one", "0"), new("two", "0", [new("two-a", "0")]), new("three", "0") };
+        // Make the last bookmark's Next point back to the first, and the child's Next to its own parent.
+        var path = WriteOutlinePdf("loop.pdf", 1, tree, (objs, info) =>
+        {
+            var first = 4 + info[0];
+            objs[first + 3 - 1] = objs[first + 3 - 1].Replace(" >>", $" /Next {first} 0 R >>");          // "three" -> "one"
+            objs[first + 2 - 1] = objs[first + 2 - 1].Replace(" >>", $" /Next {first + 1} 0 R >>");      // "two-a" -> "two"
+        });
+        try
+        {
+            var client = Make();
+            var doc = await client.OpenAsync(path, null);
+            var o = await client.GetOutlineAsync(doc.Handle);
+            Check.True(o.Count is >= 1 and <= 4);                                                         // finite, and never more entries than the file has
+            Check.Equal(WorkerState.Ready, (await client.CheckHealthAsync()).State);
+            await client.CloseAsync(doc.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Test] public async Task N47_outline_of_a_closed_or_unknown_document_is_an_error_and_other_documents_are_unaffected()
+    {
+        var path = WriteOutlinePdf("two.pdf", 2, [new("A", "0"), new("B", "1")]);
+        try
+        {
+            var client = Make();
+            var a = await client.OpenAsync(path, null);
+            var b = await client.OpenAsync(Fx("multi-page.pdf"), null);
+            await client.CloseAsync(a.Handle);
+            Check.Equal(PdfErrorCode.UnknownDocument, (await Expect(client.GetOutlineAsync(a.Handle))).Code);
+            Check.True((await client.GetOutlineAsync(b.Handle)).IsEmpty);                                 // the other document answers on its own
+            await client.CloseAsync(b.Handle);
+        }
+        finally { File.Delete(path); }
+    }
+
     // NOT SUPPORTED: cancellation of a PDFium open that is already running. FPDF_LoadMemDocument64 has no pause or cancel hook, and
     // the worker reads its next message only after the current one finishes. The only mechanism is the bounded kill tested above.
 }

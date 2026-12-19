@@ -53,6 +53,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
     public PdfViewerViewModel(IPdfDocumentService service, string path, IAppLog log, TimeProvider? time = null)
     {
         (_service, _path, _log, _time) = (service, path, log, time ?? TimeProvider.System);
+        InitializeOutlineCommands();
         NextPageCommand = new RelayCommand(() => GoToPage(CurrentPage + 1), () => IsReady && CurrentPage < PageCount);
         PreviousPageCommand = new RelayCommand(() => GoToPage(CurrentPage - 1), () => IsReady && CurrentPage > 1);
         FirstPageCommand = new RelayCommand(() => GoToPage(1), () => IsReady);
@@ -189,6 +190,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
                 State = ViewerState.Ready;
                 UpdateThumbnailSelection();
                 Relayout(keepAnchor: false);
+                BeginOutlineLoad(version, info.Handle);
                 { var wake = _wake; // In the app the pump runs on the UI thread's context (every await returns there), because it changes the page and thumbnail
                   // collections the window is bound to. It never blocks: the real work happens in the worker process. Without a context (tests) it uses the thread pool.
                   _pump = SynchronizationContext.Current is null ? Task.Run(() => PumpAsync(version, wake)) : PumpAsync(version, wake); }
@@ -234,6 +236,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
         _sizes = []; PageCount = 0; _currentIndex = 0; _layout = new([], 0, 1, 0);
         ExtentWidth = ExtentHeight = 0; _offset = 0; _thumbFirst = 0; _thumbLast = -1;
         ResetSearchState();
+        ResetOutlineState();
         OnPropertyChanged(nameof(CurrentPage)); OnPropertyChanged(nameof(PageStatusText)); OnPropertyChanged(nameof(ExtentWidth)); OnPropertyChanged(nameof(ExtentHeight));
     }
 
@@ -351,6 +354,7 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
         PageInput = (index + 1).ToString(CultureInfo.CurrentCulture);
         OnPropertyChanged(nameof(CurrentPage)); OnPropertyChanged(nameof(PageStatusText));
         UpdateThumbnailSelection();
+        UpdateActiveOutline();
         RaiseCommandStates();
     }
 

@@ -15,7 +15,8 @@ internal static partial class PdfiumNative
     public static readonly string[] RequiredExports =
         ["FPDF_InitLibraryWithConfig", "FPDF_DestroyLibrary", "FPDF_LoadMemDocument64", "FPDF_CloseDocument", "FPDF_GetLastError", "FPDF_GetPageCount",
          "FPDF_LoadPage", "FPDF_ClosePage", "FPDF_GetPageWidthF", "FPDF_GetPageHeightF", "FPDFBitmap_CreateEx", "FPDFBitmap_FillRect", "FPDFBitmap_Destroy", "FPDF_RenderPageBitmap",
-         "FPDFText_LoadPage", "FPDFText_ClosePage", "FPDFText_FindStart", "FPDFText_FindNext", "FPDFText_GetSchResultIndex", "FPDFText_GetSchCount", "FPDFText_FindClose", "FPDFText_CountRects", "FPDFText_GetRect", "FPDF_PageToDevice"];
+         "FPDFText_LoadPage", "FPDFText_ClosePage", "FPDFText_FindStart", "FPDFText_FindNext", "FPDFText_GetSchResultIndex", "FPDFText_GetSchCount", "FPDFText_FindClose", "FPDFText_CountRects", "FPDFText_GetRect", "FPDF_PageToDevice",
+         "FPDFBookmark_GetFirstChild", "FPDFBookmark_GetNextSibling", "FPDFBookmark_GetTitle", "FPDFBookmark_GetDest", "FPDFDest_GetDestPageIndex"];
 
     /// <summary>Loads an explicit absolute path. The library search path is never used.</summary>
     /// <summary>Number of times a native load was attempted in this process. Lets tests prove that a refused hash never reaches the loader.</summary>
@@ -61,5 +62,15 @@ internal static partial class PdfiumNative
     [LibraryImport(Lib)] internal static partial void FPDFText_FindClose(nint search);
     [LibraryImport(Lib)] internal static partial int FPDFText_CountRects(nint textPage, int start, int count);
     [LibraryImport(Lib)] internal static partial int FPDFText_GetRect(nint textPage, int index, out double left, out double top, out double right, out double bottom);
+    // Outline (bookmarks), from fpdf_doc.h. Only the destination functions are used. No function that reads a bookmark's action (a web address, a file to launch, a script)
+    // is imported, so a bookmark can only ever mean "go to page N" and never "open this link" or "run this".
+    // A bookmark whose action is GoTo still answers FPDFBookmark_GetDest. A null bookmark to GetFirstChild means "the first top-level bookmark".
+    [LibraryImport(Lib)] internal static partial nint FPDFBookmark_GetFirstChild(nint document, nint bookmark);
+    [LibraryImport(Lib)] internal static partial nint FPDFBookmark_GetNextSibling(nint document, nint bookmark);
+    /// <summary>UTF-16LE title. With a null buffer it returns the size in bytes, including the two-byte terminator; a buffer that is too small is left untouched.</summary>
+    [LibraryImport(Lib)] internal static partial CULong FPDFBookmark_GetTitle(nint bookmark, nint buffer, CULong length);
+    [LibraryImport(Lib)] internal static partial nint FPDFBookmark_GetDest(nint document, nint bookmark);
+    /// <summary>Zero-based page index of a destination, or -1 when it has none.</summary>
+    [LibraryImport(Lib)] internal static partial int FPDFDest_GetDestPageIndex(nint document, nint dest);
     [LibraryImport(Lib)] internal static partial int FPDF_PageToDevice(nint page, int startX, int startY, int sizeX, int sizeY, int rotate, double pageX, double pageY, out int deviceX, out int deviceY);
 }

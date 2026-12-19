@@ -60,6 +60,17 @@ public partial class PdfViewerView : UserControl
         e.Handled = true;
     }
 
+    // Enter or Space on the selected bookmark goes to its page, like a click. Arrow keys only move the selection and never navigate.
+    private void OutlineTree_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (OutlineTree.SelectedItem is OutlineNodeViewModel node && node.NavigateCommand.CanExecute(null))
+        {
+            node.NavigateCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
     private void PageBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
@@ -109,6 +120,7 @@ public partial class PdfViewerView : UserControl
         Add(Key.PageDown, ModifierKeys.Control, v => v.NextPageCommand);
         Add(Key.Home, ModifierKeys.Control, v => v.FirstPageCommand);
         Add(Key.End, ModifierKeys.Control, v => v.LastPageCommand);
+        Add(Key.B, ModifierKeys.Control, v => v.ToggleOutlineCommand);
         Add(Key.F3, ModifierKeys.None, v => v.NextMatchCommand);
         Add(Key.F3, ModifierKeys.Shift, v => v.PreviousMatchCommand);
         Add(Key.Escape, ModifierKeys.None, v => v.ClearSearchCommand);

@@ -1,48 +1,66 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using SwiftFetch.App.Core.Commands;
 using SwiftFetch.App.Core.Rows;
 using SwiftFetch.App.Core.ViewModels;
+using SwiftFetch.App.Services;
+using SwiftFetch.Engine.Model;
 
 namespace SwiftFetch.App;
 
 /// <summary>
-/// Thin view: menu, toolbar and list columns are generated from the tested models in SwiftFetch.App.Core
-/// (<see cref="MainMenu"/>, <see cref="ListColumns"/>) so structure, captions and enable rules cannot drift from the reference.
-/// Icons are original: Segoe MDL2 Assets glyphs (system font), not IDM artwork.
+/// Thin view. Menu, toolbar and list columns are generated from the tested models in SwiftFetch.App.Core
+/// (<see cref="MainMenu"/>, <see cref="ListColumns"/>); enabling/disabling and command execution live in <see cref="MainViewModel"/>.
+/// Commands that are not implemented are shown disabled (grey, with an explanatory tooltip) — never clickable-but-dead.
+/// Icons are original (Segoe MDL2 glyphs), colours are the SwiftFetch palette.
 /// </summary>
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
     private readonly List<(MenuItem Item, CommandId Cmd)> _menuItems = new();
     private readonly List<(Button Button, CommandId Cmd)> _toolbarButtons = new();
+    private readonly List<(MenuItem Item, CommandId Cmd)> _contextItems = new();
 
     private static readonly Dictionary<CommandId, (string Glyph, string Color)> Icons = new()
     {
-        [CommandId.AddUrl] = ("\uE710", "#5FB88A"), [CommandId.Resume] = ("\uE896", "#C8C8C8"), [CommandId.Stop] = ("\uE71A", "#C8C8C8"),
-        [CommandId.StopAll] = ("\uE71A", "#C8C8C8"), [CommandId.Delete] = ("\uE74D", "#E07A8A"), [CommandId.DeleteCompleted] = ("\uE8FB", "#E07A8A"),
-        [CommandId.Options] = ("\uE713", "#9A8CF0"), [CommandId.Scheduler] = ("\uE121", "#D58AC0"), [CommandId.StartQueue] = ("\uE768", "#6CC4C4"),
-        [CommandId.StopQueue] = ("\uE71A", "#E07A8A"), [CommandId.Grabber] = ("\uE774", "#E0A04A"), [CommandId.TellFriend] = ("\uE8E1", "#9A8CF0"),
+        [CommandId.AddUrl] = ("\uE710", "#16A34A"), [CommandId.Resume] = ("\uE768", "#2563EB"), [CommandId.Stop] = ("\uE71A", "#DC2626"),
+        [CommandId.StopAll] = ("\uE15B", "#DC2626"), [CommandId.Delete] = ("\uE74D", "#DC2626"), [CommandId.DeleteCompleted] = ("\uE8FB", "#16A34A"),
+        [CommandId.Options] = ("\uE713", "#475569"), [CommandId.Scheduler] = ("\uE121", "#7C3AED"), [CommandId.StartQueue] = ("\uE768", "#0891B2"),
+        [CommandId.StopQueue] = ("\uE71A", "#0891B2"), [CommandId.Grabber] = ("\uE774", "#EA580C"), [CommandId.TellFriend] = ("\uE8E1", "#DB2777"),
     };
 
     public MainWindow(MainViewModel vm)
     {
         InitializeComponent();
         _vm = vm; DataContext = vm;
-        Title = "SwiftFetch";
-        BuildMenu(); BuildToolbar(); BuildColumns();
+
+        // Size relative to the screen instead of a fixed 1512x803 (which overflowed smaller / scaled displays).
+        var wa = SystemParameters.WorkArea;
+        Width = Math.Min(1180, wa.Width * 0.9); Height = Math.Min(720, wa.Height * 0.9);
+
+        BuildMenu(); BuildToolbar(); BuildColumns(); BuildContextMenu(); BuildShortcuts();
         CategoryTree.ItemsSource = vm.CategoryTree;
         DownloadList.ItemsSource = vm.Rows;
+        StatusText.SetBinding(TextBlock.TextProperty, new Binding(nameof(MainViewModel.StatusText)) { Source = vm });
+        AutomationProperties.SetAutomationId(DownloadList, "DownloadList");
+        AutomationProperties.SetAutomationId(MenuBar, "MenuBar");
+
         vm.CommandStatesChanged += RefreshCommandStates;
+        vm.Rows.CollectionChanged += (_, _) => UpdateEmptyHint();
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.CategoriesVisible)) ApplyCategoryVisibility(); };
         Loaded += (_, _) =>
         {
-            ApplyCategoryVisibility();
+            ApplyCategoryVisibility(); UpdateEmptyHint();
             Dispatcher.BeginInvoke(new Action(ExpandFirstNode), System.Windows.Threading.DispatcherPriority.Loaded);
             RefreshCommandStates();
         };
+        Closing += (_, _) => Log.Info("Main window closing");
     }
 
     // ---------------------------------------------------------------- menu
@@ -52,14 +70,17 @@ public partial class MainWindow : Window
         foreach (var top in MainMenu.TopLevel)
         {
             var topItem = new MenuItem { Header = top.Label };
+            AutomationProperties.SetAutomationId(topItem, "menu:" + top.Label.TrimStart('_'));
             foreach (var def in top.Children!)
             {
                 if (def.IsSeparator) { topItem.Items.Add(new Separator()); continue; }
-                var mi = new MenuItem { Header = def.Label, InputGestureText = def.Shortcut ?? "", IsCheckable = def.IsCheckable };
+                var mi = new MenuItem { Header = def.Label, InputGestureText = def.Shortcut ?? "", IsCheckable = false };
+                ToolTipService.SetShowOnDisabled(mi, true);
+                AutomationProperties.SetAutomationId(mi, $"menu:{top.Label.TrimStart('_')}/{def.Label}");
                 if (def.Command is { } cmd)
                 {
                     _menuItems.Add((mi, cmd));
-                    mi.Click += async (_, _) => await Run(cmd);
+                    mi.Click += async (_, _) => await Run(cmd, "menu " + def.Label);
                 }
                 topItem.Items.Add(mi);
             }
@@ -74,64 +95,92 @@ public partial class MainWindow : Window
     {
         foreach (var def in MainMenu.ToolbarButtons)
         {
-            var (glyph, color) = Icons.TryGetValue(def.Command, out var i) ? i : ("\uE700", "#C8C8C8");
+            var (glyph, color) = Icons.TryGetValue(def.Command, out var i) ? i : ("\uE700", "#475569");
             var icon = new TextBlock
             {
-                Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe Fluent Icons"), FontSize = 28,
-                HorizontalAlignment = HorizontalAlignment.Center, Foreground = (Brush)new BrushConverter().ConvertFromString(color)!
+                Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = (Brush)new BrushConverter().ConvertFromString(color)!, Margin = new Thickness(0, 0, 0, 2)
             };
-            var label = new TextBlock { Text = def.Label, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Brushes.White };
-            var stack = new StackPanel { Margin = new Thickness(6, 2, 6, 2) };
+            var label = new TextBlock { Text = def.FullLabel, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
+            var stack = new StackPanel { MinWidth = 58 };
             stack.Children.Add(icon); stack.Children.Add(label);
             UIElement content = stack;
             if (def.HasDropDown)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 row.Children.Add(stack);
-                row.Children.Add(new TextBlock { Text = "\u25BE", VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.White });
+                row.Children.Add(new TextBlock { Text = "\uE70D", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
                 content = row;
             }
-            var b = new Button
-            {
-                Content = content, ToolTip = def.FullLabel, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                Padding = new Thickness(2), Focusable = false, Style = FlatButtonStyle()
-            };
+            var b = new Button { Content = content, Style = (Style)FindResource("ToolbarButtonStyle"), Margin = new Thickness(1, 0, 1, 0), ToolTip = def.FullLabel };
+            ToolTipService.SetShowOnDisabled(b, true);
+            AutomationProperties.SetAutomationId(b, "toolbar:" + def.FullLabel);
+            AutomationProperties.SetName(b, def.FullLabel);
             var cmd = def.Command;
-            b.Click += async (_, _) => await Run(cmd);
+            b.Click += async (_, _) => await Run(cmd, "toolbar " + def.FullLabel);
             _toolbarButtons.Add((b, cmd));
             ToolbarPanel.Children.Add(b);
         }
     }
 
-    private static Style FlatButtonStyle()
-    {
-        var style = new Style(typeof(Button));
-        var template = new ControlTemplate(typeof(Button));
-        var border = new FrameworkElementFactory(typeof(Border)); border.Name = "bd";
-        border.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(ContentPresenter.MarginProperty, new Thickness(2));
-        border.AppendChild(presenter);
-        template.VisualTree = border;
-        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x4A, 0x4A, 0x4A)), "bd"));
-        var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
-        disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4));
-        template.Triggers.Add(hover); template.Triggers.Add(disabled);
-        style.Setters.Add(new Setter(Control.TemplateProperty, template));
-        return style;
-    }
-
-    // ---------------------------------------------------------------- list + tree
+    // ---------------------------------------------------------------- list, context menu, shortcuts
 
     private void BuildColumns()
     {
-        double[] widths = { 146, 19, 75, 63, 74, 94, 64, 197 };          // measured from the reference at 1512 px display width
+        double[] widths = { 280, 30, 95, 90, 90, 110, 130, 220 };
         string[] props = { nameof(DownloadItemViewModel.FileName), nameof(DownloadItemViewModel.Queue), nameof(DownloadItemViewModel.Size), nameof(DownloadItemViewModel.Status),
                            nameof(DownloadItemViewModel.TimeLeft), nameof(DownloadItemViewModel.Rate), nameof(DownloadItemViewModel.LastTry), nameof(DownloadItemViewModel.Description) };
         for (int i = 0; i < ListColumns.All.Count; i++)
-            Columns.Columns.Add(new GridViewColumn { Header = ListColumns.All[i].Header, Width = widths[i], DisplayMemberBinding = new Binding(props[i]) });
+            Columns.Columns.Add(new GridViewColumn { Header = ListColumns.All[i].FullHeader, Width = widths[i], DisplayMemberBinding = new Binding(props[i]) });
+    }
+
+    private void BuildContextMenu()
+    {
+        var menu = new ContextMenu();
+        void Add(string header, CommandId c)
+        {
+            var mi = new MenuItem { Header = header };
+            AutomationProperties.SetAutomationId(mi, "context:" + header);
+            mi.Click += async (_, _) => await Run(c, "context " + header);
+            _contextItems.Add((mi, c)); menu.Items.Add(mi);
+        }
+        Add("Resume", CommandId.Resume); Add("Stop", CommandId.Stop); menu.Items.Add(new Separator());
+        Add("Redownload", CommandId.Redownload); Add("Delete", CommandId.Delete);
+        menu.Items.Add(new Separator());
+        var open = new MenuItem { Header = "Open" }; open.Click += (_, _) => OpenSelected(false);
+        var folder = new MenuItem { Header = "Open folder" }; folder.Click += (_, _) => OpenSelected(true);
+        AutomationProperties.SetAutomationId(open, "context:Open"); AutomationProperties.SetAutomationId(folder, "context:Open folder");
+        menu.Items.Add(open); menu.Items.Add(folder);
+        menu.Opened += (_, _) =>
+        {
+            RefreshCommandStates();
+            bool done = _vm.Selection.Count == 1 && _vm.Selection[0].State == DownloadState.Completed;
+            open.IsEnabled = folder.IsEnabled = done;
+        };
+        DownloadList.ContextMenu = menu;
+    }
+
+    private void BuildShortcuts()
+    {
+        // Documented shortcuts (reference Downloads menu): Ctrl+F, F3. Delete removes the selected downloads.
+        void Bind(Key key, ModifierKeys mod, CommandId c) =>
+            InputBindings.Add(new KeyBinding(new RelayCommand(() => _ = Run(c, "shortcut " + key)), key, mod));
+        Bind(Key.F, ModifierKeys.Control, CommandId.Find);
+        Bind(Key.F3, ModifierKeys.None, CommandId.FindNext);
+        Bind(Key.Delete, ModifierKeys.None, CommandId.Delete);
+    }
+
+    private void OpenSelected(bool folder)
+    {
+        if (_vm.Selection.Count != 1) return;
+        var path = _vm.Selection[0].Job.Snapshot().FinalPath;
+        if (path == null || !System.IO.File.Exists(path)) { MessageBox.Show(this, "The file no longer exists.", "SwiftFetch"); return; }
+        try
+        {
+            if (folder) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            else Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) { Log.Error("Open failed", ex); MessageBox.Show(this, ex.Message, "SwiftFetch"); }
     }
 
     private void ExpandFirstNode()
@@ -144,9 +193,13 @@ public partial class MainWindow : Window
         bool v = _vm.CategoriesVisible;
         CategoryPane.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
         Splitter.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
-        CategoryColumn.Width = v ? new GridLength(130) : new GridLength(0);
+        CategoryColumn.Width = v ? new GridLength(190) : new GridLength(0);
         RefreshCommandStates();
     }
+
+    private void UpdateEmptyHint() => EmptyHint.Visibility = _vm.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void CloseCategories_Click(object sender, RoutedEventArgs e) => _ = Run(CommandId.HideCategories, "pane close");
 
     private void CategoryTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
@@ -156,31 +209,55 @@ public partial class MainWindow : Window
     private void DownloadList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         => _vm.SetSelection(DownloadList.SelectedItems.Cast<DownloadItemViewModel>());
 
-    private void DownloadList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void DownloadList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (DownloadList.SelectedItem is DownloadItemViewModel row && row.Job.State != SwiftFetch.Engine.Model.DownloadState.Completed)
-            new Dialogs.DownloadStatusWindow(row.Job, App.Host.Settings, App.Host.Engine) { Owner = this }.Show();
-        else if (DownloadList.SelectedItem is DownloadItemViewModel done && done.Job.Snapshot().FinalPath is { } p && System.IO.File.Exists(p))
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(p) { UseShellExecute = true });
+        if (DownloadList.SelectedItem is not DownloadItemViewModel row) return;
+        if (row.Job.State == DownloadState.Completed) OpenSelected(false);
+        else new Dialogs.DownloadStatusWindow(row.Job, App.Host.Settings, App.Host.Engine) { Owner = this }.Show();
     }
 
-    // ---------------------------------------------------------------- commands
+    // ---------------------------------------------------------------- command plumbing
 
-    private async Task Run(CommandId c)
+    /// <summary>Single entry point for menu, toolbar, context menu and shortcuts: logs, runs, reports errors, refreshes enabling.</summary>
+    private async Task Run(CommandId c, string source)
     {
+        Log.Info($"Command {c} from {source}");
         try { await _vm.ExecuteAsync(c); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "SwiftFetch", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex)
+        {
+            Log.Error($"Command {c} failed", ex);
+            MessageBox.Show(this, ex.Message, "SwiftFetch", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         RefreshCommandStates();
     }
 
+    /// <summary>Public for the UI smoke test: runs a command exactly like a click would.</summary>
+    public Task RunCommandAsync(CommandId c) => Run(c, "test");
+
+    public IReadOnlyList<(MenuItem Item, CommandId Cmd)> MenuCommandItems => _menuItems;
+    public IReadOnlyList<(Button Button, CommandId Cmd)> ToolbarCommandButtons => _toolbarButtons;
+    public IReadOnlyList<(MenuItem Item, CommandId Cmd)> ContextCommandItems => _contextItems;
+    public Menu MenuBarControl => MenuBar;
+    public ListView ListControl => DownloadList;
+    public TreeView TreeControl => CategoryTree;
+
     private void RefreshCommandStates()
     {
-        foreach (var (item, cmd) in _menuItems)
+        void Apply(MenuItem item, CommandId cmd)
         {
+            bool implemented = MainViewModel.Implemented.Contains(cmd);
             item.IsEnabled = _vm.IsEnabled(cmd);
+            item.ToolTip = implemented ? null : "Not available yet";
             if (cmd == CommandId.HideCategories) item.Header = _vm.HideCategoriesLabel;
-            if (cmd == CommandId.DarkMode) item.IsChecked = _vm.Settings.DarkMode;
+            if (cmd == CommandId.DarkMode) item.IsChecked = false;
         }
-        foreach (var (button, cmd) in _toolbarButtons) button.IsEnabled = _vm.IsEnabled(cmd);
+        foreach (var (item, cmd) in _menuItems) Apply(item, cmd);
+        foreach (var (item, cmd) in _contextItems) Apply(item, cmd);
+        foreach (var (button, cmd) in _toolbarButtons)
+        {
+            button.IsEnabled = _vm.IsEnabled(cmd);
+            button.ToolTip = MainViewModel.Implemented.Contains(cmd) ? MainMenu.ToolbarButtons.First(t => t.Command == cmd).FullLabel
+                                                                       : MainMenu.ToolbarButtons.First(t => t.Command == cmd).FullLabel + " (not available yet)";
+        }
     }
 }

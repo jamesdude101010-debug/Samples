@@ -1,4 +1,4 @@
-# Feature implementation & testing matrix (updated 2026-12-13, second delivery)
+# Feature implementation & testing matrix (updated 2026-12-19, third delivery — Windows UI repair; see WINDOWS_UI_FIX_REPORT.md)
 
 Legend — Researched: ✔ docs read / ◐ partial / ✘ none · Implemented: ✔ / ◐ partial / ✘ · Tested: ✔ executed & passing here / ✘ not executed. "Tested" means a test
 actually ran in this sandbox (Ubuntu 24.04, .NET 8.0.134, SQLite 3.45.1). **Nothing has been run on Windows yet.**
@@ -48,7 +48,7 @@ actually ran in this sandbox (Ubuntu 24.04, .NET 8.0.134, SQLite 3.45.1). **Noth
 | Visual comparison vs IDM | ✘ | ✘ | ✘ | needs screenshots |
 
 ## Test totals (see `TestResults/results.txt`) — updated at the end of this file
-118 tests · 118 passed · 0 failed · 0 skipped (incl. the 2.5 GiB test, Release build, Linux). Standard suite ≈ 50 s. New since the first delivery: App.Core UI-logic tests (formats, menus, enable rules, settings, filters, categories, row/status text) and 9 main-window view-model tests that drive the real engine against the local server.
+129 tests · 129 passed · 0 failed · 0 skipped (incl. the 2.5 GiB test, Release, Linux). Engine/logic only — **none of these tests exercise WPF**. The WPF layer has: XAML lint ✔, C# compile against real WPF references ✔, MSBuild/XAML compile ✘ (not possible here), runtime ✘ (UI smoke test written, awaiting a Windows run).
 By area (engine, first delivery): file names 7 · segments 6 · speed/limiter 4 · retry 2 · SQLite store 10 · HTTP fetcher 10 · engine basic 20 · resume 6 · recovery/persistence 10 · scheduling/progress 11 · large file 1.
 
 ## Bugs found by the tests (and fixed)

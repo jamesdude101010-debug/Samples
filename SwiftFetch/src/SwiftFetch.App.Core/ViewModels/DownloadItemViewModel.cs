@@ -22,6 +22,7 @@ public sealed class DownloadItemViewModel : ObservableObject
     public DownloadJob Job { get; }
     public long Id => Job.Id;
     public DownloadState State { get => _state; private set => Set(ref _state, value); }
+    public double BytesPerSecond { get; private set; }
     public string Category { get => _category; set => Set(ref _category, value); }
 
     public string FileName => _text.FileName;
@@ -38,6 +39,7 @@ public sealed class DownloadItemViewModel : ObservableObject
         var rec = Job.Snapshot();
         var t = RowFormatter.Format(rec, progress ?? (rec.State == DownloadState.Downloading ? Job.GetProgress() : null));
         State = rec.State;
+        BytesPerSecond = rec.State == DownloadState.Downloading ? (progress ?? Job.GetProgress()).BytesPerSecond : 0;
         var old = _text; _text = t;
         if (old.FileName != t.FileName) Raise(nameof(FileName));
         if (old.Queue != t.Queue) Raise(nameof(Queue));

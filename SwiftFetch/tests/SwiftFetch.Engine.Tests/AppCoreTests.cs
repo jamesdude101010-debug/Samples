@@ -132,7 +132,7 @@ public class SettingsTests
         Assert.Equal(ProxyMode.None, s.Proxy.Mode); Assert.True(s.Proxy.UseBrowserProxyOnErrors);
         Assert.Equal(0, s.DialUp.RedialAttempts); Assert.Equal(30, s.DialUp.RedialSeconds);
         Assert.True(s.RememberLastFolderPerCategory); Assert.False(s.SetFileDateFromServer);
-        Assert.True(s.DarkMode);
+        Assert.False(s.DarkMode, "reference default is dark; ours stays light until a dark theme exists");
     }
 
     [Fact] public void Settings_roundtrip_through_json_and_sqlite()
@@ -140,12 +140,12 @@ public class SettingsTests
         var path = Path.Combine(Path.GetTempPath(), "swiftfetch-tests", Guid.NewGuid().ToString("N"), "s.db");
         using var db = new SqliteDownloadStore(path);
         var svc = new AppSettingsService(new SqliteBackend(db));
-        var s = new AppSettings { DefaultMaxConnections = 24, DuplicateLink = DuplicateLinkAction.Overwrite, DarkMode = false };
+        var s = new AppSettings { DefaultMaxConnections = 24, DuplicateLink = DuplicateLinkAction.Overwrite, DarkMode = true };
         s.SiteLogins.Add(new SiteLogin { Site = "ftp.example.com", User = "bob", Password = "pw" });
         s.Proxy.Mode = ProxyMode.Manual; s.Proxy.Host = "proxy.local"; s.Proxy.Port = 3128;
         svc.Save(s);
         var back = svc.Load();
-        Assert.Equal(24, back.DefaultMaxConnections); Assert.Equal(DuplicateLinkAction.Overwrite, back.DuplicateLink); Assert.False(back.DarkMode);
+        Assert.Equal(24, back.DefaultMaxConnections); Assert.Equal(DuplicateLinkAction.Overwrite, back.DuplicateLink); Assert.True(back.DarkMode);
         Assert.Equal("bob", back.SiteLogins.Single().User); Assert.Equal(ProxyMode.Manual, back.Proxy.Mode); Assert.Equal(3128, back.Proxy.Port);
         Assert.Contains("\"Overwrite\"", db.GetSetting(AppSettingsService.Key), "enums are stored by name");
     }
@@ -156,7 +156,7 @@ public class SettingsTests
         be.Set(AppSettingsService.Key, "{ not json");
         Assert.Equal(16, svc.Load().DefaultMaxConnections); Assert.True(svc.LastLoadWasCorrupt);
         be.Set(AppSettingsService.Key, "{\"DefaultMaxConnections\": 4, \"SomeFutureOption\": true}");
-        var s = svc.Load(); Assert.Equal(4, s.DefaultMaxConnections); Assert.True(s.DarkMode, "missing keys keep their defaults"); Assert.False(svc.LastLoadWasCorrupt);
+        var s = svc.Load(); Assert.Equal(4, s.DefaultMaxConnections); Assert.False(s.DarkMode, "missing keys keep their defaults"); Assert.False(svc.LastLoadWasCorrupt);
     }
 
     private sealed class SqliteBackend : ISettingsBackend

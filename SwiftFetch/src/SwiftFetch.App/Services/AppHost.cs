@@ -4,7 +4,6 @@ using SwiftFetch.App.Core.ViewModels;
 using SwiftFetch.Engine.Core;
 using SwiftFetch.Engine.Model;
 using SwiftFetch.Storage.Sqlite;
-using System.IO;
 
 namespace SwiftFetch.App.Services;
 
@@ -25,16 +24,16 @@ public sealed class AppHost
         public void Set(string key, string value) => _s.SetSetting(key, value);
     }
 
-    public static AppHost Create()
+    public static AppHost Create(string? dataDirectory = null, string? downloadsDirectory = null)
     {
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwiftFetch");
+        var data = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwiftFetch");
         Directory.CreateDirectory(data);
         var store = new SqliteDownloadStore(Path.Combine(data, "swiftfetch.db"));
         var svc = new AppSettingsService(new Backend(store));
         var settings = svc.Load();
-        var downloads = string.IsNullOrWhiteSpace(settings.DefaultDownloadDirectory)
+        var downloads = downloadsDirectory ?? (string.IsNullOrWhiteSpace(settings.DefaultDownloadDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
-            : settings.DefaultDownloadDirectory;
+            : settings.DefaultDownloadDirectory);
         var engine = new DownloadEngine(store, new EngineOptions
         {
             DefaultDirectory = downloads,

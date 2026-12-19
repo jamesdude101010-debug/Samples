@@ -93,7 +93,7 @@ public sealed class AppSettings
     public SoundEvent SoundQueueStarted { get; set; } = new();
     public SoundEvent SoundQueueStopped { get; set; } = new();
     // ---- View menu
-    public bool DarkMode { get; set; } = true;                               // observed checked
+    public bool DarkMode { get; set; }                                       // reference default is ON; ours is OFF until a dark theme is implemented
     public bool CategoriesVisible { get; set; } = true;
     public string Language { get; set; } = "en";
 }

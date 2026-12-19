@@ -11,11 +11,13 @@ git clone <your repo> ; cd SwiftFetch          # or unzip the delivered archive
 Results: console + `TestResults\results.txt` + JUnit-style `TestResults\results.xml`. **First thing to do on Windows:** run the suite and tell me which tests fail —
 Windows-specific code paths (NTFS sparse flag, `winsqlite3.dll`, file-locking on move, path rules) have never run.
 
-**Desktop app (Windows only, first slice — never compiled by me):**
+**Desktop app (Windows only — never run by me; see `docs/WINDOWS_UI_FIX_REPORT.md`):**
 ```powershell
 dotnet build SwiftFetch.Windows.sln -c Release       # includes src\SwiftFetch.App (WPF)
 dotnet run --project src\SwiftFetch.App -c Release
 ```
+**Automated UI test (needs an unlocked interactive session):** `.\scripts\ui-smoke.ps1` — runs the real window through the full scenario and writes `ui-smoke-results\<time>.zip` (report + screenshots). Send me that zip.
+
 Please send me any compiler errors verbatim, and a screenshot of the running main window next to `docs\reference\D1_Main_Window.png`.
 `SwiftFetch.sln` (no WPF) remains the cross-platform solution used by `build.ps1` and the tests.
 

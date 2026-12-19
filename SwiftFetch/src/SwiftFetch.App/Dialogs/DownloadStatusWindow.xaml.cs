@@ -65,8 +65,8 @@ public partial class DownloadStatusWindow : Window
         {
             double x = c.Start * w;
             if (c.Written > 0)    // downloaded part of this segment
-                SegmentBar.Children.Add(Rect(x, Math.Max(1, c.Written * w), h, c.Active ? Brushes.RoyalBlue : Brushes.SteelBlue));
-            SegmentBar.Children.Add(Rect(x, 1, h, Brushes.Firebrick));          // start-position marker
+                SegmentBar.Children.Add(Rect(x, Math.Max(1, c.Written * w), h, c.Active ? (Brush)new BrushConverter().ConvertFromString("#2563EB")! : (Brush)new BrushConverter().ConvertFromString("#5B8DEF")!));
+            SegmentBar.Children.Add(Rect(x, 1, h, Brushes.DimGray));          // start-position marker
         }
     }
 
@@ -93,7 +93,6 @@ public partial class DownloadStatusWindow : Window
         _detailsVisible = !_detailsVisible;
         Details.Visibility = _detailsVisible ? Visibility.Visible : Visibility.Collapsed;
         DetailsButton.Content = _detailsVisible ? "<< Hide details" : "Show details >>";
-        Height = _detailsVisible ? 440 : 300;
     }
 
     // ------------------------------------------------------------ speed limiter tab

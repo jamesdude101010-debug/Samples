@@ -55,7 +55,7 @@ public sealed class DownloadEngine : IAsyncDisposable
                 lock (_lock) _reserved.Add(rec.FinalPath);
             Hook(job);
             lock (_lock) _jobs[rec.Id] = job;
-            JobAdded?.Invoke(job);
+            SafeInvoke(() => JobAdded?.Invoke(job));
             if (wasRunning) interrupted.Add(job);
         }
         if (Options.AutoResumeInterruptedOnLoad)
@@ -76,6 +76,24 @@ public sealed class DownloadEngine : IAsyncDisposable
     {
         await ShutdownAsync().ConfigureAwait(false);
         Fetcher.Dispose();
+    }
+
+    // ------------------------------------------------------------------ remote file info
+
+    /// <summary>
+    /// Asks the server about a URL (size, range support, real file name) without downloading it.
+    /// Single attempt, bounded by the header timeout: this runs while a dialog is open, so it must fail fast.
+    /// Throws the same exceptions as a download (see <see cref="ProbeErrors.Describe"/>).
+    /// </summary>
+    public async Task<RemoteFileInfo> ProbeAsync(string url, string? user = null, string? password = null,
+        string? referrer = null, string? userAgent = null, CancellationToken ct = default)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            throw new ArgumentException("Only absolute http:// and https:// URLs are supported", nameof(url));
+        var ctx = new RequestContext { Url = uri, Username = user, Password = password, Referrer = referrer, UserAgent = userAgent };
+        var p = await Fetcher.ProbeAsync(ctx, ct).ConfigureAwait(false);
+        var name = FileNames.Sanitize(p.ContentDispositionFileName ?? FileNames.FromUri(p.FinalUri));
+        return new RemoteFileInfo(p.FinalUri, p.TotalSize, p.AcceptsRanges, p.ContentType, name, p.ETag, p.LastModified);
     }
 
     // ------------------------------------------------------------------ commands
@@ -120,7 +138,7 @@ public sealed class DownloadEngine : IAsyncDisposable
         var job = new DownloadJob(this, rec);
         Hook(job);
         lock (_lock) _jobs[rec.Id] = job;
-        JobAdded?.Invoke(job);
+        SafeInvoke(() => JobAdded?.Invoke(job));
         if (request.StartImmediately) Resume(rec.Id);
         return Task.FromResult(job);
     }
@@ -167,7 +185,7 @@ public sealed class DownloadEngine : IAsyncDisposable
             ReleasePath(snap.FinalPath);
             if (deleteFinishedFile && snap.State == DownloadState.Completed) TryDelete(snap.FinalPath);
         }
-        JobRemoved?.Invoke(j);
+        SafeInvoke(() => JobRemoved?.Invoke(j));
         Pump();
     }
 
@@ -197,8 +215,15 @@ public sealed class DownloadEngine : IAsyncDisposable
     }
 
     internal void OnJobStopped(DownloadJob job) => Pump();
-    internal void RaiseProgress(DownloadJob j, DownloadProgress p) => JobProgress?.Invoke(j, p);
-    internal void RaiseStateChanged(DownloadJob j) => JobStateChanged?.Invoke(j);
+    // Subscribers are UI code. Whatever they do (throw, block briefly) must never fail or corrupt a download.
+    internal void RaiseProgress(DownloadJob j, DownloadProgress p) { try { JobProgress?.Invoke(j, p); } catch (Exception ex) { ReportListenerError(ex); } }
+    internal void RaiseStateChanged(DownloadJob j) { try { JobStateChanged?.Invoke(j); } catch (Exception ex) { ReportListenerError(ex); } }
+    /// <summary>Last exception thrown by an event subscriber (diagnostics; the app can log it).</summary>
+    public Exception? LastListenerError { get; private set; }
+    public event Action<Exception>? ListenerFailed;
+    private void ReportListenerError(Exception ex) { LastListenerError = ex; try { ListenerFailed?.Invoke(ex); } catch { } }
+
+    private void SafeInvoke(Action a) { try { a(); } catch (Exception ex) { ReportListenerError(ex); } }
 
     private void Hook(DownloadJob job) { /* events are re-raised by the job through RaiseStateChanged / RaiseProgress */ }
 

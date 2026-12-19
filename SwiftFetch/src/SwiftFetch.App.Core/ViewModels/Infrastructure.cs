@@ -27,7 +27,12 @@ public sealed class RelayCommand : ICommand
 
 /// <summary>Marshals engine-thread callbacks onto the UI thread (WPF: Dispatcher.BeginInvoke).</summary>
 public interface IUiDispatcher { void Post(Action action); }
-public sealed class ImmediateDispatcher : IUiDispatcher { public void Post(Action action) => action(); }
+/// <summary>Runs callbacks inline but one at a time, like a UI thread would (used by tests and tools).</summary>
+public sealed class ImmediateDispatcher : IUiDispatcher
+{
+    private static readonly object Gate = new();
+    public void Post(Action action) { lock (Gate) action(); }
+}
 
 public sealed record AddUrlResult(string Url, string? User, string? Password);
 public enum DeleteChoice { Cancel, ListOnly, ListAndFiles }
@@ -36,6 +41,8 @@ public enum DeleteChoice { Cancel, ListOnly, ListAndFiles }
 public interface IDialogService
 {
     Task<AddUrlResult?> ShowAddUrlAsync();
+    /// <summary>Shows the "Download File Info" step; the window drives <see cref="DownloadInfoViewModel"/> and returns what the user chose.</summary>
+    Task<DownloadInfoOutcome> ShowDownloadInfoAsync(DownloadInfoViewModel vm);
     void ShowDownloadStatus(SwiftFetch.Engine.Core.DownloadJob job);
     DeleteChoice AskDelete(int count, bool anyUnfinished, bool anyCompleted);
     Task<string?> PromptFindAsync(string? previous);

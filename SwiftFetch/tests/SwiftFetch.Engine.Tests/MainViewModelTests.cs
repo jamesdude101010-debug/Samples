@@ -12,6 +12,16 @@ internal sealed class FakeDialogs : IDialogService
     public AddUrlResult? NextAddUrl; public DeleteChoice NextDelete = DeleteChoice.ListOnly; public string? NextFind;
     public List<string> Messages = new(); public List<DownloadJob> StatusShown = new(); public bool ExitRequested; public int DeleteAsked;
     public Task<AddUrlResult?> ShowAddUrlAsync() => Task.FromResult(NextAddUrl);
+    public List<DownloadInfoViewModel> InfoShown = new();
+    /// <summary>Scripts the "Download File Info" dialog: default = probe, accept, Start Download.</summary>
+    public Func<DownloadInfoViewModel, Task<DownloadInfoOutcome>>? InfoScript;
+    public async Task<DownloadInfoOutcome> ShowDownloadInfoAsync(DownloadInfoViewModel vm)
+    {
+        InfoShown.Add(vm);
+        if (InfoScript != null) return await InfoScript(vm);
+        await vm.ProbeAsync();
+        return await vm.StartAsync(true);
+    }
     public void ShowDownloadStatus(DownloadJob job) => StatusShown.Add(job);
     public DeleteChoice AskDelete(int count, bool anyUnfinished, bool anyCompleted) { DeleteAsked++; return NextDelete; }
     public Task<string?> PromptFindAsync(string? previous) => Task.FromResult(NextFind);
@@ -46,7 +56,7 @@ public class MainViewModelTests
         Assert.Equal(System.IO.Path.Combine(env.OutDir, "Programs"), System.IO.Path.GetDirectoryName(row.Job.Snapshot().FinalPath)!, "exe goes to <Downloads>\\Programs like the reference");
     }
 
-    [Fact] public async Task Cancelled_add_dialog_adds_nothing_and_setting_can_suppress_status_window()
+    [Fact] public async Task Cancelled_add_dialog_adds_nothing_and_setting_can_skip_the_file_info_step()
     {
         var (env, vm, dlg) = await Make(s => s.ShowStartDownloadDialog = false);
         await using var _ = env;
@@ -55,7 +65,9 @@ public class MainViewModelTests
         env.Server.AddGenerated("a.zip", 1000);
         dlg.NextAddUrl = new AddUrlResult(env.Server.UrlFor("a.zip").AbsoluteUri, null, null);
         await vm.ExecuteAsync(CommandId.AddUrl);
-        Assert.Equal(0, dlg.StatusShown.Count);
+        Assert.Equal(0, dlg.InfoShown.Count, "File Info step skipped when 'Show start download dialog' is off");
+        Assert.Equal(1, dlg.StatusShown.Count, "the progress window still opens");
+        await Until(() => vm.Rows.Count == 1 && vm.Rows[0].Status == "Complete", "downloaded directly");
     }
 
     [Fact] public async Task Authorization_from_add_dialog_is_used()

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile-check only (never run): the WPF app + UI smoke-test C# sources, plus stubs for the XAML-generated partial classes,
+       compiled against the REAL WPF reference assemblies. Works on Linux with the Windows desktop targeting pack installed
+       (see docs/ENVIRONMENT.md). It cannot see XAML/layout/binding problems — only C# errors and name mismatches. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>SwiftFetch.WpfCheck</AssemblyName>
+    <NoWarn>CS0649;CS0169;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
+    <Compile Include="..\..\src\SwiftFetch.App\**\*.cs" Exclude="..\..\src\SwiftFetch.App\obj\**;..\..\src\SwiftFetch.App\bin\**" />
+    <Compile Include="..\..\tests\SwiftFetch.App.UiSmoke\**\*.cs" Exclude="..\..\tests\SwiftFetch.App.UiSmoke\obj\**;..\..\tests\SwiftFetch.App.UiSmoke\bin\**" />
+    <Compile Include="obj\generated\*.g.cs" />
+    <ProjectReference Include="..\..\src\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.Storage.Sqlite\SwiftFetch.Storage.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.App.Core\SwiftFetch.App.Core.csproj" />
+    <ProjectReference Include="..\..\src\SwiftFetch.TestServer\SwiftFetch.TestServer.csproj" />
+  </ItemGroup>
+</Project>

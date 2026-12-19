@@ -671,7 +671,7 @@ public sealed class DownloadJob
                 _speed.Add(Interlocked.Read(ref _downloaded));
                 _lastSpeed = _speed.BytesPerSecond;
                 var p = GetProgress();
-                ProgressChanged?.Invoke(this, p);
+                try { ProgressChanged?.Invoke(this, p); } catch (Exception) { }
                 _engine.RaiseProgress(this, p);
                 if (sinceCheckpoint.Elapsed >= _opt.CheckpointInterval)
                 {
@@ -712,12 +712,12 @@ public sealed class DownloadJob
             else if (state is not DownloadState.Failed) _rec.ErrorMessage = state == DownloadState.Paused ? _rec.ErrorMessage : null;
         }
         Persist();
-        StateChanged?.Invoke(this);
+        try { StateChanged?.Invoke(this); } catch (Exception) { /* UI subscriber failure must not fail the download */ }
         _engine.RaiseStateChanged(this);
         if (state is DownloadState.Completed or DownloadState.Failed or DownloadState.Paused)
         {
             var p = GetProgress();
-            ProgressChanged?.Invoke(this, p);
+            try { ProgressChanged?.Invoke(this, p); } catch (Exception) { }
             _engine.RaiseProgress(this, p);
         }
     }

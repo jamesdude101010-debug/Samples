@@ -40,16 +40,30 @@ public sealed class MainViewModel : ObservableObject
         _selectedNode = CategoryTree[0];
         foreach (var j in engine.Jobs) AddItem(j);
         Rebuild();
-        engine.JobAdded += j => _ui.Post(() => { AddItem(j); Rebuild(); });
-        engine.JobRemoved += j => _ui.Post(() => { _all.Remove(j.Id); Rebuild(); NotifyCommands(); });
+        UpdateStatusText();
+        engine.JobAdded += j => _ui.Post(() => { AddItem(j); Rebuild(); UpdateStatusText(); });
+        engine.JobRemoved += j => _ui.Post(() => { _all.Remove(j.Id); Rebuild(); NotifyCommands(); UpdateStatusText(); });
         engine.JobStateChanged += j => _ui.Post(() => OnStateChanged(j));
-        engine.JobProgress += (j, p) => _ui.Post(() => { if (_all.TryGetValue(j.Id, out var vm)) vm.Refresh(p); });
+        engine.JobProgress += (j, p) => _ui.Post(() => { if (_all.TryGetValue(j.Id, out var vm)) { vm.Refresh(p); UpdateStatusText(); } });
     }
 
     public AppSettings Settings { get; }
     public IReadOnlyList<CategoryNode> CategoryTree { get; }
     public ObservableCollection<DownloadItemViewModel> Rows { get; } = new();
     public event Action? CommandStatesChanged;
+
+    private string _statusText = "";
+    /// <summary>Status-bar text: "3 downloads · 1 active · 1.140  MB/sec".</summary>
+    public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
+
+    private void UpdateStatusText()
+    {
+        int total = _all.Count, active = _all.Values.Count(v => v.Job.IsActive);
+        double rate = _all.Values.Sum(v => v.BytesPerSecond);
+        var text = total == 0 ? "No downloads" : total == 1 ? "1 download" : $"{total} downloads";
+        if (active > 0) text += $"  ·  {active} active" + (rate > 0 ? "  ·  " + Formatting.UiFormat.Rate(rate) : "");
+        StatusText = text;
+    }
 
     public bool CategoriesVisible { get => _categoriesVisible; private set { if (Set(ref _categoriesVisible, value)) Settings.CategoriesVisible = value; } }
     public CategoryNode SelectedNode { get => _selectedNode; set { if (Set(ref _selectedNode, value)) Rebuild(); } }
@@ -85,6 +99,7 @@ public sealed class MainViewModel : ObservableObject
         vm.Refresh();
         if (before != Matches(vm, _selectedNode) || !Rows.Contains(vm) && Matches(vm, _selectedNode)) Rebuild();
         NotifyCommands();
+        UpdateStatusText();
     }
 
     private bool Matches(DownloadItemViewModel vm, CategoryNode node) => node.Kind switch
@@ -170,19 +185,30 @@ public sealed class MainViewModel : ObservableObject
     {
         var r = await _dialogs.ShowAddUrlAsync();
         if (r == null) return;
-        var uri = new Uri(r.Url.Trim());                                   // validated by the dialog; engine re-validates
-        string guess = Engine.Http.FileNames.FromUri(uri) ?? "download";
-        var cat = _categories.Classify(guess);
-        string baseDir = string.IsNullOrWhiteSpace(Settings.DefaultDownloadDirectory) ? _engine.Options.DefaultDirectory : Settings.DefaultDownloadDirectory;
-        var job = await _engine.AddAsync(new DownloadRequest
+        DownloadJob? job;
+        if (Settings.ShowStartDownloadDialog)
         {
-            Url = r.Url.Trim(), Username = r.User, Password = r.Password,
-            MaxConnections = Settings.DefaultMaxConnections,
-            DestinationDirectory = _categories.DefaultDirectory(cat, baseDir),
-            UserAgent = Settings.UserAgentForManualDownloads,
-            DuplicatePolicy = Settings.DuplicateLink == DuplicateLinkAction.Overwrite ? DuplicatePolicy.Overwrite : DuplicatePolicy.AutoRename
-        });
-        if (Settings.ShowStartDownloadDialog) _dialogs.ShowDownloadStatus(job);
+            // Add URL -> "Download File Info" (probe, edit name/folder, Start / Download Later / Cancel)
+            var outcome = await _dialogs.ShowDownloadInfoAsync(new DownloadInfoViewModel(_engine, _categories, Settings, r));
+            if (outcome.Job == null || !outcome.StartedNow) return;
+            job = outcome.Job;
+        }
+        else
+        {
+            var uri = new Uri(r.Url.Trim());                                   // validated by the dialog; engine re-validates
+            string guess = Engine.Http.FileNames.FromUri(uri) ?? "download";
+            var cat = _categories.Classify(guess);
+            string baseDir = string.IsNullOrWhiteSpace(Settings.DefaultDownloadDirectory) ? _engine.Options.DefaultDirectory : Settings.DefaultDownloadDirectory;
+            job = await _engine.AddAsync(new DownloadRequest
+            {
+                Url = r.Url.Trim(), Username = r.User, Password = r.Password,
+                MaxConnections = Settings.DefaultMaxConnections,
+                DestinationDirectory = _categories.DefaultDirectory(cat, baseDir),
+                UserAgent = Settings.UserAgentForManualDownloads,
+                DuplicatePolicy = Settings.DuplicateLink == DuplicateLinkAction.Overwrite ? DuplicatePolicy.Overwrite : DuplicatePolicy.AutoRename
+            });
+        }
+        _dialogs.ShowDownloadStatus(job);
     }
 
     private async Task DeleteSelectionAsync()

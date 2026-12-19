@@ -15,6 +15,13 @@ public sealed class WpfDialogService : IDialogService
         return Task.FromResult(w.ShowDialog() == true ? w.Result : null);
     }
 
+    public Task<DownloadInfoOutcome> ShowDownloadInfoAsync(DownloadInfoViewModel vm)
+    {
+        var w = new DownloadInfoWindow(vm) { Owner = Owner };
+        w.ShowDialog();
+        return Task.FromResult(w.Outcome);
+    }
+
     public void ShowDownloadStatus(DownloadJob job) => new DownloadStatusWindow(job, App.Host.Settings, App.Host.Engine) { Owner = Owner }.Show();
 
     public DeleteChoice AskDelete(int count, bool anyUnfinished, bool anyCompleted)

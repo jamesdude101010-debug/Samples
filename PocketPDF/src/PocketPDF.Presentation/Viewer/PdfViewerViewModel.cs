@@ -82,6 +82,8 @@ public sealed partial class PdfViewerViewModel : ObservableObject, IAsyncDisposa
 
     public ViewerState State { get => _state; private set { if (SetProperty(ref _state, value)) { OnPropertyChanged(nameof(IsReady)); OnPropertyChanged(nameof(IsBusy)); OnPropertyChanged(nameof(NeedsPassword)); OnPropertyChanged(nameof(IsLocked)); OnPropertyChanged(nameof(OpenFailed)); OnPropertyChanged(nameof(HasProblem)); OnPropertyChanged(nameof(CanReopen)); RaiseCommandStates(); } } }
     public bool IsReady => _state == ViewerState.Ready;
+    /// <summary>The open document's handle while the viewer is ready; null otherwise. Printing uses it to ask the worker for pages without a second open.</summary>
+    public PdfDocumentHandle? Handle { get { lock (_lock) return IsReady ? _handle : null; } }
     public bool IsBusy => _state == ViewerState.Opening;
     public bool NeedsPassword => _state == ViewerState.NeedsPassword;
     /// <summary>The user chose not to enter the password. The document stays closed; the tab offers to ask again or to close.</summary>

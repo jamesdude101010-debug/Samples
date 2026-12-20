@@ -86,7 +86,7 @@ public sealed class StabilityTests : IDisposable
         string[] expected =
         [
             "Alt+Home=NavigateCommand", "Control+B=ToggleSidebarCommand", "Control+O=OpenFileCommand",
-            "Control+OemComma=NavigateCommand", "Control+Shift+B=ToggleRightPanelCommand", "Control+Shift+Tab=PreviousTabCommand",
+            "Control+OemComma=NavigateCommand", "Control+P=PrintCommand", "Control+Shift+B=ToggleRightPanelCommand", "Control+Shift+Tab=PreviousTabCommand",
             "Control+Shift+W=CloseAllCommand", "Control+Tab=NextTabCommand", "Control+W=CloseTabCommand",
         ];
         Check.Equal(string.Join("\n", expected), string.Join("\n", actual));

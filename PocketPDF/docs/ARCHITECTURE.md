@@ -154,7 +154,7 @@ Title and document tabs; command toolbar; left navigation (thumbnails, outline, 
 
 ## 13. Feature notes
 
-- **Printing:** Windows print APIs; evaluate PDFium drawing to a printer device context against high-resolution bitmaps. Preview uses the same layout code.
+- **Printing (2G):** Windows print APIs (System.Printing) behind `IPrinterService`/`IPrintJobService`; pages are rendered by the worker's existing render operation at print resolution, one at a time, and drawn by a WPF `DocumentPaginator`. The preview uses the same layout code (`PrintLayout`). See docs/PHASE2G_PRINTING_REPORT.md.
 - **Compression:** works on a copy; estimates from sampled images and is labelled an estimate; reports actual size; refuses to present a larger result as a success.
 - **OCR:** skip pages that already have text unless forced; map coordinates through rotation and crop; use a Unicode font for the invisible layer.
 - **Conversion:** PDF to DOCX, XLSX, PPTX, RTF and HTML is layout reconstruction and will be imperfect, especially tables, columns and right-to-left text. PPTX offers "faithful picture" or "editable, approximate". HTML to PDF through LibreOffice has limited CSS support. WebView2 is not proposed because we have not established that it can meet the no-telemetry requirement.

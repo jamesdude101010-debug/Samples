@@ -43,7 +43,7 @@ Mark each Pass, Fail or Not run. Use the files in tests\fixtures\pdf. **No item 
 
 ## Keyboard and general
 - [ ] 29. Keyboard only: all controls reachable with visible focus; Alt opens menus.
-- [ ] 30. Ctrl+O, Ctrl+W, Ctrl+Shift+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+B, Ctrl+Shift+B, Ctrl+comma, Alt+Home.
+- [ ] 30. Ctrl+O, Ctrl+P (print; see docs/PRINTING_MANUAL_CHECKLIST.md), Ctrl+W, Ctrl+Shift+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+B, Ctrl+Shift+B, Ctrl+comma, Alt+Home.
 - [ ] 31. About dialog appears. Data and log folders open.
 - [ ] 32. Starting a second copy shows "already running".
 - [ ] 33. Open and close 100 tabs: the app stays responsive; note memory in Task Manager before and after.

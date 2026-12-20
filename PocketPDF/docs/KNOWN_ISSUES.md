@@ -74,3 +74,14 @@ Supersedes items 8 and 9 above. Full list and limits: `docs/PHASE2C_RENDER_PATH_
 - "File in use" detection relies on the OS sharing-violation error (Windows 32/33). Not verified on Windows.
 - Documents claiming more than 50,000 pages are refused as probably damaged.
 - Not verified on Windows: WPF compile of the new card, its appearance and focus behaviour, locked-file and permission errors with real Windows files. Horizontal touchpad scrolling is still unresolved. CVE-2026-130976 stays INCONCLUSIVE and release-blocking.
+
+## Printing (Phase 2G)
+
+- **Not compiled and not run on Windows.** The System.Printing code, the print dialog and the job thread were written without a Windows machine. No physical printer and no Microsoft Print to PDF test has been run. See docs/PHASE2G_PRINTING_REPORT.md and docs/PRINTING_MANUAL_CHECKLIST.md.
+- Printing is raster: each page is rendered to a bitmap (about 300 dpi) and sent. Printed text is not selectable and Print to PDF files can be large.
+- The unprintable margin is one value from the driver for its current paper, applied to every paper size.
+- Owner-password restrictions (for example "printing not allowed") are not read or enforced; an encrypted document prints once the user password was accepted.
+- A hung printer query cannot be aborted; the dialog stops waiting after 20 seconds.
+- A cancelled job is removed from the Windows queue by matching its document name and id; unverified against real spoolers.
+- Microsoft Print to PDF asks for a file name; cancelling that window is not visible to PocketPDF.
+- Unchanged: CVE-2026-130976 INCONCLUSIVE and release-blocking; PDFium pin untouched; horizontal touchpad scrolling when zoomed in is unresolved.

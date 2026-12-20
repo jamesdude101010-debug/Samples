@@ -24,6 +24,7 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Modifiers="Control" Key="O" Command="{Binding OpenFileCommand}"/>
+        <KeyBinding Modifiers="Control" Key="P" Command="{Binding PrintCommand}"/>
         <KeyBinding Modifiers="Control" Key="W" Command="{Binding CloseTabCommand}"/>
         <KeyBinding Modifiers="Control+Shift" Key="W" Command="{Binding CloseAllCommand}"/>
         <KeyBinding Modifiers="Control" Key="Tab" Command="{Binding NextTabCommand}"/>
@@ -58,6 +59,8 @@
                             </Style>
                         </MenuItem.ItemContainerStyle>
                     </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="_Print…" InputGestureText="Ctrl+P" Command="{Binding PrintCommand}" ToolTip="Needs a document that has finished opening"/>
                     <Separator/>
                     <MenuItem Header="Open file _location" Command="{Binding ShowInFolderCommand}" ToolTip="Needs an open document tab"/>
                     <MenuItem Header="Copy file _path" Command="{Binding CopyPathCommand}" ToolTip="Needs an open document tab"/>
@@ -106,6 +109,10 @@
                     <Button Style="{StaticResource FlatButton}" Margin="8,0,0,0" Command="{Binding NavigateCommand}" CommandParameter="{x:Static nav:NavPageId.Home}"
                             ToolTip="Home (Alt+Home)" AutomationProperties.Name="Home">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE80F;"/>
+                    </Button>
+                    <Button Style="{StaticResource FlatButton}" Command="{Binding PrintCommand}" ToolTip="Print (Ctrl+P). Needs a document that has finished opening."
+                            AutomationProperties.Name="Print" AutomationProperties.AutomationId="ToolbarPrint">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE749;"/>
                     </Button>
                     <Button Style="{StaticResource FlatButton}" Command="{Binding ShowInFolderCommand}" ToolTip="Open file location (needs an open document)"
                             AutomationProperties.Name="Open file location">

@@ -31,7 +31,7 @@ public sealed class XamlContractTests
     {
         var files = Directory.GetFiles(AppFolder, "*.xaml", SearchOption.AllDirectories).Where(IsSource)
             .Select(f => (Path.GetRelativePath(AppFolder, f).Replace('\\', '/'), XDocument.Load(f, LoadOptions.SetLineInfo))).ToList();
-        Check.True(files.Count >= 13, $"Expected the XAML files, found {files.Count}");
+        Check.True(files.Count >= 14, $"Expected the XAML files, found {files.Count}");
         return files;
     }
 
@@ -92,9 +92,9 @@ public sealed class XamlContractTests
 
     private static Type? ViewModelType(string reference)
     {
-        var match = Regex.Match(reference, @"(vm|vw):([A-Za-z]+)");
+        var match = Regex.Match(reference, @"(vm|vw|pr):([A-Za-z]+)");
         if (!match.Success) return null;
-        var ns = match.Groups[1].Value == "vm" ? "PocketPDF.Presentation.ViewModels" : "PocketPDF.Presentation.Viewer";
+        var ns = match.Groups[1].Value switch { "vm" => "PocketPDF.Presentation.ViewModels", "pr" => "PocketPDF.Presentation.Printing", _ => "PocketPDF.Presentation.Viewer" };
         return typeof(MainViewModel).Assembly.GetType($"{ns}.{match.Groups[2].Value}")
             ?? throw new InvalidOperationException($"Unknown view model {match.Groups[2].Value}");
     }

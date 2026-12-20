@@ -125,6 +125,7 @@ public sealed partial class MainViewModel
         {
             var owner = tab;
             viewer.CloseRequested += _ => Close(owner);   // the "Close tab" button on a failure or password card
+            viewer.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PdfViewerViewModel.IsReady)) PrintCommand.RaiseCanExecuteChanged(); };
             _ = StartViewerAsync(viewer);
         }
         return tab;
@@ -220,7 +221,7 @@ public sealed partial class MainViewModel
 
     private void RaiseDocumentCommands()
     {
-        foreach (var command in new[] { CloseTabCommand, CloseAllCommand, NextTabCommand, PreviousTabCommand, ShowInFolderCommand, CopyPathCommand })
+        foreach (var command in new[] { CloseTabCommand, CloseAllCommand, NextTabCommand, PreviousTabCommand, ShowInFolderCommand, CopyPathCommand, PrintCommand })
             command.RaiseCanExecuteChanged();
     }
 

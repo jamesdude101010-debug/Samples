@@ -13,5 +13,6 @@
     <ProjectReference Include="../../src/PocketPDF.Core/PocketPDF.Core.csproj" />
     <ProjectReference Include="../../src/PocketPDF.Application/PocketPDF.Application.csproj" />
     <ProjectReference Include="../../src/PocketPDF.Worker/PocketPDF.Worker.csproj" />
+    <ProjectReference Include="../../src/PocketPDF.Presentation/PocketPDF.Presentation.csproj" />
   </ItemGroup>
 </Project>

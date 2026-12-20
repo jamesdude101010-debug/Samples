@@ -1,7 +1,7 @@
 # Development plan
 
 > **Phase 1 (2026-12-01):** user-reported Windows verification passed; manual visual checks open. See PHASE1_WINDOWS_VERIFICATION.md.
-> **Phase 2:** split into 2A (S2 spike), 2B (worker and document sessions), 2C (viewer), 2D (thumbnails, outline), 2E (search), 2F (passwords, errors), 2G (printing), 2H (command-line open). **2A: awaiting formal approval** (Linux pass; Windows not run; CVE-2026-130976 INCONCLUSIVE). **2B Stage 1: corrected 2026-12-03, CONDITIONAL PASS, Linux only** (docs/PHASE2B_STAGE1_CORRECTIVE_REPORT.md); Windows validation not run. 2B remaining stages and 2C onward not started; 2C needs your explicit approval.
+> **Phase 2:** split into 2A (S2 spike), 2B (worker and document sessions), 2C (viewer), 2D (thumbnails, outline), 2E (search), 2F (passwords, errors), 2G (printing — implemented, Windows NOT VERIFIED, docs/PHASE2G_PRINTING_REPORT.md), 2H (command-line open). **2A: awaiting formal approval** (Linux pass; Windows not run; CVE-2026-130976 INCONCLUSIVE). **2B Stage 1: corrected 2026-12-03, CONDITIONAL PASS, Linux only** (docs/PHASE2B_STAGE1_CORRECTIVE_REPORT.md); Windows validation not run. 2B remaining stages and 2C onward not started; 2C needs your explicit approval.
 
 
 A phase starts only after the previous one passes its gate. Phase 1 needs your approval.

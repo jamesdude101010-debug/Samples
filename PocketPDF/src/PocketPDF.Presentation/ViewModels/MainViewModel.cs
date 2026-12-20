@@ -62,6 +62,7 @@ public sealed partial class MainViewModel : ObservableObject
         DismissNotificationCommand = new RelayCommand(() => Notification = null);
         AboutCommand = new RelayCommand(ShowAbout);
         FocusRecentCommand = new RelayCommand(() => FocusRecentRequested?.Invoke(this, EventArgs.Empty));
+        PrintCommand = new RelayCommand(() => _ = PrintSelectedAsync(), CanPrintSelected);
         ExitCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
 
         NavItems =
@@ -101,6 +102,7 @@ public sealed partial class MainViewModel : ObservableObject
     public RelayCommand NextTabCommand { get; }
     public RelayCommand PreviousTabCommand { get; }
     public RelayCommand ShowInFolderCommand { get; }
+    public RelayCommand PrintCommand { get; }
     public RelayCommand CopyPathCommand { get; }
     public ICommand ToggleSidebarCommand { get; }
     public ICommand ToggleRightPanelCommand { get; }

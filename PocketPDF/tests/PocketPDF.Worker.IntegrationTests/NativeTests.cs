@@ -961,6 +961,61 @@ public sealed class NativeTests : IDisposable
         finally { File.Delete(path); }
     }
 
+
+    // ---- Phase 2G: the print page source against the real engine (no printer involved) ----
+
+    private static bool HasInk(PdfBitmap b)
+    {
+        // Opaque white where nothing is drawn; any other pixel means the page has content.
+        for (var i = 0; i < b.Bgra.Length; i += 4) if (b.Bgra[i] != 255 || b.Bgra[i + 1] != 255 || b.Bgra[i + 2] != 255) return true;
+        return false;
+    }
+
+    [Test] public async Task N58_the_print_page_source_renders_real_pages_at_print_resolution_one_at_a_time()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(Fx("multi-page.pdf"), null);
+        var settings = new PocketPDF.Presentation.Printing.PrintSettings();                       // A4, fit, centred
+        var caps = PocketPDF.Presentation.Printing.PrinterCapabilities.Basic;
+        var source = await PocketPDF.Presentation.Printing.PdfPrintPageSource.CreateAsync(client, doc.Handle, [2, 1], settings, caps);
+        Check.Equal(2, source.Count);
+        var first = await Task.Run(() => source.GetPage(0, CancellationToken.None));              // the job service calls from a background thread, never the UI thread
+        Check.True(first.Bitmap.Width > 1000 && first.Bitmap.Height > 1000);                       // ~300 dpi on A4 is about 2480 x 3508 pixels
+        Check.True(first.Placement.Scale > 0 && first.Placement.Width <= source.SheetWidthPoints + 0.01 && first.Placement.Height <= source.SheetHeightPoints + 0.01);
+        Check.True(HasInk(first.Bitmap));
+        var second = await Task.Run(() => source.GetPage(1, CancellationToken.None));
+        Check.True(second.Bitmap.Width > 0);
+        await client.CloseAsync(doc.Handle);
+        var gone = false;
+        try { await Task.Run(() => source.GetPage(0, CancellationToken.None)); } catch (PocketPDF.Presentation.Printing.PrintException e) { gone = e.Message.Contains("no longer open"); }
+        Check.True(gone);                                                                          // a closed document gives a plain message, not a crash
+    }
+
+    [Test] public async Task N59_an_encrypted_document_prints_after_the_password_was_accepted_and_the_password_is_not_in_any_print_text()
+    {
+        var client = Make();
+        var doc = await client.OpenAsync(FxEnc("user-aes256.pdf"), "user-pass-256");
+        var source = await PocketPDF.Presentation.Printing.PdfPrintPageSource.CreateAsync(client, doc.Handle, Enumerable.Range(1, doc.PageCount).ToArray(),
+            new PocketPDF.Presentation.Printing.PrintSettings(), PocketPDF.Presentation.Printing.PrinterCapabilities.Basic);
+        var page = await Task.Run(() => source.GetPage(0, CancellationToken.None));
+        Check.True(page.Bitmap.Width > 0 && HasInk(page.Bitmap));
+        await client.CloseAsync(doc.Handle);
+        var vm = new PocketPDF.Presentation.Printing.PrintViewModel(client, doc.Handle, "user-aes256.pdf", doc.PageCount, 1, new NoPrinters(), new NoJobs());
+        await vm.InitializeAsync();
+        Check.True(!(vm.Message ?? "").Contains("user-pass-256") && !vm.Title.Contains("user-pass-256"));
+        vm.Dispose();
+    }
+
+    private sealed class NoPrinters : PocketPDF.Presentation.Printing.IPrinterService
+    {
+        public Task<IReadOnlyList<PocketPDF.Presentation.Printing.PrinterInfo>> GetPrintersAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<PocketPDF.Presentation.Printing.PrinterInfo>>([]);
+        public Task<PocketPDF.Presentation.Printing.PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+    private sealed class NoJobs : PocketPDF.Presentation.Printing.IPrintJobService
+    {
+        public Task<PocketPDF.Presentation.Printing.PrintResult> PrintAsync(PocketPDF.Presentation.Printing.PrintJobRequest request, IProgress<int> progress, CancellationToken ct) => throw new NotSupportedException();
+    }
+
     // NOT SUPPORTED: cancellation of a PDFium open that is already running. FPDF_LoadMemDocument64 has no pause or cancel hook, and
     // the worker reads its next message only after the current one finishes. The only mechanism is the bounded kill tested above.
 }

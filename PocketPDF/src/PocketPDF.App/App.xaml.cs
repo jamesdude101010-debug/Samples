@@ -5,7 +5,9 @@ using System.Windows;
 using System.Windows.Threading;
 using PocketPDF.Application;
 using PocketPDF.Desktop.Diagnostics;
+using PocketPDF.Desktop.Printing;
 using PocketPDF.Desktop.Services;
+using PocketPDF.Presentation.Printing;
 using PocketPDF.Presentation.Services;
 using PocketPDF.Presentation.ViewModels;
 using PocketPDF.Storage;
@@ -52,6 +54,9 @@ public partial class App : System.Windows.Application
             var pdf = PdfEngineFactory.TryCreate(AppContext.BaseDirectory, _log, out _);
             _main = new MainViewModel(settings, recent, new DocumentInspector(_log), new WpfFilePicker(), new WpfDialogService(),
                 new WpfShellService(), theme, _log, new AppEnvironment(version, paths.Root, paths.LogFolder, paths.IsPortable), pdf);
+
+            // Printing talks to Windows only through these three objects. Without a PDF engine there is no document to print, so Print stays disabled.
+            if (pdf is not null) _main.ConfigurePrinting(new PrintingServices(new WindowsPrinterService(), new WindowsPrintJobService(_log), new WpfPrintDialogHost()));
 
             _window = new MainWindow(_main, theme, settings.Current);
             MainWindow = _window;

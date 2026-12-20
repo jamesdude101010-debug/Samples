@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --green: #16803c;
+      --green-dark: #10652e;
+      --green-bright: #20a653;
+      --green-light: #eaf7ee;
+      --green-soft: #f4faf5;
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #18231c;
+      --muted: #829087;
+      --border: #e8eee9;
+      --blue: #2563eb;
+      --radius: 13px;
+      --shadow: 0 2px 10px rgba(20, 50, 30, .045);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button, input, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    /* BRAND HEADER */
+
+    .header {
+      background: linear-gradient(125deg, #105d2c, #16803c 65%, #20a653);
+      color: white;
+      padding: 19px 19px 17px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 14px rgba(16, 101, 46, .18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255,255,255,.17);
+      border: 1px solid rgba(255,255,255,.24);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .brand-name {
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -.5px;
+    }
+
+    .brand-subtitle {
+      font-size: 10px;
+      color: rgba(255,255,255,.76);
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+
+    .version {
+      font-size: 10px;
+      color: white;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 20px;
+      padding: 4px 9px;
+    }
+
+    .header-bottom {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-caption {
+      font-size: 11px;
+      color: rgba(255,255,255,.83);
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: white;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7df0a0;
+      box-shadow: 0 0 8px rgba(125,240,160,.6);
+    }
+
+    /* PAGE */
+
+    .content {
+      padding: 16px 15px 25px;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    .page-heading {
+      margin-bottom: 13px;
+    }
+
+    .page-heading h2 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -.35px;
+    }
+
+    .page-heading p {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    /* STATUS DASHBOARD */
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 19px;
+    }
+
+    .status-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+    }
+
+    .status-icon {
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 14px;
+    }
+
+    .status-icon.blue {
+      background: #eff4ff;
+      color: #2563eb;
+    }
+
+    .status-icon.purple {
+      background: #f4efff;
+      color: #805ad5;
+    }
+
+    .status-icon.orange {
+      background: #fff4e9;
+      color: #d97706;
+    }
+
+    .status-number {
+      font-size: 23px;
+      font-weight: 750;
+      letter-spacing: -.7px;
+      color: #19291e;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-title {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .status-active {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-light);
+      border-radius: 20px;
+      padding: 4px 7px;
+    }
+
+    .status-active.off {
+      color: #777;
+      background: #f0f1f1;
+    }
+
+    /* SECTIONS */
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 13px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f0f3f0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .section-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 14px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -.1px;
+    }
+
+    .section-description {
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 1px;
+    }
+
+    .section-body { padding: 14px; }
+
+    /* MASTER SWITCH */
+
+    .master-panel {
+      background: linear-gradient(120deg, #f0faf3, #f8fcf9);
+      border: 1px solid #dcefe1;
+      border-radius: 11px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .master-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .master-description {
+      font-size: 10px;
+      color: #758579;
+      margin-top: 3px;
+    }
+
+    /* SWITCH */
+
+    .toggle {
+      position: relative;
+      width: 43px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #d4dcd6;
+      border-radius: 30px;
+      transition: .25s;
+    }
+
+    .toggle-slider:before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,.15);
+      transition: .25s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: var(--green);
+    }
+
+    .toggle input:checked + .toggle-slider:before {
+      transform: translateX(19px);
+    }
+
+    .toggle input:focus-visible + .toggle-slider {
+      outline: 3px solid rgba(22,128,60,.2);
+    }
+
+    /* FIELDS */
+
+    .field {
+      margin-bottom: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      font-size: 11px;
+      color: #46534a;
+      font-weight: 650;
+    }
+
+    select {
+      width: 100%;
+      height: 39px;
+      padding: 0 11px;
+      border: 1px solid #dce4de;
+      border-radius: 8px;
+      background: #fff;
+      color: #28372d;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(22,128,60,.09);
+    }
+
+    /* DESTINATION CHIPS */
+
+    .dest-cols {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 27px;
+    }
+
+    .dest-col-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #eaf7ee;
+      border: 1px solid #d5ebdc;
+      color: #146d32;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 650;
+      animation: appear .18s ease;
+    }
+
+    .dest-col-tag .remove {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      color: #639473;
+      font-size: 16px;
+      line-height: 12px;
+      padding: 0;
+    }
+
+    .dest-col-tag .remove:hover { color: #c0392b; }
+
+    /* PHRASE SELECTOR */
+
+    .phrase-length-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .phrase-btn {
+      height: 38px;
+      border: 1px solid #e0e7e1;
+      background: #fafcfb;
+      color: #68766c;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .phrase-btn:hover {
+      border-color: #9bc9a8;
+      background: #f3faf5;
+    }
+
+    .phrase-btn.active {
+      border: 1.5px solid var(--green);
+      background: #eaf7ee;
+      color: var(--green);
+      box-shadow: 0 0 0 2px rgba(22,128,60,.06);
+    }
+
+    /* COLOR PICKERS */
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid #edf1ed;
+      border-radius: 9px;
+      padding: 10px;
+      margin-bottom: 9px;
+    }
+
+    .color-row:last-child { margin-bottom: 0; }
+
+    .color-name {
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .color-hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .color-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="color"] {
+      width: 34px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid #e0e6e1;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+    }
+
+    .color-hex {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 10px;
+      color: #65746a;
+      min-width: 57px;
+    }
+
+    /* OPTIONS */
+
+    .option-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f3f0;
+    }
+
+    .option-row:first-child { padding-top: 0; }
+    .option-row:last-child {
+      border: none;
+      padding-bottom: 0;
+    }
+
+    .option-title {
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .option-description {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* NOTICE */
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: #fff9eb;
+      border: 1px solid #f4e5bf;
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 15px;
+    }
+
+    .notice-icon {
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .notice-text {
+      font-size: 10px;
+      color: #78603a;
+      line-height: 1.5;
+    }
+
+    .notice-text strong {
+      color: #60451d;
+    }
+
+    /* BUTTONS */
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      min-height: 41px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+      border: 1px solid transparent;
+      flex: 1;
+      padding: 9px 10px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(110deg, #16803c, #1c994c);
+      color: white;
+      box-shadow: 0 3px 8px rgba(22,128,60,.17);
+    }
+
+    .btn-primary:hover {
+      background: var(--green-dark);
+      box-shadow: 0 4px 12px rgba(22,128,60,.23);
+    }
+
+    .btn-primary:active { transform: scale(.98); }
+
+    .btn-secondary {
+      background: white;
+      border-color: #dfe8e1;
+      color: #526257;
+    }
+
+    .btn-secondary:hover {
+      background: #f2f8f3;
+      border-color: #c8e2ce;
+      color: var(--green);
+    }
+
+    .btn:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    /* FOOTER */
+
+    .footer {
+      text-align: center;
+      padding: 18px 0 4px;
+      color: #9aa69e;
+      font-size: 10px;
+    }
+
+    .footer strong {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* LOADING */
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 45px 10px;
+      color: #89968d;
+      font-size: 12px;
+    }
+
+    .spinner {
+      width: 19px;
+      height: 19px;
+      border: 2px solid #e5eee7;
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-right: 9px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TOAST */
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translate(-50%, 80px);
+      background: #26352b;
+      color: white;
+      padding: 11px 17px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 5px 20px rgba(0,0,0,.15);
+      z-index: 100;
+      transition: transform .25s ease;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+    }
+
+    .toast.success { background: #16803c; }
+    .toast.error { background: #b83232; }
+
+    @media (max-width: 330px) {
+      .content { padding: 12px 10px 20px; }
+      .header { padding: 15px 13px; }
+      .status-card { padding: 10px; }
+      .status-number { font-size: 20px; }
+      .section-body { padding: 11px; }
+    }
+
+    /* CellScope modern visual override */
+    :root {
+      --green: #16803C;
+      --green-dark: #10652E;
+      --green-bright: #1E9E4F;
+      --green-light: #E8F5EC;
+      --green-soft: #F3FAF5;
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --text: #1B2420;
+      --muted: #6B7C72;
+      --border: #E3E9E5;
+      --blue: #2563EB;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(16, 40, 26, 0.06);
+    }
+    body {
+      background: #FFFFFF;
+      color: #1B2420;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .content {
+      padding: 16px;
+      display: grid;
+      grid-gap: 14px;
+    }
+    .header {
+      background: #FFFFFF;
+      color: #1B2420;
+      padding: 16px 18px;
+      border-bottom: 1px solid #E3E9E5;
+      box-shadow: 0 1px 2px rgba(16, 40, 26, 0.05);
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .brand-subtitle {
+      color: #6B7C72;
+      font-size: 11px;
+    }
+    .version {
+      background: #E8F5EC;
+      color: #16803C;
+      border: 1px solid #CDE7D7;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+    .status-card {
+      background: #FFFFFF;
+      border: 1px solid #E3E9E5;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(16, 40, 26, 0.05);
+      padding: 14px;
+    }
+    .status-number {
+      color: #16803C;
+      font-size: 22px;
+      font-weight: 600;
+    }
+    .section-body {
+      background: #FFFFFF;
+      border: 1px solid #E3E9E5;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(16, 40, 26, 0.05);
+      padding: 14px;
+    }
+    .toast {
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(16, 40, 26, 0.14);
+      font-size: 12px;
+    }
+    .toast.success {
+      background: #16803C;
+    }
+    .toast.error {
+      background: #B42318;
+    }
+    button {
+      background: #FFFFFF;
+      border: 1px solid #D7E0DA;
+      border-radius: 8px;
+      color: #1B2420;
+      font-weight: 500;
+      padding: 8px 14px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover {
+      background: #F3FAF5;
+      border-color: #16803C;
+    }
+    input:focus, select:focus, button:focus {
+      outline: 2px solid #2563EB;
+      outline-offset: 2px;
+    }
+    @media (max-width: 420px) {
+      .content {
+        padding: 12px;
+      }
+      .header {
+        padding: 14px;
+      }
+      .status-card {
+        padding: 12px;
+      }
+      .section-body {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-icon">◉</div>
+        <div>
+          <div class="brand-name">CellScope</div>
+          <div class="brand-subtitle">Intelligent Text Highlighter</div>
+        </div>
+      </div>
+      <div class="version">SETTINGS</div>
+    </div>
+
+    <div class="header-bottom">
+      <div class="header-caption">Selection-driven highlighting</div>
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span>Dashboard</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <div class="page-heading">
+      <h2>Control Center</h2>
+      <p>Manage your highlighting preferences and configuration.</p>
+    </div>
+
+    <!-- SETUP NOTICE -->
+    <div class="notice">
+      <span class="notice-icon">ⓘ</span>
+      <div class="notice-text">
+        <strong>First-time setup</strong><br>
+        After installation, reload your spreadsheet (Ctrl+R / Cmd+R)
+        to activate the onSelectionChange trigger.
+      </div>
+    </div>
+
+    <div id="loadingState" class="loading">
+      <div class="spinner"></div>
+      Loading your workspace...
+    </div>
+
+    <div id="settingsContent" style="display:none;">
+
+      <!-- STATUS DASHBOARD -->
+      <div class="status-grid">
+
+        <div class="status-card">
+          <div class="status-top">
+            <div class="status-icon">◉</div>
+            <span id="activeBadge" class="status-active off">OFF</span>
+          </div>
+          <div class="status-number" id="statusEnabled">—</div>
+          <div class="status-title">Extension Status</div>
+        </div>
+
+        <div class="status-card">
+          <div class="status-top">
+            <div class="status-icon blue">▤</div>
+          </div>
+          <div class="status-number" id="statusRow">—</div>
+          <div class="status-title">Current Row</div>
+        </div>
+
+        <div class="status-card">
+          <div class="status-top">
+            <div class="status-icon purple">✦</div>
+          </div>
+          <div class="status-number" id="statusMatches">—</div>
+          <div class="status-title">Matches Found</div>
+        </div>
+
+        <div class="status-card">
+          <div class="status-top">
+            <div class="status-icon orange">▦</div>
+          </div>
+          <div class="status-number" id="statusCells">—</div>
+          <div class="status-title">Cells Processed</div>
+        </div>
+
+      </div>
+
+      <!-- MASTER CONTROL -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">⚡</div>
+            <div>
+              <div class="section-title">Master Control</div>
+              <div class="section-description">Enable or disable CellScope</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="master-panel">
+            <div>
+              <div class="master-title">CellScope Engine</div>
+              <div class="master-description">Control highlighting globally</div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" id="enabledToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- SOURCE COLUMNS -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">▤</div>
+            <div>
+              <div class="section-title">Source Columns</div>
+              <div class="section-description">Choose your reference data</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="field">
+            <label for="companyColumn">Company Name Column</label>
+            <select id="companyColumn"></select>
+          </div>
+
+          <div class="field">
+            <label for="tickerColumn">Ticker Symbol Column</label>
+            <select id="tickerColumn"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- DESTINATION COLUMNS -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">◎</div>
+            <div>
+              <div class="section-title">Destination Columns</div>
+              <div class="section-description">Select where matches are highlighted</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="field">
+            <label>Active Highlighting Columns</label>
+            <div class="dest-cols" id="destColsContainer"></div>
+          </div>
+
+          <div class="field">
+            <label for="addDestCol">Add Destination Column</label>
+            <select id="addDestCol">
+              <option value="">+ Select a column...</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHRASE LENGTH -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">Aa</div>
+            <div>
+              <div class="section-title">Phrase Matching</div>
+              <div class="section-description">Control how many words are matched</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="field">
+            <label>Company Phrase Length</label>
+            <div class="phrase-length-group" id="companyPhraseGroup">
+              <button type="button" class="phrase-btn" data-val="1">1 Word</button>
+              <button type="button" class="phrase-btn" data-val="2">2 Words</button>
+              <button type="button" class="phrase-btn" data-val="3">3 Words</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Ticker Phrase Length</label>
+            <div class="phrase-length-group" id="tickerPhraseGroup">
+              <button type="button" class="phrase-btn" data-val="1">1 Word</button>
+              <button type="button" class="phrase-btn" data-val="2">2 Words</button>
+              <button type="button" class="phrase-btn" data-val="3">3 Words</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLORS -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">◈</div>
+            <div>
+              <div class="section-title">Highlight Appearance</div>
+              <div class="section-description">Customize your highlighting colors</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="color-row">
+            <div>
+              <div class="color-name">Company Highlight</div>
+              <div class="color-hint">Color used for company matches</div>
+            </div>
+            <div class="color-preview">
+              <input type="color" id="companyColor" value="#16803C">
+              <span class="color-hex" id="companyColorHex">#16803C</span>
+            </div>
+          </div>
+
+          <div class="color-row">
+            <div>
+              <div class="color-name">Ticker Highlight</div>
+              <div class="color-hint">Color used for ticker matches</div>
+            </div>
+            <div class="color-preview">
+              <input type="color" id="tickerColor" value="#2563EB">
+              <span class="color-hex" id="tickerColorHex">#2563EB</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATCHING OPTIONS -->
+      <section class="section">
+        <div class="section-header">
+          <div class="section-heading">
+            <div class="section-icon">⌕</div>
+            <div>
+              <div class="section-title">Matching Preferences</div>
+              <div class="section-description">Fine-tune text recognition</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-body">
+          <div class="option-row">
+            <div>
+              <div class="option-title">Case-insensitive</div>
+              <div class="option-description">Ignore uppercase and lowercase differences</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="caseInsensitive" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="option-row">
+            <div>
+              <div class="option-title">Whole-word matching</div>
+              <div class="option-description">Avoid matching partial words</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="wholeWord" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIONS -->
+      <div class="btn-group">
+        <button class="btn btn-primary" id="saveBtn" type="button">
+          ✓ &nbsp; Save Configuration
+        </button>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="restoreBtn" type="button">
+          ↶ &nbsp; Restore Row
+        </button>
+        <button class="btn btn-secondary" id="clearBtn" type="button">
+          ↶ &nbsp; Restore Active Row
+        </button>
+      </div>
+
+      <div class="footer">
+        Powered by <strong>CellScope</strong> · Intelligent Highlighting
+      </div>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var currentSettings = null;
+    var allColumns = [];
+    var settingsLoaded = false;
+    var columnsLoaded = false;
+    var selectionInterval = null;
+    var selectionPollInFlight = false;
+    var toastTimer = null;
+
+    function init() {
+      google.script.run
+        .withSuccessHandler(onSettingsLoaded)
+        .withFailureHandler(onError)
+        .getSettingsForSidebar();
+
+      google.script.run
+        .withSuccessHandler(onSheetInfoLoaded)
+        .withFailureHandler(onError)
+        .getSheetInfoForSidebar();
+
+      // Initialise from the spreadsheet's actual active cell; do not rely on
+      // a stale status left by the previous sidebar session.
+      google.script.run
+        .withSuccessHandler(updateStatusFromServer)
+        .withFailureHandler(onError)
+        .initializeCellScopeForSidebar();
+
+      // One lightweight active-selection poll also returns the current status.
+      // Avoid a second, redundant status RPC every two seconds.
+      selectionInterval = setInterval(pollActiveSelection, 800);
+    }
+
+    function onSettingsLoaded(settings) {
+      if (!settings || typeof settings !== 'object') {
+        onError('Invalid settings received.');
+        return;
+      }
+
+      currentSettings = settings;
+      settingsLoaded = true;
+
+      if (columnsLoaded) finishInitialization();
+    }
+
+    function onSheetInfoLoaded(info) {
+      if (!info || !Array.isArray(info.headers)) {
+        onError('Could not load spreadsheet columns.');
+        return;
+      }
+
+      allColumns = [];
+
+      for (var i = 1; i <= info.lastColumn; i++) {
+        allColumns.push({
+          letter: getColumnLetter(i),
+          header: info.headers[i - 1] || ''
+        });
+      }
+
+      columnsLoaded = true;
+
+      if (settingsLoaded) finishInitialization();
+    }
+
+    function finishInitialization() {
+      populateColumnSelects();
+      applySettingsToUI(currentSettings);
+
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('settingsContent').style.display = 'block';
+
+      pollStatus();
+    }
+
+    function applySettingsToUI(s) {
+      document.getElementById('enabledToggle').checked = !!s.enabled;
+
+      document.getElementById('companyColumn').value = (s.sourceCols && s.sourceCols[0]) || 'B';
+      document.getElementById('tickerColumn').value = (s.sourceCols && s.sourceCols[1]) || 'C';
+
+      document.getElementById('companyColor').value = s.companyColor || '#16803C';
+      document.getElementById('tickerColor').value = s.tickerColor || '#2563EB';
+
+      document.getElementById('companyColorHex').textContent =
+        (s.companyColor || '#16803C').toUpperCase();
+
+      document.getElementById('tickerColorHex').textContent =
+        (s.tickerColor || '#2563EB').toUpperCase();
+
+      document.getElementById('caseInsensitive').checked =
+        s.caseInsensitive !== false;
+
+      document.getElementById('wholeWord').checked =
+        s.wholeWord !== false;
+
+      setPhraseButtons('companyPhraseGroup', Number(s.companyPhraseLen) || 3);
+      setPhraseButtons('tickerPhraseGroup', Number(s.tickerPhraseLen) || 1);
+
+      renderDestCols(
+        Array.isArray(s.destCols) ? s.destCols : ['D', 'E']
+      );
+
+      updateStatusDisplay(!!s.enabled);
+    }
+
+    function populateColumnSelects() {
+      var companySel = document.getElementById('companyColumn');
+      var tickerSel = document.getElementById('tickerColumn');
+      var addSel = document.getElementById('addDestCol');
+
+      companySel.replaceChildren();
+      tickerSel.replaceChildren();
+      addSel.replaceChildren();
+
+      var placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '+ Select a column...';
+      addSel.appendChild(placeholder);
+
+      allColumns.forEach(function(col) {
+        var label = col.letter +
+          (col.header ? ' (' + col.header + ')' : '');
+
+        [companySel, tickerSel, addSel].forEach(function(select) {
+          var option = document.createElement('option');
+          option.value = col.letter;
+          option.textContent = label;
+          select.appendChild(option);
+        });
+      });
+    }
+
+    function renderDestCols(cols) {
+      var container = document.getElementById('destColsContainer');
+      container.replaceChildren();
+
+      cols.forEach(function(col, index) {
+        var tag = document.createElement('span');
+        tag.className = 'dest-col-tag';
+
+        var found = allColumns.find(function(c) {
+          return c.letter === col;
+        });
+
+        var label = document.createElement('span');
+        label.textContent = col + (found && found.header ? ' · ' + found.header : '');
+
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove';
+        remove.textContent = '×';
+        remove.title = 'Remove ' + col;
+        remove.setAttribute('aria-label', 'Remove column ' + col);
+
+        remove.addEventListener('click', function() {
+          removeDestCol(index);
+        });
+
+        tag.appendChild(label);
+        tag.appendChild(remove);
+        container.appendChild(tag);
+      });
+
+      if (cols.length === 0) {
+        var empty = document.createElement('span');
+        empty.style.cssText = 'font-size:11px;color:#9aa69e;';
+        empty.textContent = 'No destination columns selected.';
+        container.appendChild(empty);
+      }
+    }
+
+    function removeDestCol(index) {
+      if (!currentSettings) return;
+
+      currentSettings.destCols.splice(index, 1);
+      renderDestCols(currentSettings.destCols);
+    }
+
+    document.getElementById('addDestCol').addEventListener('change', function() {
+      var value = this.value;
+
+      if (!value || !currentSettings) return;
+
+      if (!Array.isArray(currentSettings.destCols)) {
+        currentSettings.destCols = [];
+      }
+
+      if (!currentSettings.destCols.includes(value)) {
+        currentSettings.destCols.push(value);
+
+        currentSettings.destCols.sort(function(a, b) {
+          return allColumns.findIndex(c => c.letter === a) -
+                 allColumns.findIndex(c => c.letter === b);
+        });
+
+        renderDestCols(currentSettings.destCols);
+      }
+
+      this.value = '';
+    });
+
+    function setupPhraseGroup(groupId, settingKey) {
+      document.getElementById(groupId).addEventListener('click', function(e) {
+        var btn = e.target.closest('.phrase-btn');
+        if (!btn) return;
+
+        var value = parseInt(btn.dataset.val, 10);
+
+        setPhraseButtons(groupId, value);
+
+        if (currentSettings) {
+          currentSettings[settingKey] = value;
+        }
+      });
+    }
+
+    setupPhraseGroup('companyPhraseGroup', 'companyPhraseLen');
+    setupPhraseGroup('tickerPhraseGroup', 'tickerPhraseLen');
+
+    function setPhraseButtons(groupId, value) {
+      document.querySelectorAll('#' + groupId + ' .phrase-btn')
+        .forEach(function(btn) {
+          btn.classList.toggle(
+            'active',
+            parseInt(btn.dataset.val, 10) === value
+          );
+        });
+    }
+
+    function getActivePhraseLength(groupId) {
+      var active = document.querySelector(
+        '#' + groupId + ' .phrase-btn.active'
+      );
+
+      return active ? parseInt(active.dataset.val, 10) : 1;
+    }
+
+    document.getElementById('companyColor').addEventListener('input', function() {
+      document.getElementById('companyColorHex').textContent =
+        this.value.toUpperCase();
+
+      if (currentSettings) currentSettings.companyColor = this.value;
+    });
+
+    document.getElementById('tickerColor').addEventListener('input', function() {
+      document.getElementById('tickerColorHex').textContent =
+        this.value.toUpperCase();
+
+      if (currentSettings) currentSettings.tickerColor = this.value;
+    });
+
+    document.getElementById('enabledToggle').addEventListener('change', function() {
+      updateStatusDisplay(this.checked);
+
+      if (currentSettings) currentSettings.enabled = this.checked;
+    });
+
+    function updateStatusDisplay(enabled) {
+      var badge = document.getElementById('activeBadge');
+      var value = document.getElementById('statusEnabled');
+
+      value.textContent = enabled ? 'Enabled' : 'Disabled';
+
+      badge.textContent = enabled ? '● ON' : '○ OFF';
+      badge.classList.toggle('off', !enabled);
+    }
+
+    function saveSettings() {
+      if (!currentSettings) {
+        showToast('Settings are still loading.', 'error');
+        return;
+      }
+
+      var saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      var s = {
+        enabled: document.getElementById('enabledToggle').checked,
+        sourceCols: [document.getElementById('companyColumn').value || 'B', document.getElementById('tickerColumn').value || 'C'],
+
+        destCols:
+          (currentSettings.destCols || ['D', 'E']).slice(),
+
+        companyPhraseLen:
+          getActivePhraseLength('companyPhraseGroup'),
+
+        tickerPhraseLen:
+          getActivePhraseLength('tickerPhraseGroup'),
+
+        companyColor: document.getElementById('companyColor').value,
+        tickerColor: document.getElementById('tickerColor').value,
+
+        caseInsensitive: document.getElementById('caseInsensitive').checked,
+        wholeWord: document.getElementById('wholeWord').checked
+      };
+
+      google.script.run
+        .withSuccessHandler(function() {
+          currentSettings = s;
+          saveBtn.disabled = false;
+          saveBtn.textContent = '✓  Save Configuration';
+          showToast('Configuration saved successfully!', 'success');
+        })
+        .withFailureHandler(function(err) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '✓  Save Configuration';
+          onError(err);
+        })
+        .saveSettingsForSidebar(s);
+    }
+
+    function restoreRow() {
+      google.script.run
+        .withSuccessHandler(function() {
+          showToast('Row restored successfully.', 'success');
+        })
+        .withFailureHandler(onError)
+        .restoreRow();
+    }
+
+    function clearHighlighting() {
+      google.script.run
+        .withSuccessHandler(function() {
+          showToast('Highlighting cleared.', 'success');
+        })
+        .withFailureHandler(onError)
+        .clearAllHighlightingSilent();
+    }
+
+    function pollStatus() {
+      google.script.run
+        .withSuccessHandler(updateStatusFromServer)
+        .withFailureHandler(function() {})
+        .getStatusForSidebar();
+    }
+
+    function pollActiveSelection() {
+      if (selectionPollInFlight) return;
+      selectionPollInFlight = true;
+      google.script.run
+        .withSuccessHandler(function(status) {
+          selectionPollInFlight = false;
+          updateStatusFromServer(status);
+        })
+        .withFailureHandler(function() {
+          selectionPollInFlight = false;
+        })
+        .pollActiveSelectionForSidebar();
+    }
+
+    function updateStatusFromServer(status) {
+      if (!status) return;
+
+      document.getElementById('statusRow').textContent =
+        status.row ? 'Row ' + status.row : '—';
+
+      document.getElementById('statusMatches').textContent =
+        status.matchCount !== undefined ? status.matchCount : '—';
+
+      document.getElementById('statusCells').textContent =
+        status.cellsProcessed !== undefined ? status.cellsProcessed : '—';
+
+      if (status.enabled !== undefined) {
+        updateStatusDisplay(!!status.enabled);
+      }
+    }
+
+    function getColumnLetter(index) {
+      var result = '';
+
+      while (index > 0) {
+        var remainder = (index - 1) % 26;
+        result = String.fromCharCode(65 + remainder) + result;
+        index = Math.floor((index - 1) / 26);
+      }
+
+      return result;
+    }
+
+    function showToast(message, type) {
+      var toast = document.getElementById('toast');
+
+      clearTimeout(toastTimer);
+
+      toast.textContent = message;
+      toast.className = 'toast show ' + (type || '');
+
+      toastTimer = setTimeout(function() {
+        toast.className = 'toast';
+      }, 2800);
+    }
+
+    function onError(err) {
+      var message = err && err.message
+        ? err.message
+        : String(err || 'Unknown error');
+
+      showToast('Error: ' + message, 'error');
+    }
+
+    document.getElementById('saveBtn')
+      .addEventListener('click', saveSettings);
+
+    document.getElementById('restoreBtn')
+      .addEventListener('click', restoreRow);
+
+    document.getElementById('clearBtn')
+      .addEventListener('click', clearHighlighting);
+
+    window.addEventListener('pagehide', function() {
+      if (selectionInterval) clearInterval(selectionInterval);
+      if (toastTimer) clearTimeout(toastTimer);
+    });
+
+    init();
+  </script>
+</body>
+</html>

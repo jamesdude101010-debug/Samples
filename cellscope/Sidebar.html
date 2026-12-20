@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CellScope</title>
+  <style>
+    :root {
+      --green-700: #0f5f2d;
+      --green-600: #16803c;
+      --green-500: #1e9a4b;
+      --green-100: #e3f3e8;
+      --green-50: #f2faf5;
+      --blue-600: #2563eb;
+      --amber-100: #fdf3d7;
+      --amber-800: #6b4a0c;
+      --red-600: #b42318;
+      --red-50: #fdeceb;
+      --ink: #16211a;
+      --ink-2: #44544a;
+      --muted: #5b6b61;
+      --line: #e3e9e5;
+      --line-strong: #cfd9d2;
+      --surface: #ffffff;
+      --canvas: #f7f9f8;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 2px rgba(16, 40, 26, .06);
+      --focus: 0 0 0 2px #fff, 0 0 0 4px #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Google Sans', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: var(--canvas);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    :focus { outline: none; }
+    :focus-visible { box-shadow: var(--focus); border-radius: 6px; }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+
+    svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* ---------- layout ---------- */
+    .app { display: flex; flex-direction: column; min-height: 100%; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 14px 0;
+      position: sticky; top: 0; z-index: 5;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px; flex: none;
+      background: linear-gradient(140deg, var(--green-700), var(--green-500));
+      color: #fff; display: grid; place-items: center;
+    }
+    .logo svg { width: 19px; height: 19px; }
+    .brand-text { min-width: 0; flex: 1; }
+    .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -.2px; }
+    .brand-sub { font-size: 11px; line-height: 1.3; color: var(--muted); }
+
+    /* switch */
+    .switch { position: relative; width: 40px; height: 24px; flex: none; display: inline-block; }
+    .switch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+    .switch .track { position: absolute; inset: 0; border-radius: 24px; background: #c5d0c9; transition: background .15s; }
+    .switch .track::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s;
+    }
+    .switch input:checked + .track { background: var(--green-600); }
+    .switch input:checked + .track::after { transform: translateX(16px); }
+    .switch input:focus-visible + .track { box-shadow: var(--focus); }
+    .switch input:disabled { cursor: not-allowed; }
+    .switch input:disabled + .track { opacity: .55; }
+
+    .tabs { display: flex; gap: 2px; margin-top: 12px; }
+    .tab {
+      flex: 1; background: none; border: 0; padding: 9px 4px 10px; font-weight: 600; color: var(--muted);
+      border-bottom: 2px solid transparent; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] { color: var(--green-600); border-bottom-color: var(--green-600); }
+    .tab .dot { width: 6px; height: 6px; border-radius: 50%; background: #d97706; display: none; }
+    .tab.dirty .dot { display: inline-block; }
+
+    main { flex: 1; padding: 14px; padding-bottom: 86px; }
+    [hidden] { display: none !important; }
+
+    /* ---------- cards ---------- */
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 14px; margin-bottom: 12px;
+    }
+    .card-title { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 13px; }
+    .card-title .ico {
+      width: 24px; height: 24px; border-radius: 7px; background: var(--green-100); color: var(--green-600);
+      display: grid; place-items: center;
+    }
+    .card-hint { color: var(--muted); font-size: 11.5px; margin: 4px 0 12px; }
+
+    .field { margin-top: 12px; }
+    .field:first-of-type { margin-top: 0; }
+    .label { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+
+    /* ---------- live tab ---------- */
+    .row-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-eyebrow { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+    .row-number { font-size: 26px; font-weight: 650; letter-spacing: -.8px; line-height: 1.15; }
+    .row-sheet { font-size: 12px; color: var(--muted); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; background: #eef1ef; color: var(--ink-2); white-space: nowrap;
+    }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+    .chip.ok { background: var(--green-100); color: var(--green-700); }
+    .chip.warn { background: var(--amber-100); color: var(--amber-800); }
+    .chip.err { background: var(--red-50); color: var(--red-600); }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .stat b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 11px; color: var(--muted); }
+
+    .result { margin-top: 12px; font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px; }
+    .result .age { color: var(--muted); white-space: nowrap; }
+
+    .perf { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .perf b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .banner { display: flex; gap: 8px; align-items: flex-start; border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 12px; }
+    .banner svg { margin-top: 1px; }
+    .banner.err { background: var(--red-50); color: #7a1a12; }
+    .banner.info { background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-100); }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* ---------- buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: #fff; font-weight: 600; font-size: 12.5px;
+      transition: background .12s, border-color .12s;
+    }
+    .btn:hover:not(:disabled) { background: var(--green-50); border-color: var(--green-600); color: var(--green-700); }
+    .btn:focus-visible { box-shadow: var(--focus); border-radius: var(--radius-sm); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.primary { background: var(--green-600); border-color: var(--green-600); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+    .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+
+    /* ---------- chips / selects ---------- */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+    .col-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--green-100); color: var(--green-700);
+      border-radius: 7px; padding: 3px 4px 3px 9px; font-weight: 600; font-size: 12px; max-width: 100%;
+    }
+    .col-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-chip button { border: 0; background: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: #4b7a5a; }
+    .col-chip button:hover { background: rgba(15, 95, 45, .12); color: var(--red-600); }
+    .empty { color: var(--muted); font-size: 12px; padding: 4px 0; }
+
+    select {
+      width: 100%; height: 36px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+      background: #fff; font-size: 12.5px;
+    }
+    select:focus-visible { box-shadow: var(--focus); }
+
+    /* segmented */
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #eef1ef; padding: 3px; border-radius: 10px; }
+    .seg button { border: 0; background: none; height: 30px; border-radius: 7px; font-weight: 600; color: var(--ink-2); font-size: 12px; }
+    .seg button[aria-checked="true"] { background: #fff; color: var(--green-700); box-shadow: 0 1px 2px rgba(16, 40, 26, .15); }
+    .seg button:focus-visible { box-shadow: var(--focus); }
+
+    /* colour */
+    .color { display: flex; align-items: center; gap: 10px; }
+    .color input[type="color"] { width: 36px; height: 36px; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; cursor: pointer; }
+    .color code { font-family: 'Roboto Mono', ui-monospace, monospace; font-size: 12px; color: var(--ink-2); }
+    .sample { margin-left: auto; font-size: 12px; padding: 2px 6px; border-radius: 3px; font-weight: 600; background: #fff; border: 1px solid var(--line); }
+
+    /* option rows */
+    .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .opt:first-of-type { border-top: 0; padding-top: 0; }
+    .opt:last-child { padding-bottom: 0; }
+    .opt b { display: block; font-size: 12.5px; font-weight: 600; }
+    .opt span.d { font-size: 11.5px; color: var(--muted); }
+
+    /* ---------- footer ---------- */
+    footer.bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(255, 255, 255, .96);
+      border-top: 1px solid var(--line); padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+      backdrop-filter: blur(6px);
+    }
+    footer.bar .note { flex: 1; font-size: 11.5px; color: var(--muted); }
+    footer.bar .note.dirty { color: var(--amber-800); font-weight: 600; }
+
+    /* ---------- loading & toast ---------- */
+    .loading { display: grid; place-items: center; gap: 10px; padding: 60px 0; color: var(--muted); }
+    .spinner { width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--green-600); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; left: 14px; right: 14px; bottom: 70px; z-index: 10; padding: 10px 12px; border-radius: var(--radius-sm);
+      background: #1f2d25; color: #fff; font-size: 12.5px; box-shadow: 0 8px 24px rgba(16, 40, 26, .22);
+      transform: translateY(12px); opacity: 0; pointer-events: none; transition: transform .18s, opacity .18s;
+    }
+    .toast.show { transform: none; opacity: 1; }
+    .toast.ok { background: var(--green-700); }
+    .toast.err { background: var(--red-600); }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <!-- icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-scope" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l9-2v18M13 9h7v12M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1M3 21h18"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+    <symbol id="i-check-list" viewBox="0 0 24 24"><path d="m4 7 2 2 3-3M4 17l2 2 3-3M13 8h7M13 18h7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4-4a2 2 0 0 1 0-2.8l10-10a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L11 21H7ZM9 9l6 6M12 21h9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3ZM12 10v4M12 17v.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"><svg class="i" style="stroke-width:1.9"><use href="#i-scope"/></svg></div>
+        <div class="brand-text">
+          <div class="brand-name">CellScope</div>
+          <div class="brand-sub">Intelligent row-based text highlighting</div>
+        </div>
+        <label class="switch" title="Turn CellScope on or off">
+          <span class="sr-only">CellScope enabled</span>
+          <input type="checkbox" id="master" role="switch" disabled>
+          <span class="track"></span>
+        </label>
+      </div>
+      <div class="tabs" role="tablist" aria-label="CellScope sections">
+        <button class="tab" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true" type="button">
+          <svg class="i"><use href="#i-pulse"/></svg>Live
+        </button>
+        <button class="tab" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="false" tabindex="-1" type="button">
+          <svg class="i"><use href="#i-sliders"/></svg>Settings<span class="dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div id="loading" class="loading" role="status"><div class="spinner"></div><div>Loading your workspace</div></div>
+
+      <div id="banner" class="banner err" role="alert" hidden>
+        <svg class="i"><use href="#i-alert"/></svg><div id="bannerText"></div>
+      </div>
+
+      <!-- LIVE -->
+      <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+        <div class="card" aria-live="polite">
+          <div class="row-card">
+            <div>
+              <div class="row-eyebrow">Selected row</div>
+              <div class="row-number" id="rowNumber">&ndash;</div>
+              <div class="row-sheet" id="rowSheet">&nbsp;</div>
+            </div>
+            <span class="chip" id="stateChip">Waiting</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="statMatches">&ndash;</b><span>Matches</span></div>
+            <div class="stat"><b id="statCells">&ndash;</b><span>Cells checked</span></div>
+          </div>
+          <div class="result"><span id="resultText">Select a cell to begin.</span><span class="age" id="resultAge"></span></div>
+          <div class="perf" title="Measured on your last row change. Round-trip includes network and Google's server delay.">
+            <span>Server <b id="perfServer">&ndash;</b></span>
+            <span>Round-trip <b id="perfRtt">&ndash;</b></span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnClear" type="button" disabled><svg class="i"><use href="#i-eraser"/></svg>Clear</button>
+          <button class="btn" id="btnReapply" type="button" disabled><svg class="i"><use href="#i-refresh"/></svg>Re-apply</button>
+        </div>
+        <p class="card-hint" style="margin-top:10px">Clear removes the highlight from the current row until you select a different row. Only one row is ever highlighted, and its original formatting is restored when you move on.</p>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+        <div class="card">
+          <div class="card-title"><span class="ico"><svg class="i"><use href="#i-building"/></svg></span>Company matching</div>
+          <p class="card-hint">Highlights the start of the company name wherever it appears.</p>
+          <div class="field">
+            <span class="label" id="lbl-company-cols">Source columns</span>
+            <div class="chips" id="chips-companyCols" aria-labelledby="lbl-company-cols"></div>
+            <select id="add-companyCols" aria-label="Add a company source column"></select>
+          </div>
+          <div class="field">
+            <span class="label" id="lbl-company-len">Phrase length</span>
+            <div class="seg" role="radiogroup" aria-labelledby="lbl-company-len" data-key="companyPhraseLen">
+              <button type="button" role="radio" data-v="1">1 word</button>
+              <button type="button" role="radio" data-v="2">2 words</button>
+              <button type="button" role="radio" data-v="3">3 words</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="color-companyColor">Highlight colour</label>
+            <div class="color"><input type="color" id="color-companyColor" data-key="companyColor"><code id="hex-companyColor"></code><span class="sample" id="sample-companyColor">Acme</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico"><svg class="i"><use href="#i-hash"/></svg></span>Ticker matching</div>
+          <p class="card-hint">Highlights exact ticker symbols only.</p>
+          <div class="field">
+            <span class="label" id="lbl-ticker-cols">Source columns</span>
+            <div class="chips" id="chips-tickerCols" aria-labelledby="lbl-ticker-cols"></div>
+            <select id="add-tickerCols" aria-label="Add a ticker source column"></select>
+          </div>
+          <div class="field">
+            <span class="label" id="lbl-ticker-len">Phrase length</span>
+            <div class="seg" role="radiogroup" aria-labelledby="lbl-ticker-len" data-key="tickerPhraseLen">
+              <button type="button" role="radio" data-v="1">1 word</button>
+              <button type="button" role="radio" data-v="2">2 words</button>
+              <button type="button" role="radio" data-v="3">3 words</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="color-tickerColor">Highlight colour</label>
+            <div class="color"><input type="color" id="color-tickerColor" data-key="tickerColor"><code id="hex-tickerColor"></code><span class="sample" id="sample-tickerColor">ACME</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico"><svg class="i"><use href="#i-columns"/></svg></span>Search destinations</div>
+          <p class="card-hint">Columns of the selected row that are searched for matches.</p>
+          <div class="chips" id="chips-destCols" aria-label="Destination columns"></div>
+          <select id="add-destCols" aria-label="Add a destination column"></select>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="ico"><svg class="i"><use href="#i-check-list"/></svg></span>Matching behaviour</div>
+          <div style="height:10px"></div>
+          <div class="opt">
+            <div><b>Ignore capitalisation</b><span class="d">Walmart matches WALMART</span></div>
+            <label class="switch"><span class="sr-only">Ignore capitalisation</span><input type="checkbox" role="switch" data-key="caseInsensitive"><span class="track"></span></label>
+          </div>
+          <div class="opt">
+            <div><b>Whole words only</b><span class="d">CAT does not match CATCH</span></div>
+            <label class="switch"><span class="sr-only">Whole words only</span><input type="checkbox" role="switch" data-key="wholeWord"><span class="track"></span></label>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bar" id="saveBar" hidden>
+      <span class="note" id="saveNote">All changes saved</span>
+      <button class="btn ghost" id="btnDiscard" type="button" disabled>Discard</button>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg class="i"><use href="#i-check"/></svg>Save</button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var saved = null;        // last settings known to the server
+    var draft = null;        // what the controls show
+    var info = { lastColumn: 8, headers: [] };
+    var tab = 'live';
+    var polling = { timer: null, inFlight: false, lastChange: Date.now(), lastAt: 0, failures: 0 };
+    var perf = { server: null, rtt: null };
+    var lastStatus = null;
+    var lastApplied = 0;
+    var toastTimer = null;
+
+    function $(id) { return document.getElementById(id); }
+    function run() { return google.script.run; }
+
+    // ------------------------------------------------------------------ helpers
+    function colLetter(n) { var s = ''; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+    function colIndex(l) { var n = 0; for (var i = 0; i < l.length; i++) n = n * 26 + l.charCodeAt(i) - 64; return n; }
+    function copy(o) { return JSON.parse(JSON.stringify(o)); }
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function colLabel(l) {
+      var i = colIndex(l) - 1;
+      var h = info.headers && info.headers[i] ? String(info.headers[i]).trim() : '';
+      return h ? l + ' \u00b7 ' + (h.length > 22 ? h.slice(0, 21) + '\u2026' : h) : l;
+    }
+
+    function toast(msg, kind) {
+      var t = $('toast');
+      clearTimeout(toastTimer);
+      t.textContent = msg;
+      t.className = 'toast show ' + (kind || '');
+      toastTimer = setTimeout(function () { t.className = 'toast'; }, 2600);
+    }
+    function banner(msg) {
+      var b = $('banner');
+      if (!msg) { b.hidden = true; return; }
+      $('bannerText').textContent = msg;
+      b.hidden = false;
+    }
+
+    // ------------------------------------------------------------------ tabs
+    function showTab(name, focus) {
+      tab = name;
+      ['live', 'setup'].forEach(function (n) {
+        var sel = n === name;
+        $('tab-' + n).setAttribute('aria-selected', sel ? 'true' : 'false');
+        $('tab-' + n).tabIndex = sel ? 0 : -1;
+        $('panel-' + n).hidden = !sel;
+      });
+      $('saveBar').hidden = name !== 'setup' || !draft;
+      if (focus) $('tab-' + name).focus();
+    }
+    $('tab-live').addEventListener('click', function () { showTab('live'); });
+    $('tab-setup').addEventListener('click', function () { showTab('setup'); });
+    document.querySelector('.tabs').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        showTab(tab === 'live' ? 'setup' : 'live', true);
+      }
+    });
+
+    // ------------------------------------------------------------------ settings UI
+    function fillSelect(sel, placeholder) {
+      sel.replaceChildren();
+      var p = document.createElement('option');
+      p.value = ''; p.textContent = placeholder;
+      sel.appendChild(p);
+      for (var i = 1; i <= info.lastColumn; i++) {
+        var o = document.createElement('option');
+        o.value = colLetter(i); o.textContent = colLabel(colLetter(i));
+        sel.appendChild(o);
+      }
+    }
+
+    function renderChips(key) {
+      var box = $('chips-' + key);
+      box.replaceChildren();
+      var list = draft[key];
+      if (!list.length) {
+        var e = document.createElement('div');
+        e.className = 'empty';
+        e.textContent = key === 'destCols' ? 'No destination columns. Nothing will be highlighted.' : 'No column selected.';
+        box.appendChild(e);
+        return;
+      }
+      list.forEach(function (letter, idx) {
+        var chip = document.createElement('span');
+        chip.className = 'col-chip';
+        var t = document.createElement('span'); t.textContent = colLabel(letter);
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Remove column ' + letter);
+        b.innerHTML = '<svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg>';
+        b.addEventListener('click', function () {
+          if ((key === 'companyCols' || key === 'tickerCols') && draft[key].length === 1) { toast('Keep at least one source column.', 'err'); return; }
+          draft[key].splice(idx, 1); changed(); renderChips(key);
+        });
+        chip.appendChild(t); chip.appendChild(b); box.appendChild(chip);
+      });
+    }
+
+    function renderAll() {
+      fillSelect($('add-companyCols'), '+ Add a column');
+      fillSelect($('add-tickerCols'), '+ Add a column');
+      fillSelect($('add-destCols'), '+ Add a column');
+      ['companyCols', 'tickerCols', 'destCols'].forEach(renderChips);
+      document.querySelectorAll('.seg').forEach(function (g) {
+        var v = String(draft[g.getAttribute('data-key')]);
+        g.querySelectorAll('button').forEach(function (b) {
+          var on = b.getAttribute('data-v') === v;
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+          b.tabIndex = on ? 0 : -1;
+        });
+      });
+      ['companyColor', 'tickerColor'].forEach(function (k) {
+        $('color-' + k).value = draft[k].toLowerCase();
+        $('hex-' + k).textContent = draft[k].toUpperCase();
+        $('sample-' + k).style.background = draft[k];
+        $('sample-' + k).style.color = '#fff';
+      });
+      document.querySelectorAll('input[type=checkbox][data-key]').forEach(function (c) { c.checked = !!draft[c.getAttribute('data-key')]; });
+      $('master').checked = !!draft.enabled;
+      changed();
+    }
+
+    function changed() {
+      var dirty = !same(draft, saved);
+      $('btnSave').disabled = !dirty;
+      $('btnDiscard').disabled = !dirty;
+      $('saveNote').textContent = dirty ? 'Unsaved changes' : 'All changes saved';
+      $('saveNote').className = 'note' + (dirty ? ' dirty' : '');
+      $('tab-setup').classList.toggle('dirty', dirty);
+    }
+
+    ['companyCols', 'tickerCols', 'destCols'].forEach(function (key) {
+      $('add-' + key).addEventListener('change', function () {
+        var v = this.value; this.value = '';
+        if (!v || draft[key].indexOf(v) >= 0) return;
+        draft[key].push(v);
+        draft[key].sort(function (a, b) { return colIndex(a) - colIndex(b); });
+        renderChips(key); changed();
+      });
+    });
+
+    document.querySelectorAll('.seg').forEach(function (g) {
+      function pick(btn) { draft[g.getAttribute('data-key')] = parseInt(btn.getAttribute('data-v'), 10); renderAll(); btn.focus(); }
+      g.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pick(b); });
+      g.addEventListener('keydown', function (e) {
+        var btns = Array.prototype.slice.call(g.querySelectorAll('button'));
+        var i = btns.indexOf(document.activeElement);
+        if (i < 0) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pick(btns[(i + 1) % 3]); }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pick(btns[(i + 2) % 3]); }
+      });
+    });
+
+    ['companyColor', 'tickerColor'].forEach(function (k) {
+      $('color-' + k).addEventListener('input', function () {
+        draft[k] = this.value.toUpperCase();
+        $('hex-' + k).textContent = draft[k];
+        $('sample-' + k).style.background = draft[k];
+        changed();
+      });
+    });
+
+    document.querySelectorAll('input[type=checkbox][data-key]').forEach(function (c) {
+      c.addEventListener('change', function () { draft[c.getAttribute('data-key')] = c.checked; changed(); });
+    });
+
+    $('btnDiscard').addEventListener('click', function () { draft = copy(saved); renderAll(); });
+
+    function save(settings, done) {
+      run().withSuccessHandler(function (res) {
+        saved = copy(res.settings);
+        done(res);
+      }).withFailureHandler(function (err) {
+        toast(errText(err), 'err');
+        $('master').checked = !!(saved && saved.enabled);
+        changed();
+      }).saveSettingsForSidebar(settings);
+    }
+
+    $('btnSave').addEventListener('click', function () {
+      var btn = this; btn.disabled = true;
+      save(draft, function (res) {
+        draft = copy(saved); renderAll();
+        if (res.status) applyStatus(res.status, null, true);
+        toast('Settings saved and applied to the current row.', 'ok');
+      });
+    });
+
+    $('master').addEventListener('change', function () {
+      var on = this.checked;
+      var next = copy(saved); next.enabled = on;
+      this.disabled = true;
+      var self = this;
+      save(next, function (res) {
+        draft.enabled = on; self.disabled = false; changed();
+        if (res.status) applyStatus(res.status, null, true);
+        toast(on ? 'CellScope is on.' : 'CellScope is paused. The highlighted row was restored.', 'ok');
+      });
+      setTimeout(function () { self.disabled = false; }, 8000);
+    });
+
+    // ------------------------------------------------------------------ live status
+    var STATE = {
+      'highlighted': ['Highlighted', 'ok'],
+      'no-matches': ['No matches', ''],
+      'no-source': ['Nothing to match', ''],
+      'no-destinations': ['No destinations', 'warn'],
+      'disabled': ['Paused', 'warn'],
+      'cleared': ['Cleared', ''],
+      'error': ['Error', 'err']
+    };
+
+    function describe(s) {
+      switch (s.state) {
+        case 'highlighted': return 'Highlighted ' + s.matchCount + (s.matchCount === 1 ? ' match' : ' matches');
+        case 'no-matches': return 'No matches in the destination cells.';
+        case 'no-source': return 'This row has no company name or ticker.';
+        case 'no-destinations': return 'Choose destination columns in Settings.';
+        case 'disabled': return 'CellScope is paused.';
+        case 'cleared': return 'Highlight cleared for this row.';
+        case 'error': return 'The last pass failed.';
+        default: return '';
+      }
+    }
+
+    function applyStatus(s, rtt, force) {
+      if (!s) return;
+      var isNew = s.at !== lastStatus_at();
+      lastStatus = s;
+      if (isNew || force) {
+        lastApplied = Date.now();
+        polling.lastChange = Date.now();
+        if (rtt != null) { perf.server = s.ms; perf.rtt = Math.round(rtt); }
+      }
+      $('rowNumber').textContent = s.row ? 'Row ' + s.row : '\u2013';
+      $('rowSheet').textContent = s.sheetName || '\u00a0';
+      var st = STATE[s.state] || ['Ready', ''];
+      var chip = $('stateChip'); chip.textContent = st[0]; chip.className = 'chip ' + st[1];
+      $('statMatches').textContent = s.matchCount;
+      $('statCells').textContent = s.cellsProcessed;
+      $('resultText').textContent = describe(s);
+      $('perfServer').textContent = perf.server != null ? perf.server + ' ms' : '\u2013';
+      $('perfRtt').textContent = perf.rtt != null ? perf.rtt + ' ms' : '\u2013';
+      banner(s.error ? s.error : null);
+      $('btnClear').disabled = false; $('btnReapply').disabled = false;
+      tickAge();
+    }
+    function lastStatus_at() { return lastStatus ? lastStatus.at : -1; }
+
+    function tickAge() {
+      if (!lastApplied) { $('resultAge').textContent = ''; return; }
+      var s = Math.round((Date.now() - lastApplied) / 1000);
+      $('resultAge').textContent = s < 3 ? 'just now' : s < 60 ? s + 's ago' : Math.floor(s / 60) + 'm ago';
+    }
+    setInterval(tickAge, 1000);
+
+    function errText(err) { return 'Error: ' + (err && err.message ? err.message : String(err || 'unknown error')); }
+
+    $('btnClear').addEventListener('click', function () {
+      var b = this; b.disabled = true;
+      run().withSuccessHandler(function (r) { if (r && r.status) applyStatus(r.status, null, true); toast('Highlight cleared.', 'ok'); })
+        .withFailureHandler(function (e) { b.disabled = false; toast(errText(e), 'err'); })
+        .clearAllHighlightingSilent();
+    });
+    $('btnReapply').addEventListener('click', function () {
+      var b = this; b.disabled = true;
+      run().withSuccessHandler(function (r) { b.disabled = false; if (r && r.status) applyStatus(r.status, null, true); })
+        .withFailureHandler(function (e) { b.disabled = false; toast(errText(e), 'err'); })
+        .reapplyForSidebar();
+    });
+
+    // ------------------------------------------------------------------ adaptive polling
+    // The sidebar asks the server for the selection one call at a time (never overlapping).
+    // Right after a change it asks again almost immediately; when nothing changes it backs off.
+    function nextDelay() {
+      var idle = Date.now() - polling.lastChange;
+      if (idle < 8000) return 100;
+      if (idle < 60000) return 600;
+      return 1500;
+    }
+    function schedule(ms) { clearTimeout(polling.timer); polling.timer = setTimeout(poll, ms); }
+
+    function poll() {
+      if (polling.inFlight) return;
+      if (document.hidden) { schedule(1500); return; }
+      polling.inFlight = true;
+      var t0 = performance.now();
+      run().withSuccessHandler(function (s) {
+        polling.inFlight = false; polling.failures = 0;
+        if (s && s.busy) { schedule(200); return; }
+        if (s) { banner(s.error || null); applyStatus(s, performance.now() - t0, false); }
+        schedule(nextDelay());
+      }).withFailureHandler(function () {
+        polling.inFlight = false; polling.failures++;
+        if (polling.failures >= 2) banner('Cannot reach the spreadsheet. Retrying\u2026');
+        schedule(Math.min(8000, 1500 * polling.failures));
+      }).syncSelectionForSidebar();
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { polling.lastChange = Date.now(); schedule(0); } });
+    window.addEventListener('pagehide', function () { clearTimeout(polling.timer); });
+
+    // ------------------------------------------------------------------ start
+    run().withSuccessHandler(function (boot) {
+      saved = copy(boot.settings);
+      draft = copy(boot.settings);
+      info = boot.info || info;
+      $('loading').hidden = true;
+      $('master').disabled = false;
+      renderAll();
+      showTab('live');
+      if (boot.status) applyStatus(boot.status, null, true);
+      schedule(0);
+    }).withFailureHandler(function (err) {
+      $('loading').hidden = true;
+      banner(errText(err));
+    }).getBootstrapForSidebar();
+  })();
+  </script>
+</body>
+</html>

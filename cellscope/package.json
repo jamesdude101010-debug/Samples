@@ -1,0 +1,11 @@
+{
+  "name": "cellscope-apps-script",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CellScope 2 (Google Apps Script) with a simulated-environment test suite",
+  "scripts": {
+    "test": "node --test tests/engine.test.js tests/legacy-defects.test.js",
+    "test:sidebar": "node tests/sidebar.e2e.js",
+    "benchmark": "node --expose-gc tests/benchmark.js"
+  }
+}

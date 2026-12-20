@@ -56,7 +56,7 @@ public partial class App : System.Windows.Application
                 new WpfShellService(), theme, _log, new AppEnvironment(version, paths.Root, paths.LogFolder, paths.IsPortable), pdf);
 
             // Printing talks to Windows only through these three objects. Without a PDF engine there is no document to print, so Print stays disabled.
-            if (pdf is not null) _main.ConfigurePrinting(new PrintingServices(new WindowsPrinterService(), new WindowsPrintJobService(_log), new WpfPrintDialogHost()));
+            if (pdf is not null) _main.ConfigurePrinting(new PrintingServices(new WindowsPrinterService(), new WindowsPrintJobService(_log), new WpfPrintDialogHost(), new WpfUiDispatcher(Dispatcher)));
 
             _window = new MainWindow(_main, theme, settings.Current);
             MainWindow = _window;

@@ -27,7 +27,7 @@ public sealed partial class MainViewModel
         PrintViewModel? dialog = null;
         try
         {
-            dialog = new PrintViewModel(_pdf, handle, tab.FileName, viewer.PageCount, viewer.CurrentPage, _printing.Printers, _printing.Jobs);
+            dialog = new PrintViewModel(_pdf, handle, tab.FileName, viewer.PageCount, viewer.CurrentPage, _printing.Printers, _printing.Jobs, _printing.Ui);
             var submitted = await _printing.Host.ShowAsync(dialog);
             if (submitted) Notification = $"Sent \"{tab.FileName}\" to the printer.";
         }

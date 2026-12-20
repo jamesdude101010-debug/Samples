@@ -45,7 +45,22 @@ public interface IPrintDialogHost
     Task<bool> ShowAsync(PrintViewModel dialog);
 }
 
-public sealed record PrintingServices(IPrinterService Printers, IPrintJobService Jobs, IPrintDialogHost Host);
+/// <summary>
+/// Runs an action on the thread that owns the UI. Platform-independent code never captures a SynchronizationContext itself: the App supplies the real
+/// dispatcher, and without one (tests, other platforms) actions run at once on the calling thread.
+/// </summary>
+public interface IUiDispatcher
+{
+    void Post(Action action);
+}
+
+public sealed class InlineDispatcher : IUiDispatcher
+{
+    public static readonly InlineDispatcher Instance = new();
+    public void Post(Action action) => action();
+}
+
+public sealed record PrintingServices(IPrinterService Printers, IPrintJobService Jobs, IPrintDialogHost Host, IUiDispatcher? Ui = null);
 
 /// <summary>A failure with a message that can be shown as it is.</summary>
 public sealed class PrintException(string userMessage, Exception? inner = null) : Exception(userMessage, inner);

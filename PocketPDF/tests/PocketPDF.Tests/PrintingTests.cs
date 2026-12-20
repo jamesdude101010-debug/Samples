@@ -21,6 +21,7 @@ public sealed class PrintingTests
         public string? RequiredPassword;
         public PdfErrorCode? FailRender;
         public Func<int, bool>? CrashOnPage;
+        public Action<int>? RenderHook;                  // runs on the calling thread inside a render, to simulate a slow page
         private int _next = 1;
         public int RenderCount { get { lock (_l) return Renders.Count; } }
         public (int Page, double Scale, int Turns)[] Snapshot() { lock (_l) return Renders.ToArray(); }
@@ -52,6 +53,7 @@ public sealed class PrintingTests
         {
             Verify(h, i);
             lock (_l) Renders.Add((i + 1, scale, turns));
+            RenderHook?.Invoke(i + 1);
             if (FailRender is { } c) throw new PdfWorkerException(c, "render failed C:\\secret\\path.pdf");
             if (CrashOnPage?.Invoke(i + 1) == true) throw new PdfWorkerException(PdfErrorCode.WorkerCrashed, "crash");
             return Task.FromResult(new PdfBitmap(2, 2, 8, new byte[16]));
@@ -91,10 +93,32 @@ public sealed class PrintingTests
         public PrintResult? Result;
         public Exception? Throw;
         public TaskCompletionSource? Gate;
+        public bool DedicatedThread;                  // run on its own thread, as the real job does, so a busy thread pool cannot stall the job itself
         public async Task<PrintResult> PrintAsync(PrintJobRequest request, IProgress<int> progress, CancellationToken ct)
         {
             Requests.Add(request);
             if (Throw is not null) throw Throw;
+            if (DedicatedThread)
+            {
+                var tcs = new TaskCompletionSource<PrintResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+                new Thread(() =>
+                {
+                    try
+                    {
+                        for (var i = 0; i < request.Source.Count; i++)
+                        {
+                            if (i >= PullLimit) { Gate?.TrySetResult(); ct.WaitHandle.WaitOne(); }
+                            ct.ThrowIfCancellationRequested();
+                            var page = request.Source.GetPage(i, ct);
+                            lock (Pulled) Pulled.Add(page.Bitmap.Width);
+                            progress.Report(i + 1);
+                        }
+                        tcs.SetResult(Result ?? new PrintResult(PrintOutcome.Submitted));
+                    }
+                    catch (Exception ex) { tcs.SetException(ex); }
+                }) { IsBackground = true }.Start();
+                return await tcs.Task;
+            }
             await Task.Run(async () =>
             {
                 for (var i = 0; i < request.Source.Count; i++)
@@ -611,6 +635,149 @@ public sealed class PrintingTests
         Check.True(vm.PreviewBitmap is null);
         var count = pdf.RenderCount; await Task.Delay(100); Check.Equal(count, pdf.RenderCount);   // nothing keeps rendering after the dialog is gone
         vm.Dispose();                                                                              // second dispose is harmless
+    }
+
+
+    // ------------------------------------------------------------------ progress and cancellation (Windows failure of G32 — see docs/PHASE2G_G32_FIX_REPORT.md)
+
+    /// <summary>Queues UI updates instead of running them, like a dispatcher whose thread is busy. The test decides when (and in what order) they run.</summary>
+    private sealed class QueueDispatcher : IUiDispatcher
+    {
+        public readonly Queue<Action> Pending = new();
+        public void Post(Action action) { lock (Pending) Pending.Enqueue(action); }
+        public int Count { get { lock (Pending) return Pending.Count; } }
+        public void RunAll() { while (true) { Action a; lock (Pending) { if (Pending.Count == 0) return; a = Pending.Dequeue(); } a(); } }
+    }
+
+    private static async Task<(PrintViewModel Vm, FakePdf Pdf, FakeJobs Jobs)> Dialog2(int pages, IUiDispatcher? ui = null)
+    {
+        var pdf = new FakePdf { Pages = Enumerable.Repeat((612.0, 792.0), pages).ToList() };
+        var h = (await pdf.OpenAsync("x.pdf", null)).Handle;
+        var jobs = new FakeJobs();
+        var vm = new PrintViewModel(pdf, h, "doc.pdf", pages, 1, new FakePrinters(), jobs, ui) { PreviewDelay = TimeSpan.Zero, PrinterQueryTimeout = TimeSpan.FromSeconds(5) };
+        await vm.InitializeAsync(); await vm.PreviewIdle;
+        return (vm, pdf, jobs);
+    }
+
+    private static int PrintRenders(FakePdf pdf, int before) => pdf.Snapshot().Skip(before).Count(r => r.Scale > 2);
+
+    [Test] public async Task G48_progress_is_recorded_on_the_job_thread_and_applied_to_the_ui_property_only_through_the_dispatcher_in_order()
+    {
+        var ui = new QueueDispatcher();
+        var (vm, pdf, jobs) = await Dialog2(50, ui);
+        jobs.PullLimit = 4; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = vm.PrintAsync();
+        await jobs.Gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Check.Equal(0, vm.PagesDone);                         // the UI property is untouched by the job thread
+        Check.Equal(1, ui.Count);                             // four reports were coalesced into one queued update
+        ui.RunAll();
+        Check.Equal(4, vm.PagesDone);
+        vm.Cancel(); await run; vm.Dispose();
+    }
+
+    [Test] public async Task G49_progress_does_not_depend_on_the_thread_pool_or_on_a_synchronization_context()
+    {
+        var (vm, pdf, jobs) = await Dialog2(500);             // inline dispatcher: no context, as on Linux or in a plain test
+        jobs.DedicatedThread = true; jobs.PullLimit = 3; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new ManualResetEventSlim();
+        var blockers = Enumerable.Range(0, Environment.ProcessorCount * 2 + 8).Select(_ => Task.Run(() => release.Wait())).ToArray();   // keep the pool busy
+        try
+        {
+            var run = vm.PrintAsync();
+            var until = DateTime.UtcNow.AddSeconds(5);
+            while (vm.PagesDone < 3 && DateTime.UtcNow < until) Thread.Sleep(5);                   // synchronous wait: nothing here needs the pool
+            Check.Equal(3, vm.PagesDone);
+            vm.Cancel();
+            release.Set();
+            await run.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally { release.Set(); }
+        await Task.WhenAll(blockers);
+        Check.Equal(PrintDialogState.Ready, vm.State); vm.Dispose();
+    }
+
+    [Test] public async Task G50_progress_is_monotonic_and_complete_on_a_normal_job()
+    {
+        var (vm, pdf, jobs) = await Dialog2(40);
+        var seen = new List<int>(); vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PrintViewModel.PagesDone)) seen.Add(vm.PagesDone); };
+        await vm.PrintAsync();
+        Check.Equal(PrintDialogState.Done, vm.State);
+        Check.True(seen.Count > 0 && seen.Zip(seen.Skip(1)).All(p => p.Second >= p.First));
+        Check.Equal(40, vm.PagesDone); Check.Equal(40, jobs.Pulled.Count);
+        vm.Dispose();
+    }
+
+    [Test] public async Task G51_out_of_order_progress_reports_never_move_the_value_backwards()
+    {
+        var ui = new QueueDispatcher();
+        var (vm, pdf, jobs) = await Dialog2(10, ui);
+        jobs.PullLimit = 6; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = vm.PrintAsync(); await jobs.Gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        ui.RunAll(); Check.Equal(6, vm.PagesDone);
+        var sink = typeof(PrintViewModel).GetMethod("OnReported", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        foreach (var late in new[] { 2, 5, 1 }) sink.Invoke(vm, [late]);                           // stale reports arriving late
+        ui.RunAll(); Check.Equal(6, vm.PagesDone);
+        vm.Cancel(); await run; vm.Dispose();
+    }
+
+    [Test] public async Task G52_cancel_after_the_first_page_requests_no_more_pages()
+    {
+        var (vm, pdf, jobs) = await Dialog2(200);
+        jobs.PullLimit = 1; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var before = pdf.RenderCount;
+        var run = vm.PrintAsync(); await jobs.Gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        vm.CancelCommand.Execute(null); await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Check.Equal(1, PrintRenders(pdf, before)); Check.Equal(PrintDialogState.Ready, vm.State); Check.True(vm.CanPrint);
+        await Task.Delay(100); Check.Equal(1, PrintRenders(pdf, before));                         // and nothing arrives later
+        vm.Dispose();
+    }
+
+    [Test] public async Task G53_cancel_after_several_pages_requests_no_more_pages()
+    {
+        var (vm, pdf, jobs) = await Dialog2(200);
+        jobs.PullLimit = 7; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var before = pdf.RenderCount;
+        var run = vm.PrintAsync(); await jobs.Gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        vm.Cancel(); await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Check.Equal(7, PrintRenders(pdf, before)); Check.Equal(7, vm.PagesDone);
+        await Task.Delay(100); Check.Equal(7, PrintRenders(pdf, before));
+        vm.Dispose();
+    }
+
+    [Test] public async Task G54_cancel_during_a_slow_page_lets_that_page_finish_asks_for_no_further_page_and_leaves_the_dialog_usable()
+    {
+        var (vm, pdf, jobs) = await Dialog2(100);
+        var entered = new ManualResetEventSlim(); var proceed = new ManualResetEventSlim();
+        pdf.RenderHook = page => { if (page == 3) { entered.Set(); proceed.Wait(TimeSpan.FromSeconds(10)); } };
+        jobs.DedicatedThread = true;
+        var before = pdf.RenderCount;
+        var run = vm.PrintAsync();
+        Check.True(entered.Wait(TimeSpan.FromSeconds(10)));                                       // job thread is inside the render of page 3
+        vm.Cancel();                                                                               // must not block on the busy job thread
+        Check.True(vm.Message == "Cancelling…" && vm.State == PrintDialogState.Printing);
+        proceed.Set();
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Check.Equal(3, PrintRenders(pdf, before));                                                 // page 3 finished; page 4 was never requested
+        Check.Equal(PrintDialogState.Ready, vm.State); Check.True(vm.CanPrint && !vm.IsBusy);
+        pdf.RenderHook = null; jobs.DedicatedThread = false;
+        await vm.PrintAsync();                                                                     // the dialog works again
+        Check.Equal(PrintDialogState.Done, vm.State);
+        vm.Dispose();
+    }
+
+    [Test] public async Task G55_the_g32_scenario_is_stable_when_repeated()
+    {
+        for (var round = 0; round < 40; round++)
+        {
+            var (vm, pdf, jobs) = await Dialog2(500);
+            jobs.PullLimit = 3; jobs.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            var before = pdf.RenderCount;
+            var run = vm.PrintAsync(); await jobs.Gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await WaitFor(() => vm.PagesDone == 3, $"round {round}: progress reaches 3 (done={vm.PagesDone})");
+            vm.Cancel(); await run.WaitAsync(TimeSpan.FromSeconds(10));
+            Check.Equal(3, PrintRenders(pdf, before)); Check.Equal(PrintDialogState.Ready, vm.State);
+            vm.Dispose();
+        }
     }
 
     // ------------------------------------------------------------------ MainViewModel integration: tabs, encrypted PDFs

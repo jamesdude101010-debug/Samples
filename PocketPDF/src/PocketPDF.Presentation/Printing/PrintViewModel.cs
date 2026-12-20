@@ -24,9 +24,13 @@ public sealed class PrintViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _previewCts, _jobCts, _loadCts;
     private int _previewVersion, _capsVersion;
     private bool _disposed;
+    private readonly IUiDispatcher _ui;
+    private int _reported;          // highest page count reported by the job, written from any thread
+    private int _notifyPending;     // 1 while a UI update for _reported is queued
 
-    public PrintViewModel(IPdfDocumentService pdf, PdfDocumentHandle handle, string documentName, int pageCount, int currentPage, IPrinterService printers, IPrintJobService jobs)
+    public PrintViewModel(IPdfDocumentService pdf, PdfDocumentHandle handle, string documentName, int pageCount, int currentPage, IPrinterService printers, IPrintJobService jobs, IUiDispatcher? ui = null)
     {
+        _ui = ui ?? InlineDispatcher.Instance;
         _pdf = pdf; _handle = handle; _documentName = documentName; _pageCount = Math.Max(1, pageCount); _currentPage = Math.Clamp(currentPage, 1, _pageCount); _printers = printers; _jobs = jobs;
         PrintCommand = new RelayCommand(() => _ = PrintAsync(), () => CanPrint);
         CancelCommand = new RelayCommand(Cancel, () => State != PrintDialogState.Done);
@@ -347,15 +351,14 @@ public sealed class PrintViewModel : ObservableObject, IDisposable
         if (planError is not null) { Fail(planError); return; }
         _previewCts?.Cancel();
         var cts = _jobCts = new CancellationTokenSource();
-        Message = null; MessageIsError = false; PagesDone = 0; PagesTotal = plan.Count;
+        Message = null; MessageIsError = false; Volatile.Write(ref _reported, 0); PagesDone = 0; PagesTotal = plan.Count;
         State = PrintDialogState.Printing;
         PrintResult result;
         try
         {
             var source = await PdfPrintPageSource.CreateAsync(_pdf, _handle, plan, settings, caps);
             var request = new PrintJobRequest(_documentName, settings, caps, source, caps.DriverHandlesCopies ? settings.Copies : 1);
-            // Progress never goes backwards, even if callbacks arrive out of order.
-            var progress = new Progress<int>(n => { if (State == PrintDialogState.Printing && n > PagesDone) PagesDone = n; });
+            var progress = new ProgressSink(this);
             result = await _jobs.PrintAsync(request, progress, cts.Token);
         }
         catch (OperationCanceledException) { result = new PrintResult(PrintOutcome.Cancelled); }
@@ -363,6 +366,7 @@ public sealed class PrintViewModel : ObservableObject, IDisposable
         catch (PdfWorkerException ex) { result = new PrintResult(PrintOutcome.Failed, PdfPrintPageSource.Translate(ex).Message); }
         catch (Exception) { result = new PrintResult(PrintOutcome.Failed, "Printing failed. Nothing was sent to the printer, or the job was removed."); }
         finally { if (_jobCts == cts) _jobCts = null; cts.Dispose(); }
+        ApplyProgress();   // final value, on the caller's (UI) thread, whatever happened to queued updates
 
         switch (result.Outcome)
         {
@@ -374,6 +378,31 @@ public sealed class PrintViewModel : ObservableObject, IDisposable
             default:
                 Fail(result.Message ?? "Printing failed."); State = PrintDialogState.Failed; SchedulePreview(); break;
         }
+    }
+
+    /// <summary>
+    /// Receives progress from the job thread (the STA print thread in the app). The value is recorded at once with an atomic maximum, so it is never lost
+    /// and never goes backwards however the reports are scheduled; only the UI-bound property update is handed to the dispatcher, one pending update at a time.
+    /// </summary>
+    private sealed class ProgressSink(PrintViewModel owner) : IProgress<int>
+    {
+        public void Report(int pagesDone) => owner.OnReported(pagesDone);
+    }
+
+    private void OnReported(int n)
+    {
+        int current;
+        do { current = Volatile.Read(ref _reported); if (n <= current) return; }
+        while (Interlocked.CompareExchange(ref _reported, n, current) != current);
+        if (Interlocked.Exchange(ref _notifyPending, 1) == 0) _ui.Post(ApplyProgress);
+    }
+
+    private void ApplyProgress()
+    {
+        Volatile.Write(ref _notifyPending, 0);   // cleared first: a report that arrives from here on queues a new update
+        if (_disposed) return;
+        var n = Volatile.Read(ref _reported);
+        if (n > PagesDone) PagesDone = n;
     }
 
     public void Cancel()

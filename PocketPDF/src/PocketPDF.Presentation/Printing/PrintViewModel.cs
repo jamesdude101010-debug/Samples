@@ -354,7 +354,8 @@ public sealed class PrintViewModel : ObservableObject, IDisposable
         {
             var source = await PdfPrintPageSource.CreateAsync(_pdf, _handle, plan, settings, caps);
             var request = new PrintJobRequest(_documentName, settings, caps, source, caps.DriverHandlesCopies ? settings.Copies : 1);
-            var progress = new Progress<int>(n => { if (State == PrintDialogState.Printing) PagesDone = n; });
+            // Progress never goes backwards, even if callbacks arrive out of order.
+            var progress = new Progress<int>(n => { if (State == PrintDialogState.Printing && n > PagesDone) PagesDone = n; });
             result = await _jobs.PrintAsync(request, progress, cts.Token);
         }
         catch (OperationCanceledException) { result = new PrintResult(PrintOutcome.Cancelled); }

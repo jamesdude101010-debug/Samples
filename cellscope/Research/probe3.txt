@@ -1,0 +1,85 @@
+{
+ "lineCounts": {
+  "measured": [
+   5
+  ],
+  "estimated": [
+   217
+  ]
+ },
+ "zoomField": 1,
+ "dpr": 0.9375,
+ "cellRect": {
+  "x": 214.60000610351562,
+  "y": 208.933349609375,
+  "w": 299.73338425159454,
+  "h": 22.39999496936798,
+  "src": "range-border pieces (full rectangle)"
+ },
+ "textLength": 1407,
+ "canvasScale": [
+  0.9374999579570489,
+  0.9374999322491232
+ ],
+ "linesMeasured": 1,
+ "estimateFont": "13.333px Arial",
+ "stats": {
+  "words_compared": 4,
+  "abs_err_x0": {
+   "median": 2.13,
+   "p95": 97.43,
+   "max": 97.43
+  },
+  "abs_err_x1": {
+   "median": 96.92,
+   "p95": 152.75,
+   "max": 152.75
+  }
+ },
+ "fit": {
+  "scale_a": 1.4961,
+  "offset_b": -125.85
+ },
+ "rows": [
+  {
+   "line": 0,
+   "word": "Roku,",
+   "measured_x0": 219.73,
+   "est_x0": 217.6,
+   "err_x0": -2.13,
+   "measured_x1": 251.73,
+   "est_x1": 252.42,
+   "err_x1": 0.69
+  },
+  {
+   "line": 0,
+   "word": "Inc.",
+   "measured_x0": 258.13,
+   "est_x0": 256.13,
+   "err_x0": -2.01,
+   "measured_x1": 277.33,
+   "est_x1": 277.61,
+   "err_x1": 0.28
+  },
+  {
+   "line": 0,
+   "word": "(ticker:ROKU,market_cap:10.7B,theme:TV",
+   "measured_x0": 282.67,
+   "est_x0": 281.31,
+   "err_x0": -1.35,
+   "measured_x1": 436.27,
+   "est_x1": 533.19,
+   "err_x1": 96.92
+  },
+  {
+   "line": 0,
+   "word": "streaming",
+   "measured_x0": 439.47,
+   "est_x0": 536.89,
+   "err_x0": 97.43,
+   "measured_x1": 442.67,
+   "est_x1": 595.42,
+   "err_x1": 152.75
+  }
+ ]
+}

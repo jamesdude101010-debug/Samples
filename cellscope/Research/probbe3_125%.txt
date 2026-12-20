@@ -1,0 +1,125 @@
+{
+ "lineCounts": {
+  "measured": [
+   9
+  ],
+  "estimated": [
+   153
+  ]
+ },
+ "zoomField": 1.25,
+ "dpr": 0.9375,
+ "cellRect": {
+  "x": 560.4666748046875,
+  "y": 277.933349609375,
+  "w": 374.40004074573517,
+  "h": 27.733323216438293,
+  "src": "range-border pieces (full rectangle)"
+ },
+ "textLength": 1086,
+ "canvasScale": [
+  0.9374999579570489,
+  0.9374999322491232
+ ],
+ "linesMeasured": 1,
+ "estimateFont": "16.6663px Arial",
+ "stats": {
+  "words_compared": 8,
+  "abs_err_x0": {
+   "median": 42.93,
+   "p95": 71.16,
+   "max": 71.16
+  },
+  "abs_err_x1": {
+   "median": 46.72,
+   "p95": 108.54,
+   "max": 108.54
+  }
+ },
+ "fit": {
+  "scale_a": 1.0768,
+  "offset_b": -25.27
+ },
+ "rows": [
+  {
+   "line": 0,
+   "word": "OneBeacon",
+   "measured_x0": 566.4,
+   "est_x0": 564.22,
+   "err_x0": -2.18,
+   "measured_x1": 651.73,
+   "est_x1": 652.21,
+   "err_x1": 0.48
+  },
+  {
+   "line": 0,
+   "word": "Insurance",
+   "measured_x0": 659.2,
+   "est_x0": 656.84,
+   "err_x0": -2.36,
+   "measured_x1": 660.27,
+   "est_x1": 730,
+   "err_x1": 69.74
+  },
+  {
+   "line": 0,
+   "word": "Group,",
+   "measured_x0": 663.47,
+   "est_x0": 734.63,
+   "err_x0": 71.16,
+   "measured_x1": 730.67,
+   "est_x1": 785.56,
+   "err_x1": 54.9
+  },
+  {
+   "line": 0,
+   "word": "the",
+   "measured_x0": 736,
+   "est_x0": 790.19,
+   "err_x0": 54.19,
+   "measured_x1": 785.07,
+   "est_x1": 813.35,
+   "err_x1": 28.29
+  },
+  {
+   "line": 0,
+   "word": "brand",
+   "measured_x0": 791.47,
+   "est_x0": 817.98,
+   "err_x0": 26.51,
+   "measured_x1": 813.87,
+   "est_x1": 860.59,
+   "err_x1": 46.72
+  },
+  {
+   "line": 0,
+   "word": "for",
+   "measured_x0": 820.27,
+   "est_x0": 865.22,
+   "err_x0": 44.95,
+   "measured_x1": 860.8,
+   "est_x1": 884.66,
+   "err_x1": 23.86
+  },
+  {
+   "line": 0,
+   "word": "Intact",
+   "measured_x0": 866.13,
+   "est_x0": 889.29,
+   "err_x0": 23.16,
+   "measured_x1": 885.33,
+   "est_x1": 930.04,
+   "err_x1": 44.7
+  },
+  {
+   "line": 0,
+   "word": "Financial",
+   "measured_x0": 891.73,
+   "est_x0": 934.67,
+   "err_x0": 42.93,
+   "measured_x1": 892.8,
+   "est_x1": 1001.34,
+   "err_x1": 108.54
+  }
+ ]
+}

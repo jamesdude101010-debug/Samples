@@ -1,0 +1,7094 @@
+{
+ "snapshot": {
+  "url": "/spreadsheets/d/1a2aZySV0YwldtJPmFTrjDCR",
+  "dpr": 0.9375,
+  "viewport": [
+   552,
+   980
+  ],
+  "zoomHint": 1.01,
+  "canvases": [
+   {
+    "rect": [
+     0,
+     142,
+     540,
+     788
+    ],
+    "size": [
+     506,
+     739
+    ],
+    "chain": "canvas < div#0-grid-table-container < div#0-grid-container.grid-container < div#waffle-grid-container < div#docs-editor < div#docs-editor-container"
+   }
+  ],
+  "svgCount": 17,
+  "editable": [
+   {
+    "el": "input.docs-title-input",
+    "visible": true,
+    "rect": [
+     54,
+     22,
+     44,
+     24
+    ],
+    "role": null,
+    "aria": "Rename",
+    "value": "for_test",
+    "chain": "input.docs-title-input < div.docs-title-input-wrapper < div#docs-title-widget.docs-title-widget.goog-inline-block < div.docs-title-outer.docs-title-inline-rename < div#docs-titlebar < div#docs-titlebar-container.docs-branding-spreadsheets.docs-grille-gm3.docs-titlebar-collapsed"
+   },
+   {
+    "el": "input.docs-omnibox-input.jfk-textinput.assisted-actions-toolbar-omnibox.label-input-label",
+    "visible": true,
+    "rect": [
+     25,
+     71,
+     44,
+     28
+    ],
+    "role": "combobox",
+    "aria": "Menus",
+    "value": "",
+    "chain": "input.docs-omnibox-input.jfk-textinput.assisted-actions-toolbar-omnibox.label-input-label < div.docs-omnibox-autocomplete < div#docs-omnibox-toolbar.goog-toolbar.assisted-actions.docs-omnibox-parent < div#docs-primary-toolbars.docs-collapsable-toolbar < div#docs-toolbar-wrapper.docs-main-toolbars < div#docs-bars"
+   },
+   {
+    "el": "input.goog-toolbar-combo-button-input.jfk-textinput",
+    "visible": true,
+    "rect": [
+     194,
+     72,
+     48,
+     28
+    ],
+    "role": null,
+    "aria": "Zoom",
+    "value": "100%",
+    "chain": "input.goog-toolbar-combo-button-input.jfk-textinput < div.goog-inline-block.goog-toolbar-combo-button-caption < div.goog-toolbar-combo-button-inner-box.goog-inline-block < div.goog-toolbar-combo-button-outer-box.goog-inline-block < div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block < div#docs-toolbar.goog-toolbar"
+   },
+   {
+    "el": "input#t-name-box.jfk-textinput.waffle-name-box",
+    "visible": true,
+    "rect": [
+     8,
+     118,
+     74,
+     19
+    ],
+    "role": null,
+    "aria": null,
+    "value": "E4",
+    "chain": "input#t-name-box.jfk-textinput.waffle-name-box < div.waffle-name-box-container < div#formula-bar-name-box-wrapper.name-box-enabled.formula-bar-with-name-box-wrapper.FormulaBarContainerFormulaBarWrapperWithSummarizeButton < div#formula-bar-container.FormulaBarContainerSummarizeButtonRight < div#docs-additional-bars < div#docs-chrome.docs-material.companion-enabled"
+   },
+   {
+    "el": "div.cell-input",
+    "visible": true,
+    "rect": [
+     137,
+     115,
+     161,
+     26
+    ],
+    "role": "textbox",
+    "aria": null,
+    "value": "Retractable Technologies, Inc. (ticker:R",
+    "chain": "div.cell-input < div#t-formula-bar-input < div < div#t-formula-bar-input-container < div#formula-bar.formula-bar < div#formula-bar-name-box-wrapper.name-box-enabled.formula-bar-with-name-box-wrapper.FormulaBarContainerFormulaBarWrapperWithSummarizeButton"
+   },
+   {
+    "el": "input.addRowsInput.jfk-textinput",
+    "visible": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "role": null,
+    "aria": "Number of rows to add",
+    "value": "1000",
+    "chain": "input.addRowsInput.jfk-textinput < div.addRowsWidget-ltr < div < div.waffle-footer-container < div.grid-table-container < div#0-grid-table-container"
+   },
+   {
+    "el": "div#waffle-rich-text-editor.cell-input.editable",
+    "visible": false,
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "role": "combobox",
+    "aria": null,
+    "value": "",
+    "chain": "div#waffle-rich-text-editor.cell-input.editable < div.input-box < div < body.docs-gm.docsCommonWiz.docs-material.docs-grille-gm3 < html"
+   },
+   {
+    "el": "input.goog-toolbar-combo-button-input.jfk-textinput",
+    "visible": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "role": null,
+    "aria": "Font size",
+    "value": "10",
+    "chain": "input.goog-toolbar-combo-button-input.jfk-textinput < div.goog-inline-block.goog-toolbar-combo-button-caption < div.goog-toolbar-combo-button-inner-box.goog-inline-block < div.goog-toolbar-combo-button-outer-box.goog-inline-block < div#fontSizeSelect.docs-font-size-inc-dec-combobox.goog-toolbar-combo-button.goog-inline-block < div.goog-toolbar.goog-toolbar-horizontal.docs-material.docs-toolbar-more-toolbar"
+   },
+   {
+    "el": "textarea.trix-offscreen",
+    "visible": true,
+    "rect": [
+     -10000,
+     -10000,
+     176,
+     36
+    ],
+    "role": null,
+    "aria": null,
+    "value": "",
+    "chain": "textarea.trix-offscreen < body.docs-gm.docsCommonWiz.docs-material.docs-grille-gm3 < html"
+   },
+   {
+    "el": "input.waffle-range-selection-input.label-input-label",
+    "visible": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "role": null,
+    "aria": "Cell range:",
+    "value": "",
+    "chain": "input.waffle-range-selection-input.label-input-label < div.waffle-range-selection-container < div.waffle-range-selection-holder.docs-material < div.waffle-range-selection-picker-input-wrapper < div < div.waffle-chip-extraction-sidebar-extract-source-range-selector"
+   },
+   {
+    "el": "input.waffle-range-selection-input.label-input-label",
+    "visible": false,
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "role": null,
+    "aria": "Cell range:",
+    "value": "",
+    "chain": "input.waffle-range-selection-input.label-input-label < div.waffle-range-selection-container < div.waffle-range-selection-holder.docs-material < div.waffle-range-selection-picker-input-wrapper < div < div.waffle-chip-extraction-sidebar-extract-destination-range-selector"
+   }
+  ],
+  "roles": {
+   "grid": 0,
+   "gridcell": 0,
+   "row": 0,
+   "columnheader": 0,
+   "rowheader": 0,
+   "textbox": 1,
+   "status": 1,
+   "alert": 1
+  },
+  "liveRegions": [
+   {
+    "el": "div#docs-butterbar-container.docs-butterbar-container",
+    "live": "assertive",
+    "rect": [
+     0,
+     32,
+     553,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div#docs-file-level-banner",
+    "live": "assertive",
+    "rect": [
+     0,
+     0,
+     553,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div#docs-full-bleed-notification-banner",
+    "live": "assertive",
+    "rect": [
+     0,
+     0,
+     553,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div#docs-info.docs-titlebar-badge.goog-inline-block",
+    "live": "polite",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": " "
+   },
+   {
+    "el": "div#docs-activity-indicator.goog-inline-block",
+    "live": "polite",
+    "rect": [
+     198,
+     36,
+     4,
+     3
+    ],
+    "text": ""
+   },
+   {
+    "el": "div#docs-chat-message-a11y.docs-offscreen-z-index",
+    "live": "polite",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div#t-formula-bar-progress-bar-inner.jfk-progressBar-blocking.progress-bar-horizontal",
+    "live": "polite",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div.waffle-spinner-message-container",
+    "live": "assertive",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": "Loading…"
+   },
+   {
+    "el": "div.apps-toast",
+    "live": "polite",
+    "rect": [
+     0,
+     1180,
+     227,
+     0
+    ],
+    "text": ""
+   },
+   {
+    "el": "div.jfk-tooltip",
+    "live": "polite",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": "Calculating formulas…"
+   },
+   {
+    "el": "div#placeholder-msg-until-sr-enabled",
+    "live": "assertive",
+    "rect": [
+     0,
+     -1,
+     1,
+     1
+    ],
+    "text": "To enable screen reader support, press Ctrl+Alt+Z To learn about keyboard shortc"
+   },
+   {
+    "el": "div#goog-lr-28",
+    "live": "polite",
+    "rect": [
+     0,
+     -1000,
+     83,
+     1
+    ],
+    "text": "Banner hidden"
+   },
+   {
+    "el": "div#sharing-aria-speakable.sharing-aria-region",
+    "live": "assertive",
+    "rect": [
+     0,
+     -1000,
+     0,
+     1
+    ],
+    "text": ""
+   },
+   {
+    "el": "div.waffle-spinner-message-container",
+    "live": "assertive",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": "Loading…"
+   }
+  ],
+  "nameBoxCandidates": [
+   {
+    "el": "input#t-name-box.jfk-textinput.waffle-name-box",
+    "text": "E4",
+    "rect": [
+     8,
+     118,
+     74,
+     19
+    ]
+   }
+  ],
+  "iframes": [
+   {
+    "el": "iframe",
+    "rect": [
+     0,
+     -1287,
+     119,
+     119
+    ],
+    "visible": true
+   },
+   {
+    "el": "iframe",
+    "rect": [
+     0,
+     -1287,
+     119,
+     119
+    ],
+    "visible": true
+   },
+   {
+    "el": "iframe#apiproxy076f4e0c8ef198748dc7261078331802aa19085b0.2644290466",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "visible": false
+   },
+   {
+    "el": "iframe",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "visible": false
+   },
+   {
+    "el": "iframe",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "visible": false
+   },
+   {
+    "el": "iframe#I__HC_94253229",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "visible": false
+   },
+   {
+    "el": "iframe#hfcr",
+    "rect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "visible": false
+   }
+  ],
+  "domNodeCount": 2741
+ },
+ "log": [
+  {
+   "t": 684.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.resizer@class x1"
+   ]
+  },
+  {
+   "t": 959,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@class x2",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x1"
+   ]
+  },
+  {
+   "t": 971.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-toolbar.goog-toolbar@aria-activedescendant x1",
+    "attributes:div#moreButton.docs-toolbar-more-button.goog-inline-block.docs-toolbar-more-button-disabled.goog-toolbar-button@class x1"
+   ]
+  },
+  {
+   "t": 977.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-toolbar.goog-toolbar@aria-activedescendant x1",
+    "attributes:div#moreButton.docs-toolbar-more-button.goog-inline-block.docs-toolbar-more-button-disabled.goog-toolbar-button@class x1"
+   ]
+  },
+  {
+   "t": 978.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-revisions-appbarbutton.goog-inline-block.jfk-button.jfk-button-standard.docs-appbar-circle-button@class x1"
+   ]
+  },
+  {
+   "t": 983.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-revisions-appbarbutton.goog-inline-block.jfk-button.jfk-button-standard.docs-appbar-circle-button@class x1"
+   ]
+  },
+  {
+   "t": 1167.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x1"
+   ]
+  },
+  {
+   "t": 8115.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.grid-table-container@style x4",
+    "attributes:div.grid-table-container.fixed-table-container@style x2",
+    "attributes:div.goog-inline-block.grid4-inner-container@style x6",
+    "attributes:div.goog-inline-block.fixed4-inner-container@style x2",
+    "attributes:canvas@style x4"
+   ]
+  },
+  {
+   "t": 8513.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.goog-inline-block.jfk-button.jfk-button-action.docs-titlebar-button@class x1"
+   ]
+  },
+  {
+   "t": 8521.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.goog-inline-block.jfk-button.jfk-button-action.docs-titlebar-button@class x1"
+   ]
+  },
+  {
+   "t": 8548.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@class x2",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x2"
+   ]
+  },
+  {
+   "t": 8549.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.resizer.resizer-hover@class x1",
+    "attributes:div.resizer-vertical-container@style x1",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x1"
+   ]
+  },
+  {
+   "t": 8557.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.resizer@class x1"
+   ]
+  },
+  {
+   "t": 9251.1,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input"
+   }
+  },
+  {
+   "t": 9272.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.grid-table-container@style x4",
+    "attributes:div.grid-table-container.fixed-table-container@style x2",
+    "attributes:div.goog-inline-block.grid4-inner-container@style x6",
+    "attributes:div.goog-inline-block.fixed4-inner-container@style x2",
+    "attributes:canvas@style x4"
+   ]
+  },
+  {
+   "t": 9272.5,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input"
+   }
+  },
+  {
+   "t": 9275.2,
+   "type": "mousedown",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 9295.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x2",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x2",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 9299.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9300.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9303.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9305.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9336.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9338.9,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9391.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-format-text-clip-20@class x4",
+    "childList:div#:24.goog-toolbar-menu-button-caption.goog-inline-block x2",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-selected x1",
+    "attributes:div#docs-font-family.goog-toolbar-select.goog-toolbar-menu-button.goog-inline-block@aria-activedescendant x1",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-label x1",
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 9405.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9425.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9427.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C2@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 9454.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection@style x4",
+    "attributes:div.range-border.selection-border@style x20",
+    "attributes:div@style x3"
+   ]
+  },
+  {
+   "t": 9497.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 10543.7,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input",
+    "key": "ArrowDown"
+   }
+  },
+  {
+   "t": 10558.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.range-border.selection-border@style x20",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 10567,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10598.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10656.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 10704.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10755,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 10764,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input",
+    "key": "ArrowDown"
+   }
+  },
+  {
+   "t": 10776.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 10785.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10816.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10877.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 10919.9,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "C4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 10972.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 11187.4,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input",
+    "key": "ArrowRight"
+   }
+  },
+  {
+   "t": 11196.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 11206.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11239.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11297.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 11341.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11392.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 11476.5,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 11487.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 11495.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11530.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11587.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 11635.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11683,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 11847.4,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 11903.3,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "childList:div.overlay-container-ltr x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x3",
+    "attributes:div@style x1"
+   ]
+  },
+  {
+   "t": 11913.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#waffle-arg-help-popup-v1.waffle-unified-formula-help-argument-help-container@style x1",
+    "childList:body.docs-gm.docsCommonWiz.docs-material.docs-grille-gm3 x2",
+    "attributes:div.waffle-named-formulas-assistance-promo-close-button.docs-material.waffle-named-formulas-assistance-promo-close-button-wrapper@class x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-close-button.docs-material.waffle-named-formulas-assistance-promo-close-button-wrapper@style x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-details-container.waffle-ui-text-link-button@class x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-details-container.waffle-ui-text-link-button@style x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-details-container.waffle-ui-text-link-button@aria-label x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-menu-button.docs-material.waffle-named-formulas-assistance-promo-menu-button-wrapper@class x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-menu-button.docs-material.waffle-named-formulas-assistance-promo-menu-button-wrapper@style x1",
+    "attributes:div.waffle-named-formulas-assistance-promo@aria-label x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-menu-button.docs-material.waffle-named-formulas-assistance-promo-menu-button-wrapper@aria-label x1",
+    "attributes:div.waffle-named-formulas-assistance-promo-close-button.docs-material.waffle-named-formulas-assistance-promo-close-button-wrapper@aria-label x1"
+   ]
+  },
+  {
+   "t": 11958,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     211,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11960.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     211,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 11999.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     211,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12242,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.goog-inline-block.goog-toolbar-combo-button-caption@aria-label x2",
+    "attributes:div#fontSizeSelect.docs-font-size-inc-dec-combobox.goog-toolbar-combo-button.goog-inline-block@aria-label x1",
+    "childList:div.cell-input x1"
+   ]
+  },
+  {
+   "t": 12245.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-ltr.goog-toolbar-toggle-button.goog-toolbar-button.goog-inline-block.goog-toolbar-button-checked@class x1"
+   ]
+  },
+  {
+   "t": 12401.1,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 12413.1,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 12431.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x4",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 12438.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12440.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12454,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12466.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12532,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-ltr.goog-toolbar-toggle-button.goog-toolbar-button.goog-inline-block@class x1",
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 12555.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12567.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12634.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 12678.3,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 12688.8,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x1",
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block.goog-toolbar-combo-button-disabled@class x1"
+   ]
+  },
+  {
+   "t": 12693.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-unified-formula-help-wrapper-v2ui.waffle-unified-formula-help-wrapper.waffle-formula-help-above-cell@style x3",
+    "attributes:div.waffle-named-formulas-assistance-promo@style x7"
+   ]
+  },
+  {
+   "t": 12704.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     232,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12732.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     232,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12835.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     352,
+     232,
+     182,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 12964.3,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 12973.6,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 12991.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x2",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 13002.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13004.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13017.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13030.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13091.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 13118.7,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13126.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13197.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 13746.1,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowRight"
+   }
+  },
+  {
+   "t": 13774.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#fixed_right.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x2",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 13780.1,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-x"
+   }
+  },
+  {
+   "t": 13785.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13788.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13800.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13833.9,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13883.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 13900.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13934,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 13969.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 13998.9,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowDown"
+   }
+  },
+  {
+   "t": 14011.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 14021.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14052,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14117.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 14153.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14206.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 14302.9,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 14322.7,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x1",
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block.goog-toolbar-combo-button-disabled@class x1"
+   ]
+  },
+  {
+   "t": 14327.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-unified-formula-help-wrapper-v2ui.waffle-unified-formula-help-wrapper.waffle-formula-help-above-cell@style x4",
+    "attributes:div.waffle-named-formulas-assistance-promo@style x8"
+   ]
+  },
+  {
+   "t": 14337.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     440,
+     275,
+     78,
+     2016
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14356,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     440,
+     275,
+     78,
+     2016
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14458.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     440,
+     275,
+     78,
+     2016
+    ],
+    "nameBox": [
+     "E6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 14655.3,
+   "type": "mutations",
+   "detail": [
+    "childList:div.cell-input x1"
+   ]
+  },
+  {
+   "t": 15525.6,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 15529.5,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 15540.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 15547.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15550.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15586.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15587.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15652.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 15684.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15686.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "E7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15747,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 15876.6,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowLeft"
+   }
+  },
+  {
+   "t": 15888.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 15901.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15931.4,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 15988.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 16030.1,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16083.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 16342.7,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 16358.5,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x1",
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block.goog-toolbar-combo-button-disabled@class x1"
+   ]
+  },
+  {
+   "t": 16362.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-unified-formula-help-wrapper-v2ui.waffle-unified-formula-help-wrapper.waffle-formula-help-above-cell@style x4",
+    "attributes:div.waffle-named-formulas-assistance-promo@style x8"
+   ]
+  },
+  {
+   "t": 16376.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     296,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16395.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     296,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16496.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     296,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16617.6,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 16625,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 16639.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x2",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 16649.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16652.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16669.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16677.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16740.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-format-text-overflow-20@class x4",
+    "childList:div#:24.goog-toolbar-menu-button-caption.goog-inline-block x4",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-label x4",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-selected x2",
+    "attributes:div#docs-font-family.goog-toolbar-select.goog-toolbar-menu-button.goog-inline-block@aria-activedescendant x2",
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 16783.9,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16786.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D8@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16848.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 16923.6,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 16933.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 16939.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 16978.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17035.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-format-text-clip-20@class x4",
+    "childList:div#:24.goog-toolbar-menu-button-caption.goog-inline-block x2",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-label x2",
+    "attributes:div#:24.goog-toolbar-menu-button-caption.goog-inline-block@aria-selected x1",
+    "attributes:div#docs-font-family.goog-toolbar-select.goog-toolbar-menu-button.goog-inline-block@aria-activedescendant x1",
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 17076.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D7@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17133.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 17152.3,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 17161.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 17172.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17206,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D6@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17261.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 17302.2,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 17310.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 17323.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17329,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17356.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17410,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 17456.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17503.7,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 17516.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 17525.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17556.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17615,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 17657.1,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17659.3,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "ArrowUp"
+   }
+  },
+  {
+   "t": 17668.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x2",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "childList:div.cell-input x1",
+    "attributes:div.cell-input@contenteditable x1",
+    "attributes:div.cell-input@class x1",
+    "attributes:div#formula-bar.formula-bar@class x1"
+   ]
+  },
+  {
+   "t": 17676.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17711.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17769.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 17813.9,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17863.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 17945.7,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 17955.4,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x1",
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block.goog-toolbar-combo-button-disabled@class x1"
+   ]
+  },
+  {
+   "t": 17960.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-unified-formula-help-wrapper-v2ui.waffle-unified-formula-help-wrapper.waffle-formula-help-above-cell@style x3",
+    "attributes:div.waffle-named-formulas-assistance-promo@style x7"
+   ]
+  },
+  {
+   "t": 17970.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     211,
+     195,
+     30
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 17999,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     211,
+     195,
+     30
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18101,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     211,
+     195,
+     30
+    ],
+    "nameBox": [
+     "D3@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18156.9,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 18164.8,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 18178.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x2",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 18187.3,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18189.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18210.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18218.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18278.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 18310.1,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18317.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18321.4,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 18330.8,
+   "type": "mutations",
+   "detail": [
+    "childList:div#waffle-rich-text-editor.cell-input.editable x4",
+    "attributes:div.input-box@style x23",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x9",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@contenteditable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x1",
+    "attributes:svg.docs-sheet-comment-indicator@class x1",
+    "attributes:div.selection-border-cover@style x1",
+    "attributes:div@style x1",
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block.goog-toolbar-combo-button-disabled@class x1"
+   ]
+  },
+  {
+   "t": 18336.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-unified-formula-help-wrapper-v2ui.waffle-unified-formula-help-wrapper.waffle-formula-help-above-cell@style x3",
+    "attributes:div.waffle-named-formulas-assistance-promo@style x7"
+   ]
+  },
+  {
+   "t": 18345.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     232,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18374.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     232,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18375.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 18486.2,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     339,
+     232,
+     195,
+     45
+    ],
+    "nameBox": [
+     "D4@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18567.3,
+   "type": "keydown",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable",
+    "key": "Enter"
+   }
+  },
+  {
+   "t": 18576,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 18591.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#t-zoom.docs-toolbar-zoom-combobox.goog-toolbar-combo-button.goog-inline-block@class x1",
+    "attributes:div.input-box@style x1",
+    "attributes:div.input-box@class x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@aria-label x1",
+    "childList:div.cell-input x2",
+    "childList:div#waffle-rich-text-editor.cell-input.editable x1",
+    "attributes:div#waffle-rich-text-editor.cell-input.editable@style x2",
+    "attributes:div.selection-border-cover@style x2",
+    "attributes:div@style x3",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:input#t-name-box.jfk-textinput.waffle-name-box@class x1",
+    "attributes:div.cell-input@contenteditable x1"
+   ]
+  },
+  {
+   "t": 18600.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18602.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18621.4,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18629.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18691.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.docs-icon-img-container.docs-icon-img.docs-icon-align-left-20@class x4"
+   ]
+  },
+  {
+   "t": 18721.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18729,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 18796.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.waffle-quicksum-container@style x2"
+   ]
+  },
+  {
+   "t": 19317.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@class x2",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x2"
+   ]
+  },
+  {
+   "t": 19319.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.resizer.resizer-hover@class x1",
+    "attributes:div.resizer-vertical-container@style x1",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x1"
+   ]
+  },
+  {
+   "t": 19327.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.resizer@class x1"
+   ]
+  },
+  {
+   "t": 19330.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@class x2",
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x2"
+   ]
+  },
+  {
+   "t": 19336.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-toolbar.goog-toolbar@aria-activedescendant x1",
+    "attributes:div#t-paintformat.goog-toolbar-toggle-button.goog-toolbar-button.goog-inline-block.goog-toolbar-button-hover@class x1"
+   ]
+  },
+  {
+   "t": 19342.4,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-toolbar.goog-toolbar@aria-activedescendant x1",
+    "attributes:div#t-paintformat.goog-toolbar-toggle-button.goog-toolbar-button.goog-inline-block@class x1"
+   ]
+  },
+  {
+   "t": 19349.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-star.docs-titlebar-badge.goog-inline-block.goog-control.goog-control-hover@class x1"
+   ]
+  },
+  {
+   "t": 19356,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-star.docs-titlebar-badge.goog-inline-block.goog-control@class x1"
+   ]
+  },
+  {
+   "t": 19533.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.jfk-freestanding-menu-button.waffle-kennedy-column-menu-button@style x1"
+   ]
+  },
+  {
+   "t": 26835.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#docs-revisions-appbarbutton.goog-inline-block.jfk-button.jfk-button-standard.docs-appbar-circle-button@aria-label x1"
+   ]
+  },
+  {
+   "t": 28546,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.grid-table-container@style x4",
+    "attributes:div.grid-table-container.fixed-table-container@style x2",
+    "attributes:div.goog-inline-block.grid4-inner-container@style x6",
+    "attributes:div.goog-inline-block.fixed4-inner-container@style x2",
+    "attributes:canvas@style x4"
+   ]
+  },
+  {
+   "t": 28550.5,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 28552.4,
+   "type": "focusin",
+   "detail": {
+    "target": "div#waffle-rich-text-editor.cell-input.editable"
+   }
+  },
+  {
+   "t": 28557.3,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28565.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28612.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28613.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28709.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28712.7,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 28907.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.goog-inline-block.jfk-button.jfk-button-action.docs-titlebar-button@class x1"
+   ]
+  },
+  {
+   "t": 28914.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.goog-inline-block.jfk-button.jfk-button-action.docs-titlebar-button@class x1"
+   ]
+  },
+  {
+   "t": 28938.6,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.freezebar.freezebar-hover@class x1"
+   ]
+  },
+  {
+   "t": 28945.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div.freezebar@class x1"
+   ]
+  },
+  {
+   "t": 29318,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29332.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29337.4,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29340,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29345.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29350.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29350.7,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29352.4,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29356,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x3",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29360.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29362.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29363.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29365.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29366.5,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29366.9,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29370.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29371.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29372.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29386.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29388.1,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29391,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29392.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29393.2,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29399.3,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29403.1,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29405.3,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29407.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29409.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29410.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29411.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29415.7,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29418.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29419.9,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29422.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29424.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29425.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29426,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29432.2,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29434.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29436.7,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29439.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29442.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29443.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29449.1,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29452.2,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29454.2,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29456.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29457.9,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29459,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29460.4,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29465.6,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29468.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29473.1,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29474.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29477,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29478.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29497.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29499.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29499.8,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29500.7,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29503.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29506.9,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29508.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29509.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29511.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29515.3,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29517.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29517.4,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29519.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29520.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29521.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29522.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29523.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29524.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29525.4,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29526.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29534.8,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29536.4,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29538.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29539.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29539.8,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29543.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29547.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29549,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29550.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29551.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29554,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29555.1,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29555.4,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29558.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29563,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29564.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29565.7,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29565.8,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29568.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29569.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29570.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29571.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29572.4,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29574.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29578.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29582.7,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29584.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29585.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29587.9,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29591.5,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29595.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29596.8,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29597.8,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29599.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29599.6,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29601.3,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29602.3,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29603.3,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29604.5,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29607.7,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1"
+   ]
+  },
+  {
+   "t": 29612.3,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29613.7,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29615.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29616.5,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29618.4,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29619.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29620.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29620.9,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29623.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x4",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x2"
+   ]
+  },
+  {
+   "t": 29628,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29630.2,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29632.6,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29634.9,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29635.9,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29637.8,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29641.9,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x3",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29647.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29649.2,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29649.3,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29651.5,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29652.5,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29653.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29654.6,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29654.9,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29658.3,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.overlay-container-ltr@style x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29662.2,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29663.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29664.9,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29665.9,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29668.7,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29669.8,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29671.5,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29673.6,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29674,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  },
+  {
+   "t": 29677,
+   "type": "mutations",
+   "detail": [
+    "attributes:div#scrollable_left_0.uberlay@style x1",
+    "attributes:div#scrollable_right_0.uberlay@style x1",
+    "attributes:div.ritz-tab-to-convert-bubble@style x1",
+    "attributes:div.postpaste-parent.docs-material@style x1",
+    "attributes:div.selection-border-cover@style x1"
+   ]
+  },
+  {
+   "t": 29681.4,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29682.7,
+   "type": "wheel",
+   "detail": {
+    "target": "div.goog-inline-block.grid4-inner-container"
+   }
+  },
+  {
+   "t": 29684.6,
+   "type": "after+0",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29687,
+   "type": "after+50",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29688.1,
+   "type": "after+150",
+   "detail": {
+    "active": "div#waffle-rich-text-editor.cell-input.editable",
+    "rect": [
+     3,
+     -9999,
+     0,
+     32
+    ],
+    "nameBox": [
+     "D5@8,118,74,19"
+    ],
+    "live": [
+     " ",
+     "Loading…",
+     "Calculating formulas…",
+     "To enable screen reader support, press Ctrl+Alt+Z To learn a",
+     "Banner hidden",
+     "Loading…"
+    ]
+   }
+  },
+  {
+   "t": 29688.7,
+   "type": "scroll",
+   "detail": {
+    "target": "div.native-scrollbar.native-scrollbar-ltr.native-scrollbar-y"
+   }
+  }
+ ]
+}

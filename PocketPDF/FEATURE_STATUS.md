@@ -386,3 +386,15 @@ The duplicate `docs/FEATURE_STATUS.md` created by mistake during Stage 1 was mer
 
 ## Corrective pass 2026-12-03
 Worker lifecycle, mandatory hash and limiter, and budget validation: **IMPLEMENTED**, Linux-tested. Windows enforcement and CI: **NOT EXECUTED**. Viewer, rendering, search, thumbnails, printing: **PLANNED**. Not used by the app. No row is COMPLETE.
+
+## Phase 2H — command-line opening (added 2026-12-20)
+Only rows changed by Phase 2H are listed; the sections above are older and were not re-audited in this phase. Windows results: **none by the assistant**.
+
+| Feature | Implemented | Automated Tests | Windows Build | Runtime Verified | Status |
+|---|---|---|---|---|---|
+| Open PDFs given on the command line (paths, spaces, Unicode, relative, repeats) | Yes | Linux: parser + real open pipeline (L01–L14) | Not yet run with these files | No | IMPLEMENTED |
+| Forward files to the running instance (local named pipe, per user) | Yes | Linux: real pipe server and client (L19–L28) | Not yet run with these files | No (no real second process or window activation has been run) | IMPLEMENTED |
+| Requests during startup queued, none lost | Yes | Linux (L15, L21, L22, L30) | Not yet run | No | IMPLEMENTED |
+| Clear error when the running instance cannot be reached or is closing | Yes | Linux (L23–L26) | Not yet run | No | IMPLEMENTED |
+| Bring the running window to the front | Yes (`AllowSetForegroundWindow` + `Activate`) | None possible on Linux | Not yet run | No | IMPLEMENTED, UNVERIFIED |
+| File association, default-app registration, Explorer context menu | No (later phase, by design) | n/a | n/a | n/a | PLANNED |

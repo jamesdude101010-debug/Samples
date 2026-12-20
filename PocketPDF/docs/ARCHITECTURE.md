@@ -187,3 +187,6 @@ States NotStarted, Starting, Running, Failed, Stopping, Stopped. A limiter is re
 
 ## Render path (Phase 2C, development only)
 App -> `IPdfDocumentService.RenderPageAsync` -> `PdfWorkerClient` -> pipe (sizes and names only) -> `WorkerHost` -> `PdfiumEngine` -> **host-created shared buffer** -> host copies the pixels into a `PdfBitmap`. The host plans the bitmap with `RenderLimits.TryPlan` and the worker independently makes the same plan and requires an exact match; pixels never cross the pipe. See `docs/PHASE2C_RENDER_PATH_REPORT.md`. Still not a sandbox: the worker is crash isolation plus a Job Object memory limit. Verified on Linux only.
+
+## Command-line opening and single instance (Phase 2H)
+`PocketPDF.Application.Launch`: `LaunchParser` (arguments to full paths; no disk access), `InstanceServer`/`InstanceClient` (a per-user local named pipe, length-prefixed JSON, no network), `LaunchCoordinator` (queue until ready, one request at a time, through the existing `MainViewModel.OpenPathsAsync`). The App owns the Windows parts: the existing named mutex, starting the pipe early in `OnStartup`, `AllowSetForegroundWindow`, and activating the window. There is one open pipeline: `DocumentInspector` for file checks, the per-tab viewer for password and damaged-file handling. See docs/PHASE2H_COMMAND_LINE_REPORT.md.

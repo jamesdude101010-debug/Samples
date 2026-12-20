@@ -11,7 +11,7 @@ public sealed class PrintingTests
 {
     // ------------------------------------------------------------------ fakes
 
-    private sealed class FakePdf : IPdfDocumentService
+    internal sealed class FakePdf : IPdfDocumentService
     {
         private readonly object _l = new();
         public List<(double W, double H)> Pages = Enumerable.Repeat((612.0, 792.0), 10).ToList();
@@ -19,6 +19,7 @@ public sealed class PrintingTests
         public HashSet<int> OpenDocs = [];
         public int Generation = 1, Opens;
         public string? RequiredPassword;
+        public Func<string, PdfErrorCode?>? FailOpenFor;      // by path: simulate a damaged or unreadable document
         public PdfErrorCode? FailRender;
         public Func<int, bool>? CrashOnPage;
         public Action<int>? RenderHook;                  // runs on the calling thread inside a render, to simulate a slow page
@@ -31,6 +32,7 @@ public sealed class PrintingTests
             lock (_l)
             {
                 Opens++;
+                if (FailOpenFor?.Invoke(path) is { } failure) throw new PdfWorkerException(failure, "open failed");
                 if (RequiredPassword is not null && password != RequiredPassword)
                     throw new PdfWorkerException(password is null ? PdfErrorCode.PasswordRequiredOrIncorrect : PdfErrorCode.PasswordIncorrect, "password");
                 var d = _next++; OpenDocs.Add(d);

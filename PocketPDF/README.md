@@ -14,6 +14,9 @@ See WINDOWS_BUILD.md for individual steps, GitHub Actions, packages and troubles
 
 Unit tests alone (also run on Linux): `dotnet run --project tests/PocketPDF.Tests -c Release`.
 
+## Command line
+`PocketPDF.exe [file.pdf ...]` opens each file in its own tab; if PocketPDF is already running the files are sent to it. Details: docs/PHASE2H_COMMAND_LINE_REPORT.md.
+
 ## Data
 `%LOCALAPPDATA%\PocketPDF\`, or `Data\` beside the app if a file named `portable.flag` is next to the executable.
 

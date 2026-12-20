@@ -85,3 +85,14 @@ Supersedes items 8 and 9 above. Full list and limits: `docs/PHASE2C_RENDER_PATH_
 - A cancelled job is removed from the Windows queue by matching its document name and id; unverified against real spoolers.
 - Microsoft Print to PDF asks for a file name; cancelling that window is not visible to PocketPDF.
 - Unchanged: CVE-2026-130976 INCONCLUSIVE and release-blocking; PDFium pin untouched; horizontal touchpad scrolling when zoomed in is unresolved.
+
+## Command-line opening (Phase 2H)
+
+- **Not run on Windows.** No real second process, Command Prompt or PowerShell launch, Explorer-style launch or window activation has been tested. The WPF startup changes in `App.xaml.cs` and `Services\ForegroundPermission.cs` have not been compiled by the assistant.
+- A path ending in a backslash inside quotes (`"C:\Docs\"`) is read by Windows as an escaped quote; stray quotes at the ends of an argument are removed, but a folder path is not a PDF anyway.
+- The launcher is told the request was **received and queued**, not that the file opened; problems with a file (not found, not a PDF, damaged, password) appear in the running PocketPDF, not in the launcher.
+- The launcher waits up to 10 s for a starting instance and 5 s for its answer. If the answer is lost after the request was sent, the launcher says the files may not have opened and does not retry (to avoid opening twice).
+- The window may only flash in the taskbar instead of coming forward if Windows refuses the focus change.
+- A second launch **without** files still only shows "already running" (unchanged).
+- Only the same Windows user can connect to the pipe; an elevated and a non-elevated PocketPDF of the same user share the data folder and mutex but may not be able to reach each other (the launcher then reports that the running instance did not accept the request).
+- Unchanged: CVE-2026-130976 INCONCLUSIVE and release-blocking; PDFium pin untouched; horizontal touchpad scrolling when zoomed in unresolved.

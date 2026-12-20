@@ -1,0 +1,23 @@
+PocketPDF Phase 2H (command-line opening) update. Extract over C:\Projects\Samples\PocketPDF.
+Based on the Phase 2G state incl. the G32 fix. Windows: NOT VERIFIED (App.xaml.cs and ForegroundPermission.cs uncompiled). Nothing committed or pushed.
+
+FEATURE_STATUS.md
+README.md
+docs/ARCHITECTURE.md
+docs/KNOWN_ISSUES.md
+docs/MANUAL_CHECKLIST.md
+docs/PHASE2H_COMMAND_LINE_REPORT.md
+docs/ROADMAP.md
+src/PocketPDF.App/App.xaml.cs
+src/PocketPDF.App/Services/ForegroundPermission.cs
+src/PocketPDF.Application/Launch/InstanceClient.cs
+src/PocketPDF.Application/Launch/InstanceNames.cs
+src/PocketPDF.Application/Launch/InstanceProtocol.cs
+src/PocketPDF.Application/Launch/InstanceServer.cs
+src/PocketPDF.Application/Launch/LaunchCoordinator.cs
+src/PocketPDF.Application/Launch/LaunchParser.cs
+src/PocketPDF.Presentation/ViewModels/MainViewModel.Launch.cs
+test-results/phase2h/main-suite.txt
+test-results/phase2h/native-suite.txt
+tests/PocketPDF.Tests/LaunchTests.cs
+tests/PocketPDF.Tests/PrintingTests.cs

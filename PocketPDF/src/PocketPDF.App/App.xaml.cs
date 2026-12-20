@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using PocketPDF.Application;
+using PocketPDF.Application.Launch;
 using PocketPDF.Desktop.Diagnostics;
 using PocketPDF.Desktop.Printing;
 using PocketPDF.Desktop.Services;
@@ -23,25 +24,37 @@ public partial class App : System.Windows.Application
     private Mutex? _instanceMutex;
     private SelfTestOptions? _selfTest;
     private bool _showingError;
+    private LaunchCoordinator? _launch;
+    private InstanceServer? _instanceServer;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         try
         {
+            _startupArgs = e.Args;
             _selfTest = SelfTestOptions.Parse(e.Args);
             // A self-test always uses its own data folder and never touches the user's data.
             var paths = AppDataPaths.Resolve(AppContext.BaseDirectory, _selfTest?.DataFolder);
             if (!AcquireSingleInstance(paths.Root))
             {
-                if (_selfTest is null)
-                    MessageBox.Show("PocketPDF is already running. Switch to the open window.", "PocketPDF", MessageBoxButton.OK, MessageBoxImage.Information);
-                Shutdown(_selfTest is null ? 0 : 3);
+                await HandleSecondLaunchAsync(paths.Root);
                 return;
             }
 
             _log = new FileLog(paths.LogFolder);
             RegisterErrorHandlers();
+
+            // Launch requests wait in this coordinator until the window can open documents. The pipe is started now, before the slow parts of startup,
+            // so a second launch that arrives meanwhile is queued rather than lost.
+            if (_selfTest is null)
+            {
+                _launch = new LaunchCoordinator(files => _main!.OpenPathsAsync(files), problems => _main!.ReportLaunchProblems(problems), ActivateMainWindow,
+                    action => Dispatcher.BeginInvoke(action), _log);
+                if (e.Args.Length > 0) _launch.Enqueue(new LaunchRequest(Environment.CurrentDirectory, e.Args));
+                _instanceServer = new InstanceServer(InstanceNames.Pipe(paths.Root), _launch, _log);
+                _instanceServer.Start();
+            }
 
             var settings = new SettingsService(new JsonSettingsStore(paths, _log), _log);
             var settingsWarning = settings.Load();
@@ -71,7 +84,11 @@ public partial class App : System.Windows.Application
                 var runner = new SelfTestRunner(_selfTest, _window, _main, settings);
                 await runner.RunAsync(initialize);
             }
-            else await initialize;
+            else
+            {
+                await initialize;
+                _launch?.MarkReady();   // command-line files open after the saved session has been restored
+            }
         }
         catch (Exception ex)
         {
@@ -98,6 +115,8 @@ public partial class App : System.Windows.Application
             try { Task.Run(_main.ShutdownAsync).Wait(TimeSpan.FromSeconds(8)); }
             catch (Exception ex) { _log?.Error("Shutting down the PDF engine failed", ex); }
         }
+        _launch?.Close();
+        _instanceServer?.Dispose();
         _instanceMutex?.Dispose();
         base.OnExit(e);
     }
@@ -105,10 +124,42 @@ public partial class App : System.Windows.Application
     /// <summary>One instance per data folder, so two processes cannot overwrite each other's settings.</summary>
     private bool AcquireSingleInstance(string dataFolder)
     {
-        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(dataFolder.ToUpperInvariant())))[..24];
-        _instanceMutex = new Mutex(initiallyOwned: true, $@"Local\PocketPDF-{hash}", out var created);
+        _instanceMutex = new Mutex(initiallyOwned: true, InstanceNames.Mutex(dataFolder), out var created);
         return created;
+    }
+
+    /// <summary>
+    /// Another PocketPDF already owns this data folder. With file paths on the command line they are forwarded to it and confirmed; without, the old message appears.
+    /// A failure is shown, never hidden: the files are only reported as sent when the running instance confirmed it received them.
+    /// </summary>
+    private async Task HandleSecondLaunchAsync(string dataFolder)
+    {
+        if (_selfTest is not null) { Shutdown(3); return; }
+        if (StartupEventArgsHasPaths())
+        {
+            var result = await InstanceClient.ForwardAsync(InstanceNames.Pipe(dataFolder), new LaunchRequest(Environment.CurrentDirectory, _startupArgs),
+                connectDeadline: TimeSpan.FromSeconds(10), replyTimeout: TimeSpan.FromSeconds(5), serverProcessKnown: ForegroundPermission.Allow);
+            if (!result.Succeeded)
+                MessageBox.Show(result.Message, "PocketPDF", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(result.Succeeded ? 0 : 2);
+            return;
+        }
+        MessageBox.Show("PocketPDF is already running. Switch to the open window.", "PocketPDF", MessageBoxButton.OK, MessageBoxImage.Information);
+        Shutdown(0);
+    }
+
+    private string[] _startupArgs = [];
+    private bool StartupEventArgsHasPaths() => _startupArgs.Length > 0;
+
+    /// <summary>Brings the main window to the front, restoring it if it is minimized.</summary>
+    private void ActivateMainWindow()
+    {
+        if (_window is not { IsLoaded: true } window) return;
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Show();
+        window.Activate();
+        window.Topmost = true; window.Topmost = false;   // the usual way to make Windows raise the window when Activate alone only flashes the taskbar
+        window.Focus();
     }
 
     private void RegisterErrorHandlers()

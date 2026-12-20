@@ -73,3 +73,26 @@ Fixtures: `tests\fixtures\encrypted\` (passwords are in `tests\fixtures\generate
 9. Remove read permission on a copy (Properties > Security): "Access denied".
 10. End PocketPDF.Worker.exe in Task Manager while a document is open: the tab shows "The PDF engine stopped" and Try again recovers; other tabs show the same notice for their own documents and recover with Try again.
 11. Close the app: no PocketPDF.Worker.exe remains.
+
+## Command-line opening (Phase 2H) — manual checks on Windows
+
+Use `artifacts\viewer\PocketPDF.exe` after `build\stage-viewer.ps1`. Test PDFs: `tests\fixtures\pdf\*`. Nothing here has been run.
+
+1. [ ] Command Prompt: `PocketPDF.exe "C:\Path With Spaces\one-page.pdf"` opens one tab.
+2. [ ] PowerShell: `& .\PocketPDF.exe "C:\Path With Spaces\one-page.pdf" "C:\Path With Spaces\multi-page.pdf"` opens two tabs; the last is selected.
+3. [ ] Relative: from the fixtures folder run `& C:\...\PocketPDF.exe .\one-page.pdf` and `..\pdf\one-page.pdf`; each opens the file next to where you ran it, not next to the exe.
+4. [ ] Names with comma, Unicode (copy a fixture to `日本語 レポート, 2026.pdf`, `Привет.pdf`, `résumé.pdf`) open correctly from both shells.
+5. [ ] Explorer-style: drag a PDF onto `PocketPDF.exe` in Explorer; it opens (this is a launch with a path, not a file association).
+6. [ ] No arguments: normal start, Home page.
+7. [ ] With PocketPDF already open and another window focused, run the command again with one file: the existing window comes forward (or flashes if Windows refuses; note which) and a new tab opens; no second PocketPDF window or process remains (`Get-Process PocketPDF`).
+8. [ ] Same with three files: three tabs. Same file again: no duplicate tab, the existing tab is selected.
+9. [ ] Minimize PocketPDF, run the command: the window is restored.
+10. [ ] Start PocketPDF and, within a second, run a second command with a file (e.g. `Start-Process .\PocketPDF.exe; Start-Sleep -Milliseconds 300; .\PocketPDF.exe .\one-page.pdf`): the file opens; it is not lost.
+11. [ ] Missing file, a folder, a `.txt`, a renamed non-PDF, an empty `.pdf`, a corrupt PDF (`tests\fixtures\pdf\corrupted-*.pdf`): each gives a clear message naming only the file name; valid files in the same command still open.
+12. [ ] `tests\fixtures\encrypted\user-aes256.pdf` from the command line: a password prompt in its tab (password `user-pass-256`); the password is not in any message or in the log.
+13. [ ] A locked file (open it in another program with exclusive access) and a file without read permission: clear message, others still open.
+14. [ ] Close the running PocketPDF while a second launch is sending (script a loop of launches and close the window): the launcher shows a message and exits with code 2 or 0; nothing hangs; no orphan `PocketPDF.Worker.exe`.
+15. [ ] Run PocketPDF as administrator, then a normal launch with a file: the launcher reports that it could not reach the running instance (expected; note the wording).
+16. [ ] A command with 200+ files (generate with PowerShell) stays responsive; the notification shows at most five problems and "…and N more".
+17. [ ] Exit code: `$LASTEXITCODE` is 0 after a successful forward, 2 after a failed forward.
+18. [ ] After all of the above: viewer, passwords, printing (Ctrl+P), tabs, drag and drop, recent files and settings still work.

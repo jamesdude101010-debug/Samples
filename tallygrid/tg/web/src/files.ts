@@ -1,3 +1,4 @@
+import {isPattern} from '../../shared/format';
 import type {Sheet,Cell} from './sync';
 /** RFC 4180 parser. */
 export function parseDelimited(text:string,sep:string):string[][]{
@@ -43,7 +44,7 @@ export async function toXlsx(tables:Table[]){
         fill:s.bg?{patternType:'solid',fgColor:{rgb:s.bg.slice(1).toUpperCase().padStart(6,'0')}}:undefined,
         alignment:{horizontal:s.align,vertical:s.valign,wrapText:s.wrap==='wrap'},
         border:s.border?{top:s.border.t?{style:'thin',color:{rgb:'000000'}}:undefined,right:s.border.r?{style:'thin',color:{rgb:'000000'}}:undefined,bottom:s.border.b?{style:'thin',color:{rgb:'000000'}}:undefined,left:s.border.l?{style:'thin',color:{rgb:'000000'}}:undefined}:undefined,
-        numFmt:s.format&&NUMFMT[s.format]?NUMFMT[s.format]:undefined
+        numFmt:s.format?.startsWith('custom:')?s.format.slice(7):s.format&&NUMFMT[s.format]?NUMFMT[s.format]:undefined
       };
     }));
     XLSX.utils.book_append_sheet(book,ws,t.name.replace(/[\\/?*[\]:]/g,'_').slice(0,31));
@@ -68,7 +69,7 @@ export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
       if(s.patternType==='solid'&&s.fgColor?.rgb)style.bg='#'+String(s.fgColor.rgb).slice(-6).toLowerCase();
       if(['left','center','right'].includes(s.alignment?.horizontal))style.align=s.alignment.horizontal;
       if(s.alignment?.wrapText)style.wrap='wrap';
-      const fmt=Object.entries(NUMFMT).find(([,x])=>x===s.numFmt)?.[0];if(fmt)style.format=fmt;else if(s.numFmt?.includes('%'))style.format='percent';
+      const fmt=Object.entries(NUMFMT).find(([,x])=>x===s.numFmt)?.[0];if(fmt)style.format=fmt;else if(typeof s.numFmt==='string'&&isPattern(s.numFmt))style.format='custom:'+s.numFmt;else if(s.numFmt?.includes('%'))style.format='percent';
       let input=v.f?'='+v.f:v.t==='d'&&v.v instanceof Date?v.v.toISOString().slice(0,10):typeof v.v==='object'?v.w??'':v.v===undefined?'':String(v.v);
       if(input!==''||Object.keys(style).length)cells.push({r,c,input:input.slice(0,5000),style});
     }

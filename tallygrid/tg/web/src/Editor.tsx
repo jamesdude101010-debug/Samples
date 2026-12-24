@@ -15,7 +15,7 @@ import {evaluator,mayspill,FUNCTION_NAMES,Area,Val,Err} from '../../shared/formu
 import {colName,colIndex,offset,quoteSheet} from '../../shared/refs';
 import {idAt,indexOf,size} from '../../shared/axis';
 import {Dim} from '../../shared/dim';
-import {formatValue,isoDate,toSerial} from '../../shared/format';
+import {formatValue,isoDate,toSerial,isPattern} from '../../shared/format';
 import {overlaps,Range} from '../../shared/meta';
 
 const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
@@ -466,7 +466,8 @@ export function Editor({id}:{id:string}){
   const insertCols:Item[]=[{label:`Insert ${colsLabel} to the left`,off,run:()=>structure('c',false)},{label:`Insert ${colsLabel} to the right`,off,run:()=>structure('c',false,true)}];
   const pasteSpecial:Item[]=[{label:'Values only',hint:'Ctrl+Shift+V',off,run:()=>menuPaste('values')},{label:'Format only',off,run:()=>menuPaste('format')},{label:'Formula only',off,run:()=>menuPaste('formula')},'-',{label:'Transposed',off,run:()=>menuPaste('transpose')}];
   const borderMenu:Item[]=([['all','All borders'],['inner','Inner borders'],['outer','Outer borders'],['top','Top border'],['bottom','Bottom border'],['left','Left border'],['right','Right border'],['none','Clear borders']] as const).map(([k,label])=>({label,off,run:()=>borders(k)}));
-  const numberMenu:Item[]=NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})}));
+  const customFormat=()=>{const p=window.prompt('Number pattern, e.g. #,##0.000 or "Rs "#,##0;("Rs "#,##0)',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns are not supported.')};
+  const numberMenu:Item[]=[...NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})})),{label:'Custom number format…',off,check:!!style.format?.startsWith('custom:'),run:customFormat}];
   const alignMenu:Item[]=[...(['left','center','right'] as const).map(a=>({label:a==='center'?'Centre':a[0].toUpperCase()+a.slice(1),off,check:style.align===a,run:()=>format({align:a})})),'-',...(['top','middle','bottom'] as const).map(a=>({label:a[0].toUpperCase()+a.slice(1),off,check:(style.valign??'bottom')===a,run:()=>format({valign:a})}))];
   const wrapMenu:Item[]=(['overflow','wrap','clip'] as const).map(k=>({label:k[0].toUpperCase()+k.slice(1),off,check:(style.wrap??'overflow')===k,run:()=>format({wrap:k})}));
   const rotateMenu:Item[]=([[0,'None'],[45,'Tilt up'],[-45,'Tilt down'],['stack','Stack vertically'],[90,'Rotate up'],[-90,'Rotate down']] as const).map(([k,label])=>({label,off,check:(style.rotate??0)===k,run:()=>format({rotate:k})})).concat({label:'Custom angle…',off,check:false,run:()=>{const v=prompt('Angle from -90 to 90','30');if(v!==null&&Math.abs(+v)<=90)format({rotate:Math.round(+v)})}} as any);
@@ -638,7 +639,7 @@ export function Editor({id}:{id:string}){
       {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}{tool('Paint format',I.PaintRoller,togglePainter,!!painter)}
       <select aria-label="Zoom" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[.5,.75,.9,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select><i/>
       {tool('Format as currency',I.DollarSign,()=>format({format:'currency'}))}{tool('Format as percent',I.Percent,()=>format({format:'percent'}))}{tool('Decrease decimal places',I.ArrowLeftToLine,()=>decimals(-1))}{tool('Increase decimal places',I.ArrowRightToLine,()=>decimals(1))}
-      <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select><i/>
+      <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}{style.format?.startsWith('custom:')&&<option value={style.format}>{style.format.slice(7)}</option>}</select><i/>
       <select aria-label="Font" disabled={!can} value={style.font??'IBM Plex Sans'} onChange={e=>format({font:e.target.value})}>{FONTS.map(f=><option key={f}>{f}</option>)}</select>
       <select aria-label="Font size" disabled={!can} value={style.size??10} onChange={e=>format({size:+e.target.value})}>{SIZES.map(n=><option key={n}>{n}</option>)}</select><i/>
       {tool('Bold',I.Bold,()=>toggle('bold'),!!style.bold)}{tool('Italic',I.Italic,()=>toggle('italic'),!!style.italic)}{tool('Underline',I.Underline,()=>toggle('underline'),!!style.underline)}{tool('Strikethrough',I.Strikethrough,()=>toggle('strike'),!!style.strike)}

@@ -136,3 +136,5 @@ Last run 2026-12-24:
 - Backups are not encrypted and contain password hashes. Copy them to another drive.
 - The server is a single process; presence is held in memory.
 - `npm audit` reports issues in packages pulled in by exceljs. The affected unzip code is server-side; this app uses exceljs only in the browser.
+
+Update: custom number patterns are **Implemented** (unit tested; not browser tested). Date patterns are not supported.

@@ -4,7 +4,7 @@ import type {DB,Q} from './app';
 import {indexOf,idAt,insert,remove,size,move,type Axis} from '../shared/axis';
 import {shift,Shift,renameSheet,offset,colName,moved,movedSpan,shiftCells,colIndex,type Block} from '../shared/refs';
 import {evaluator,compare,Err,Area} from '../shared/formula';
-import {FORMATS} from '../shared/format';
+import {FORMATS,CUSTOM,isPattern} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
 
 const int=z.number().int().min(0).max(1e9),sheet=z.string().uuid(),name=z.string().trim().min(1).max(50);
@@ -16,7 +16,7 @@ const style=z.object({
   align:z.enum(['left','center','right']),valign:z.enum(['top','middle','bottom']),wrap:z.enum(['overflow','wrap','clip']),
   rotate:z.union([z.number().int().min(-90).max(90),z.literal('stack')]),
   font:z.enum(['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana']),size:z.number().int().min(6).max(96),
-  format:z.enum(FORMATS),decimals:z.number().int().min(0).max(10),
+  format:z.union([z.enum(FORMATS),z.string().max(70).refine(s=>s.startsWith(CUSTOM)&&isPattern(s.slice(CUSTOM.length)))]),decimals:z.number().int().min(0).max(10),
   border:z.object({t:side,r:side,b:side,l:side}).partial().strict(),
   note:z.string().max(2000),link:z.string().max(2000).regex(/^(https?:\/\/|mailto:)/i).or(z.literal('')),
 }).partial().strict();

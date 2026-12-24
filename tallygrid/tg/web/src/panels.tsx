@@ -1,9 +1,10 @@
+import {importXlsx} from './safeXlsx';
 import {useEffect,useState,ReactNode} from 'react';
 import {X,Trash2,Check,RotateCcw} from 'lucide-react';
 import type {Ctx} from './ctx';
 import {api} from './api';
 import {CONDITIONS,matches,mix} from './rules';
-import {parseDelimited,detectSeparator,fromXlsx,Imported} from './files';
+import {parseDelimited,detectSeparator,Imported} from './files';
 import {FUNCTION_NAMES,colName} from '../../shared/formula';
 import {overlaps,Range} from '../../shared/meta';
 
@@ -195,7 +196,7 @@ export function ImportDialog({ctx,run,close}:{ctx:Ctx,run:(data:Imported[],where
     try{
       if(file.size>15e6)throw new Error('Files up to 15 MB can be imported.');
       let data:Imported[];
-      if(xlsx)data=await fromXlsx(await file.arrayBuffer());
+      if(xlsx)data=await importXlsx(await file.arrayBuffer());
       else{const text=await file.text(),s=sep==='auto'?/\.tsv$/i.test(file.name)?'\t':detectSeparator(text):sep==='custom'?custom[0]??',':sep;
         const rows=parseDelimited(text,s);if(rows.length>100000||rows.some(r=>r.length>702))throw new Error('The file has more than 100,000 rows or 702 columns.');
         data=[{name:file.name.replace(/\.[^.]+$/,'').slice(0,50)||'Imported',merges:[],cells:rows.flatMap((row,r)=>row.map((v,c)=>({r,c,input:(convert?v:v===''?'':"'"+v).slice(0,5000)})).filter(x=>x.input!==''))}]}

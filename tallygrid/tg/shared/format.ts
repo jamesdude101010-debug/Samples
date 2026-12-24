@@ -14,11 +14,29 @@ export const isoDate=(n:number)=>{const d=fromSerial(n);return`${d.getUTCFullYea
 export const isoTime=(n:number)=>{const d=fromSerial(n);return`${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`};
 export const FORMATS=['auto','plain','number','percent','scientific','accounting','financial','currency','currencyRounded','date','time','datetime','duration'] as const;
 export type Format=typeof FORMATS[number];
+const LIT=String.raw`(?:"[^";]*"|[$€£¥₹ \-+():/%])*`;
+const SECTION=new RegExp(`^(${LIT})((?:[#0](?:[#0,]*[#0])?)?(?:\\.0*#*)?)(${LIT})$`);
+export const CUSTOM='custom:';
+/** Number patterns only (up to positive;negative;zero). Date patterns are not supported. */
+export function isPattern(p:string){
+  const parts=p.split(';');
+  return p.length<=60&&parts.length<=3&&parts.every(x=>{const m=SECTION.exec(x);return!!m&&/[#0]/.test(m[2])&&(m[2].split('.')[1]?.length??0)<=10&&m[2].split('.')[0].length<=20});
+}
+function custom(n:number,p:string,locale:string){
+  const parts=p.split(';'),i=n<0&&parts.length>1?1:n===0&&parts.length>2?2:0;
+  const[,pre,body,post]=SECTION.exec(parts[i])!,[int,dec='']=body.split('.');
+  const pct=(pre+post).replace(/"[^"]*"/g,'').includes('%');
+  const num=(Math.abs(n)*(pct?100:1)).toLocaleString(locale,{useGrouping:int.includes(','),minimumIntegerDigits:Math.max(1,int.split('0').length-1),minimumFractionDigits:dec.split('0').length-1,maximumFractionDigits:dec.length});
+  const sign=n<0&&i===0&&/[1-9]/.test(num)?'-':'';
+  const lit=(s:string)=>s.replace(/"/g,'');
+  return sign+lit(pre)+num+lit(post);
+}
 /** Display text for an evaluated value under a number format. */
 export function formatValue(v:string,format?:string,decimals?:number,locale='en-US',currency='USD'){
   if(v===''||v.trim()===''||format==='plain')return v;
   const n=Number(v);if(!Number.isFinite(n))return v;
   const fixed=(x:number,d:number,o:Intl.NumberFormatOptions={})=>x.toLocaleString(locale,{minimumFractionDigits:d,maximumFractionDigits:d,...o});
+  if(format?.startsWith(CUSTOM)){const p=format.slice(CUSTOM.length);return isPattern(p)?custom(n,p,locale):v}
   const d=decimals,cur={style:'currency' as const,currency};
   switch(format){
     case'number':return fixed(n,d??2);

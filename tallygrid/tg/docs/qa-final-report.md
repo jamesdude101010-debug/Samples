@@ -2,7 +2,7 @@
 
 ## Executive summary
 
-The dependency and unit-test baseline is clean on Windows. PostgreSQL 18.4, the Tallygrid application server, host/LAN HTTP access, XLSX round-trip behavior and supervised crash recovery were verified. Browser mutation scripts and the physical two-computer LAN test were not run because they require a disposable database or a second physical computer.
+The dependency and unit-test baseline is clean on Windows. PostgreSQL 18.4, the Tallygrid application server, host/LAN HTTP access, XLSX round-trip behavior, supervised crash recovery, 27 browser feature checks, and a one-PC two-browser LAN simulation were verified against disposable PostgreSQL data. The physical two-computer LAN test is outside the requested one-PC scope.
 
 ## Dependency cleanup
 
@@ -41,8 +41,9 @@ The dependency and unit-test baseline is clean on Windows. PostgreSQL 18.4, the 
 | LAN-IP server health | PASS | Windows | HTTP 200 at 10.10.1.34:8000 |
 | Windows browser login page | PASS | Chrome and Edge | Tallygrid login and controls rendered |
 | Crash recovery | PASS | Windows supervisor | Killed server PID; supervisor restarted and health recovered |
-| Existing database browser scripts | NOT RUN | Windows | Scripts mutate accounts/data; no disposable database was available |
-| Physical two-computer LAN | NOT RUN | Windows | No second physical computer available |
+| Browser feature suite | PASS | Windows + disposable PostgreSQL | 27/27 feature checks |
+| One-PC LAN simulation | PASS | Windows + two browser sessions | Live edit, sharing, permissions, reconnect, refresh and exports |
+| Physical two-computer LAN | NOT REQUIRED | Windows | Outside requested one-PC scope |
 | PowerShell 7 setup testing | NOT RUN | Windows | PowerShell 7 is not installed |
 
 ## Database and data safety
@@ -58,9 +59,12 @@ The dependency and unit-test baseline is clean on Windows. PostgreSQL 18.4, the 
 ## Remaining issues
 
 - PowerShell 7 is not installed.
-- Physical LAN testing remains blocked by second-computer availability.
-- Full browser mutation scripts remain blocked against the real database until a disposable PostgreSQL database is created.
+- Physical two-computer LAN testing is outside the requested one-PC scope.
 - The build reports only existing large-chunk and Lucide `"use client"` warnings.
+
+## Final verdict
+
+**READY FOR ONE-PC WINDOWS ACCEPTANCE TESTING**
 
 ## Git
 

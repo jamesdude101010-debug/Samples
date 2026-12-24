@@ -11,6 +11,8 @@
 - ExcelJS and its vulnerable/deprecated transitive chain were replaced with `xlsx-js-style@1.2.0`.
 - esbuild's postinstall script was verified from the official evanw/esbuild package and approved through npm's supported `allowScripts` mechanism.
 - Tallygrid health, login screen and LAN-IP address returned successfully in an actual Windows browser.
+- The 27-check browser feature suite passed against a disposable PostgreSQL database.
+- The one-PC LAN simulation passed with two isolated browser sessions: live updates, sharing, permissions, reconnect, refresh, XLSX/CSV export and presence worked.
 - PostgreSQL 18 was restricted from `0.0.0.0:5432` to `127.0.0.1:5432` and `::1:5432`, then restarted. The existing `.env`, database, administrator, and user data were preserved.
 - Crash recovery passed: killing the supervised server process caused it to restart and the health endpoint to recover.
 

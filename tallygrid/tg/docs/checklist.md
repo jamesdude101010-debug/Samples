@@ -8,8 +8,8 @@ Last run 2026-12-24:
 - Windows Vitest: 101/101 passed.
 - Clean `npm ci`: passed, zero npm vulnerabilities.
 - Typecheck and production build: passed.
-- Existing browser scripts were not run against the existing database because their scripts create accounts and mutate data; the application login and LAN-IP health page were checked in Chrome/Edge on Windows.
-- One-machine browser and LAN-IP checks: passed. Physical second-computer LAN testing: not run.
+- Existing browser scripts were run safely against a disposable PostgreSQL database; 27/27 feature checks passed.
+- One-PC LAN simulation passed with two isolated browser sessions. Physical second-computer LAN testing is outside the requested scope.
 
 ## Accounts and administration
 | Feature | Status | Evidence / gaps |

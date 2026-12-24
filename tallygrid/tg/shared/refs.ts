@@ -1,0 +1,40 @@
+export const colName=(c:number):string=>(c>=26?colName(Math.floor(c/26)-1):'')+String.fromCharCode(65+c%26);
+export const colIndex=(s:string)=>[...s.toUpperCase()].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1;
+/** One end of a reference. r or c is null for whole-column (A:C) or whole-row (2:5) references. */
+type P={r:number|null,c:number|null,ar:string,ac:string};
+type Ref={sheet?:string,a:P,b?:P};
+// Strings first so nothing inside quotes is ever rewritten.
+const RE=/"(?:[^"]|"")*"|(?<![A-Za-z0-9_.$'])((?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!)?(?:(\$?)([A-Za-z]{1,2})(\$?)(\d+)(?::(\$?)([A-Za-z]{1,2})(\$?)(\d+))?|(\$?)([A-Za-z]{1,2}):(\$?)([A-Za-z]{1,2})|(\$?)(\d+):(\$?)(\d+))(?![A-Za-z0-9_(!])/g;
+export const sheetName=(prefix:string)=>prefix.slice(0,-1).replace(/^'(.*)'$/,'$1').replace(/''/g,"'");
+export const quoteSheet=(n:string)=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)&&!/^[A-Za-z]{1,2}\d+$/.test(n)?n:`'${n.replace(/'/g,"''")}'`;
+const show=(p:P)=>(p.r!==null&&p.r<0)||(p.c!==null&&p.c<0)?'#REF!':(p.c===null?'':p.ac+colName(p.c))+(p.r===null?'':p.ar+(p.r+1));
+const join=(x:Ref)=>{const a=show(x.a),b=x.b?show(x.b):undefined;if(a==='#REF!'||b==='#REF!')return'#REF!';return(x.sheet??'')+a+(b===undefined?'':':'+b)};
+function map(input:string,f:(x:Ref)=>string){
+  if(!input.startsWith('='))return input;
+  return input.replace(RE,(m,sheet,ac,c,ar,r,bc,c2,br,r2,cac,ca,cbc,cb,rar,ra,rbr,rb)=>{
+    const P=(ac:string,c:number|null,ar:string,r:number|null):P=>({ac,c,ar,r});
+    if(c!==undefined)return f({sheet,a:P(ac,colIndex(c),ar,+r-1),b:c2===undefined?undefined:P(bc,colIndex(c2),br,+r2-1)});
+    if(ca!==undefined)return f({sheet,a:P(cac,colIndex(ca),'',null),b:P(cbc,colIndex(cb),'',null)});
+    if(ra!==undefined)return f({sheet,a:P('',null,rar,+ra-1),b:P('',null,rbr,+rb-1)});
+    return m;
+  });
+}
+/** Paste and fill: move relative references by an offset. */
+export const offset=(input:string,dr:number,dc:number)=>map(input,x=>{
+  const o=(p:P):P=>({...p,r:p.r===null||p.ar?p.r:p.r+dr,c:p.c===null||p.ac?p.c:p.c+dc});
+  return join({sheet:x.sheet,a:o(x.a),b:x.b&&o(x.b)});
+});
+export type Shift={dim:'r'|'c',at:number,n:1|-1};
+/** Structure change: keep references pointing at the same cells. `affects` says which sheet prefixes point at the changed sheet. */
+export const shift=(input:string,{dim,at,n}:Shift,affects:(sheet:string|undefined)=>boolean=s=>s===undefined)=>map(input,x=>{
+  const{a,b}=x;
+  if(!affects(x.sheet===undefined?undefined:sheetName(x.sheet)))return join(x);
+  if(a[dim]===null)return join(x);
+  const move=(p:P,v:number):P=>({...p,[dim]:v});
+  if(!b){const v=a[dim]!;return n<0&&v===at?'#REF!':join({sheet:x.sheet,a:move(a,v>=at?v+n:v)})}
+  let s=a[dim]!,e=b[dim]!;
+  if(n>0){if(s>=at)s++;if(e>=at)e++}else{if(s>at)s--;if(e>=at)e--;if(s>e)return'#REF!'}
+  return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
+});
+export const renameSheet=(input:string,from:string,to:string)=>map(input,x=>
+  x.sheet!==undefined&&sheetName(x.sheet).toLowerCase()===from.toLowerCase()?join({...x,sheet:quoteSheet(to)+'!'}):join(x));

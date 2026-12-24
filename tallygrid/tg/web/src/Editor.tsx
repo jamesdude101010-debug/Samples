@@ -1,0 +1,644 @@
+import {uuid} from './uuid';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import * as I from 'lucide-react';
+import {useDoc,Cell,Sheet} from './sync';
+import {Grid,CellView,HW,HH} from './Grid';
+import {Drop,List,Popup,Item,flatten} from './Menu';
+import {api} from './api';
+import {Share} from './Share';
+import * as P from './panels';
+import {matches,mix} from './rules';
+import {toDelimited,parseDelimited,escapeHtml,download,toXlsx,Table,Imported} from './files';
+import {ChartView,chartData,ChartSpec} from './Chart';
+import type {Ctx} from './ctx';
+import {evaluator,mayspill,FUNCTION_NAMES,Area,Val,Err} from '../../shared/formula';
+import {colName,colIndex,offset,quoteSheet} from '../../shared/refs';
+import {idAt,indexOf,size} from '../../shared/axis';
+import {Dim} from '../../shared/dim';
+import {formatValue,isoDate,toSerial} from '../../shared/format';
+import {overlaps,Range} from '../../shared/meta';
+
+const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
+const SIZES=[6,7,8,9,10,11,12,14,18,24,36];
+const NUMBER_FORMATS:[string,string,string?][]=[['auto','Automatic'],['plain','Plain text'],['number','Number','1,000.12'],['percent','Percent','10.12%'],['scientific','Scientific','1.01E+03'],['accounting','Accounting'],['financial','Financial','(1,000.12)'],['currency','Currency'],['currencyRounded','Currency rounded'],['date','Date'],['time','Time'],['datetime','Date time'],['duration','Duration']];
+const FUNCTION_GROUPS:[string,string[]][]=[
+  ['Common',['SUM','AVERAGE','COUNT','MAX','MIN']],['Lookup',['VLOOKUP','HLOOKUP','XLOOKUP','INDEX','MATCH','CHOOSE']],['Logical',['IF','IFS','IFERROR','IFNA','AND','OR','NOT','SWITCH']],
+  ['Maths',['ROUND','ABS','MOD','POWER','SQRT','SUMIF','SUMIFS','SUMPRODUCT','PRODUCT']],['Statistical',['COUNTA','COUNTIF','COUNTIFS','MEDIAN','STDEV','VAR','LARGE','SMALL','RANK']],
+  ['Text',['CONCATENATE','TEXTJOIN','SPLIT','LEFT','RIGHT','MID','LEN','TRIM','UPPER','LOWER','SUBSTITUTE','REGEXMATCH','REGEXEXTRACT','REGEXREPLACE']],['Date',['TODAY','NOW','DATE','YEAR','MONTH','DAY','EOMONTH','EDATE','DATEDIF','WEEKDAY','NETWORKDAYS']],['Array',['FILTER','SORT','UNIQUE','TRANSPOSE','ARRAYFORMULA','SEQUENCE']]];
+const HINTS:Record<string,string>={SUM:'SUM(value1, [value2, …])',IF:'IF(condition, if_true, [if_false])',VLOOKUP:'VLOOKUP(key, range, column, [is_sorted])',HLOOKUP:'HLOOKUP(key, range, row, [is_sorted])',XLOOKUP:'XLOOKUP(key, lookup_range, result_range, [if_missing], [match_mode], [search_mode])',INDEX:'INDEX(range, [row], [column])',MATCH:'MATCH(key, range, [type])',SUMIF:'SUMIF(range, criterion, [sum_range])',SUMIFS:'SUMIFS(sum_range, range1, criterion1, …)',COUNTIF:'COUNTIF(range, criterion)',COUNTIFS:'COUNTIFS(range1, criterion1, …)',FILTER:'FILTER(range, condition1, …)',SORT:'SORT(range, [column], [ascending], …)',TEXTJOIN:'TEXTJOIN(delimiter, ignore_empty, text1, …)',IFERROR:'IFERROR(value, [if_error])',DATE:'DATE(year, month, day)',EOMONTH:'EOMONTH(start_date, months)',REGEXMATCH:'REGEXMATCH(text, pattern)'};
+/** Autocomplete offers the everyday functions first, in the order of the function menu. */
+const POPULAR=FUNCTION_GROUPS.flatMap(g=>g[1]),rank=(n:string)=>{const i=POPULAR.indexOf(n);return i<0?POPULAR.length:i};
+type Write={r:number,c:number,input?:string,style?:any,clear?:boolean};
+type Panel=null|{k:'find'|'sort'|'cond'|'bands'|'valid'|'names'|'protect'|'comments'|'versions'|'import'|'settings'|'share'|'shortcuts'|'functions'|'details'|'search'}|{k:'chart',id:string};
+
+export function Editor({id}:{id:string}){
+  const doc=useDoc(id);
+  const{tick,role,note,setNote,peers,sheets,docMeta}=doc;
+  const grid=useRef<HTMLDivElement>(null),editBase=useRef(0),clip=useRef<{text:string,r:number,c:number,data:Cell[][]}>(undefined),pasteMode=useRef('all');
+  const drag=useRef<null|{k:'select'|'ref'|'rows'|'cols'|'fill',box?:Range,to?:[number,number],base?:string}>(null);
+  const[cur,setCur]=useState(''),[sel,setSel]=useState([0,0,0,0]),[edit,setEdit]=useState<string|null>(null),[fillTo,setFillTo]=useState<Range|null>(null);
+  const[panel,setPanel]=useState<Panel>(null),[preview,setPreview]=useState<any>(null),[pop,setPop]=useState<{x:number,y:number,items?:Item[],filter?:number,cell?:boolean,head?:'r'|'c'}|null>(null);
+  const[bar,setBar]=useState(true),[lines,setLines]=useState(true),[formulas,setFormulas]=useState(false),[showProtect,setShowProtect]=useState(false),[showComments,setShowComments]=useState(true),[zoom,setZoom]=useState(1);
+  const[comments,setComments]=useState<any[]>([]),[starred,setStarred]=useState(false),[search,setSearch]=useState('');
+
+  const visibleSheets=sheets.filter(s=>!s.meta.hidden);
+  const sheet=(visibleSheets.find(s=>s.id===cur)??visibleSheets[0]??sheets[0]) as Sheet|undefined;
+  const can=(role==='owner'||role==='editor')&&!!sheet;
+  const rows=sheet?size(sheet.layout.rows):0,cols=sheet?size(sheet.layout.cols):0;
+  const byName=(n?:string)=>n===undefined?sheet:sheets.find(s=>s.name.toLowerCase()===n.toLowerCase());
+  const getOn=(s:Sheet,r:number,c:number)=>doc.raw(s.id,idAt(s.layout.rows,r),idAt(s.layout.cols,c));
+  const get=(r:number,c:number):Cell=>sheet?getOn(sheet,r,c):{input:'',style:{}};
+  const toIds=(x:Range):Range=>[idAt(sheet!.layout.rows,x[0]),idAt(sheet!.layout.cols,x[1]),idAt(sheet!.layout.rows,x[2]),idAt(sheet!.layout.cols,x[3])];
+  const idsToRange=(s:Sheet,x:Range):Range|null=>{const out:Range=[indexOf(s.layout.rows,x[0]),indexOf(s.layout.cols,x[1]),indexOf(s.layout.rows,x[2]),indexOf(s.layout.cols,x[3])];return out.some(v=>v<0)?null:out};
+  const fromIds=(x:Range)=>sheet?idsToRange(sheet,x):null;
+
+  /* ---------- evaluation ---------- */
+  const calc=useMemo(()=>{
+    const data=new Map<string,ReturnType<typeof read>>();
+    function read(s:Sheet){
+      const src=doc.index(s.id);
+      const positions=(a:Sheet['layout']['rows'])=>{const m=new Map<number,number>();return(i:number)=>{let v=m.get(i);if(v===undefined){v=indexOf(a,i);m.set(i,v)}return v}};
+      const ri=positions(s.layout.rows),ci=positions(s.layout.cols);
+      const place=(list:[number,number,Cell][])=>{const out:[number,number,Cell][]=[];for(const[r,c,v]of list){const i=ri(r),j=ci(c);if(i>=0&&j>=0)out.push([i,j,v])}return out};
+      let mr=0,mc=0;for(const id of src.rows)mr=Math.max(mr,ri(id));for(const id of src.cols)mc=Math.max(mc,ci(id));
+      let all:[number,number,Cell][]|undefined;
+      /** `cells` visits every cell and is built only when something needs it. */
+      return{used:[mr,mc] as [number,number],special:place(src.special),get cells(){return all??=place(src.all())}};
+    }
+    const info=(s:Sheet)=>{let x=data.get(s.id);if(!x)data.set(s.id,x=read(s));return x};
+    const make=(shown:Sheet)=>{
+      const find=(n?:string)=>n===undefined?shown:sheets.find(s=>s.name.toLowerCase()===n.toLowerCase());
+      const names:Record<string,Area>={};
+      for(const[k,v]of Object.entries<any>(docMeta.names??{})){const s=sheets.find(x=>x.id===v.sheet),at=s&&idsToRange(s,v.range);if(at)names[k]={sheet:s!.id===shown.id?undefined:s!.name,r1:at[0],c1:at[1],r2:at[2],c2:at[3]}}
+      return evaluator({input:(r,c,n)=>{const s=find(n);return s?getOn(s,r,c).input:''},used:n=>{const s=find(n);return s?info(s).used:null},names,current:shown.name,
+        anchors:info(shown).special.filter(x=>mayspill(x[2].input)).map(x=>[x[0],x[1]])});
+    };
+    return{info,make,value:sheet?make(sheet):evaluator(()=>'')};
+  },[tick,sheet?.id,sheets.length]);
+  const value=calc.value;
+  const extent=():[number,number]=>sheet?calc.info(sheet).used:[0,0];
+
+  /* ---------- formatting ---------- */
+  const locale=docMeta.locale??'en-US',currency=docMeta.currency??'USD';
+  const displayOn=(ev:typeof value,r:number,c:number,style:any)=>{const v=ev(r,c);if(v===''||v.startsWith('#'))return v;const k=style.format&&style.format!=='auto'?style.format:ev.kind(r,c);return formatValue(v,k,style.decimals,locale,currency)};
+  const text=(r:number,c:number)=>displayOn(value,r,c,get(r,c).style);
+  const meta=sheet?.meta??{};
+  const ranged=<T extends{range:Range}>(list:T[]|undefined)=>(list??[]).flatMap(x=>{const at=fromIds(x.range);return at?[{...x,at}]:[]});
+  const inside=(x:Range,r:number,c:number)=>r>=x[0]&&r<=x[2]&&c>=x[1]&&c<=x[3];
+  const conds=ranged<any>(meta.cond),valids=ranged<any>(meta.valid),protects=ranged<any>(meta.protect),bands=meta.bands&&fromIds(meta.bands.range),filterAt=meta.filter&&fromIds(meta.filter.range);
+  const merges=Object.values<any>(meta.merges??{}).flatMap(x=>{const at=fromIds(x);return at?[at]:[]});
+  const scales=new Map<object,[number,number]>();
+  const condStyle=(r:number,c:number)=>{
+    for(const x of conds){
+      if(!inside(x.at,r,c))continue;
+      const v=value.value(r,c);
+      if(x.kind==='scale'){
+        if(typeof v!=='number'||!x.scale)continue;
+        let span=scales.get(x);if(!span){let lo=Infinity,hi=-Infinity;for(const[i,j]of calc.info(sheet!).cells)if(inside(x.at,i,j)){const n=value.value(i,j);if(typeof n==='number'){lo=Math.min(lo,n);hi=Math.max(hi,n)}}span=[lo,hi];scales.set(x,span)}
+        return{bg:mix(x.scale[0],x.scale[1],span[1]===span[0]?1:(v-span[0])/(span[1]-span[0]))};
+      }
+      if(x.kind==='formula'){const res=value.test(offset('='+String(x.v??'').replace(/^=/,''),r-x.at[0],c-x.at[1]));if(!(res instanceof Err)&&res!==''&&res!==false&&res!==0)return x.style;continue}
+      if(matches(x.kind,v instanceof Err?v.code:v,text(r,c),x.v,x.v2))return x.style;
+    }
+  };
+  const rule=(r:number,c:number)=>valids.find(x=>inside(x.at,r,c));
+  const valid=(x:any,input:string)=>{
+    if(input===''||input.startsWith('='))return true;
+    if(x.kind==='list')return x.values.includes(input);
+    if(x.kind==='checkbox')return/^(true|false)$/i.test(input);
+    const n=Number(input),isNum=input.trim()!==''&&!Number.isNaN(n);
+    if(x.kind==='number')return isNum&&(x.min===undefined||n>=x.min)&&(x.max===undefined||n<=x.max);
+    if(x.kind==='date')return/^\d{4}-\d\d?-\d\d?|^\d\d?\/\d\d?\/\d{4}$/.test(input);
+    return!isNum;
+  };
+
+  /* ---------- row and column sizes, including hidden and filtered ---------- */
+  const{rowDim,colDim,filtered}=useMemo(()=>{
+    const rh=new Map<number,number>(),cw=new Map<number,number>(),filtered=new Set<number>();
+    if(sheet){
+      for(const[r,c,v]of calc.info(sheet).special){const s=v.style;
+        if(s.size>10||s.wrap==='wrap'){const lines=s.wrap==='wrap'?value(r,c).split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length*7/(meta.colW?.[idAt(sheet.layout.cols,c)]??100))),0):1;
+          rh.set(r,Math.max(rh.get(r)??HH,Math.min(600,Math.ceil(lines*(s.size??10)*1.8+4))))}}
+      for(const[k,v]of Object.entries<number>(meta.rowH??{})){const i=indexOf(sheet.layout.rows,+k);if(i>=0)rh.set(i,v)}
+      for(const[k,v]of Object.entries<number>(meta.colW??{})){const i=indexOf(sheet.layout.cols,+k);if(i>=0)cw.set(i,v)}
+      for(const k of Object.keys(meta.hiddenR??{})){const i=indexOf(sheet.layout.rows,+k);if(i>=0)rh.set(i,0)}
+      for(const k of Object.keys(meta.hiddenC??{})){const i=indexOf(sheet.layout.cols,+k);if(i>=0)cw.set(i,0)}
+      if(filterAt){
+        const rules=Object.entries<any>(meta.filter.cols).map(([cid,f])=>[indexOf(sheet.layout.cols,+cid),f] as const).filter(x=>x[0]>=0);
+        const last=Math.max(filterAt[2],extent()[0]);
+        if(rules.length)for(let r=filterAt[0]+1;r<=last;r++)if(!rules.every(([c,f])=>{const s=get(r,c).style,v=value.value(r,c);
+          return f.hide?!f.hide.includes(text(r,c)):f.op?matches(f.op,v instanceof Err?v.code:v,text(r,c),f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
+      }
+    }
+    return{rowDim:new Dim(rows,HH,rh),colDim:new Dim(cols,100,cw),filtered};
+  },[calc,sheet?.meta,rows,cols,locale,currency]);
+
+  /* ---------- selection ---------- */
+  const[r,c]=sel;
+  let box:Range=[Math.min(sel[0],sel[2]),Math.min(sel[1],sel[3]),Math.max(sel[0],sel[2]),Math.max(sel[1],sel[3])];
+  // Grow the selection to take in any merged cell it touches.
+  for(let again=true;again;){again=false;for(const m of merges)if(overlaps(box,m)){const n:Range=[Math.min(box[0],m[0]),Math.min(box[1],m[1]),Math.max(box[2],m[2]),Math.max(box[3],m[3])];if(n.some((v,i)=>v!==box[i])){box=n;again=true}}}
+  const[r1,c1,r2,c2]=box;
+  const a1=(x:Range)=>colName(x[1])+(x[0]+1)+(x[0]===x[2]&&x[1]===x[3]?'':':'+colName(x[3])+(x[2]+1));
+  const parseA1=(s:string):Range|null=>{
+    const m=/^\s*\$?([A-Za-z]{1,2})\$?(\d+)?(?::\$?([A-Za-z]{1,2})\$?(\d+)?)?\s*$/.exec(s);if(!m)return null;
+    const x1=colIndex(m[1]),y1=m[2]?+m[2]-1:0,x2=m[3]?colIndex(m[3]):x1,y2=m[4]?+m[4]-1:m[2]&&!m[3]?y1:Math.max(extent()[0],y1);
+    const out:Range=[Math.min(y1,y2),Math.min(x1,x2),Math.max(y1,y2),Math.max(x1,x2)];return out[0]<0||out[2]>=rows||out[3]>=cols?null:out;
+  };
+  const scrollTo=(y:number,x:number)=>{
+    const g=grid.current;if(!g)return;const[fr,fc]=meta.freeze??[0,0];
+    if(y>=fr){const top=rowDim.pos(y),head=HH+rowDim.pos(fr),h=rowDim.size(y);if((top+HH-head)*zoom<g.scrollTop)g.scrollTop=(top+HH-head)*zoom;else if((top+HH+h+HH)*zoom>g.scrollTop+g.clientHeight)g.scrollTop=(top+h+HH*2)*zoom-g.clientHeight}
+    if(x>=fc){const left=colDim.pos(x),head=HW+colDim.pos(fc),w=colDim.size(x);if((left+HW-head)*zoom<g.scrollLeft)g.scrollLeft=(left+HW-head)*zoom;else if((left+HW+w)*zoom>g.scrollLeft+g.clientWidth)g.scrollLeft=(left+HW+w+20)*zoom-g.clientWidth}
+  };
+  const focus=()=>grid.current?.focus({preventScroll:true});
+  const select=(x:Range)=>{setSel([...x]);scrollTo(x[0],x[1]);focus()};
+  const merged=(y:number,x:number)=>merges.find(m=>inside(m,y,x));
+  const move=(dr:number,dc:number,extend=false)=>{
+    let[y,x]=extend?[sel[2],sel[3]]:[r,c];
+    const m=merged(y,x);if(m){if(dr>0)y=m[2];if(dr<0)y=m[0];if(dc>0)x=m[3];if(dc<0)x=m[1]}
+    if(dr)y=rowDim.step(y,dr);if(dc)x=colDim.step(x,dc);
+    if(!extend){const to=merged(y,x);if(to){y=to[0];x=to[1]}}
+    setSel(extend?[r,c,y,x]:[y,x,y,x]);scrollTo(y,x);focus();
+  };
+  /** Ctrl+arrow: the last filled cell of a block, or the start of the next one. */
+  const jump=(dr:number,dc:number,extend:boolean)=>{
+    let[y,x]=extend?[sel[2],sel[3]]:[r,c];const[mr,mc]=extent();
+    const has=(y:number,x:number)=>get(y,x).input!=='',ok=(y:number,x:number)=>y>=0&&x>=0&&y<rows&&x<cols;
+    const block=has(y,x)&&ok(y+dr,x+dc)&&has(y+dr,x+dc);
+    while(ok(y+dr,x+dc)){
+      if(block&&!has(y+dr,x+dc))break;y+=dr;x+=dc;
+      if(!block&&has(y,x))break;
+      if(!block&&((dr>0&&y>mr)||(dc>0&&x>mc))){y=dr>0?rows-1:y;x=dc>0?cols-1:x;break}
+    }
+    setSel(extend?[r,c,y,x]:[y,x,y,x]);scrollTo(y,x);
+  };
+
+  /* ---------- writing ---------- */
+  const write=(list:Write[],base?:number)=>{
+    if(!can||!sheet)return false;
+    if(list.length>20000){setNote('Select 20,000 cells or fewer for this.');return false}
+    for(const x of list){if(x.input===undefined)continue;const v=rule(x.r,x.c);if(v?.strict&&!valid(v,x.input)){setNote(`${colName(x.c)+(x.r+1)}: “${x.input}” does not meet the data validation rule.`);return false}}
+    if(list.length){setNote('');doc.writeIds(sheet.id,list.map(x=>({...x,r:idAt(sheet.layout.rows,x.r),c:idAt(sheet.layout.cols,x.c)})),base)}
+    return true;
+  };
+  /** Cells of the selection that are visible. Whole rows or columns stop just past the data. */
+  const targets=(x:Range=box)=>{
+    const[mr,mc]=extent(),lastR=x[0]===0&&x[2]===rows-1?Math.min(x[2],Math.max(mr,999)):x[2],lastC=x[1]===0&&x[3]===cols-1?Math.min(x[3],Math.max(mc,25)):x[3],out:{r:number,c:number}[]=[];
+    for(let y=x[0];y<=lastR&&out.length<=20000;y++)if(rowDim.size(y))for(let z=x[1];z<=lastC;z++)if(colDim.size(z))out.push({r:y,c:z});
+    return out;
+  };
+  const format=(style:object)=>write(targets().map(x=>({...x,style})));
+  const toggle=(k:string)=>format({[k]:!get(r,c).style[k]});
+  const clearValues=()=>write(targets().filter(x=>get(x.r,x.c).input!=='').map(x=>({...x,input:''})));
+  const clearFormat=()=>write(targets().filter(x=>Object.keys(get(x.r,x.c).style).length).map(x=>({...x,style:{},clear:true})));
+  const borders=(kind:'all'|'outer'|'top'|'bottom'|'left'|'right'|'inner'|'none')=>write(targets().map(({r:y,c:x})=>{
+    const b={...get(y,x).style.border};
+    if(kind==='none')return{r:y,c:x,style:{border:{}}};
+    if(kind==='all')Object.assign(b,{t:true,r:true,b:true,l:true});
+    if(kind==='inner'){if(y<r2)b.b=true;if(x<c2)b.r=true}
+    if((kind==='outer'||kind==='top')&&y===r1)b.t=true;if((kind==='outer'||kind==='bottom')&&y===r2)b.b=true;
+    if((kind==='outer'||kind==='left')&&x===c1)b.l=true;if((kind==='outer'||kind==='right')&&x===c2)b.r=true;
+    return{r:y,c:x,style:{border:b}};
+  }));
+  const decimals=(d:number)=>{const s=get(r,c).style,now=s.decimals??(text(r,c).split('.')[1]?.replace(/\D/g,'').length??0);format({decimals:Math.max(0,Math.min(10,now+d))})};
+
+  /* ---------- settings operations ---------- */
+  const send=(body:object)=>{if(can)doc.send(body)};
+  const patch=(p:object)=>send({type:'meta',sheet:sheet!.id,patch:p});
+  const ids=(dim:'r'|'c',from:number,to:number)=>Array.from({length:Math.min(1000,to-from+1)},(_,i)=>idAt(dim==='r'?sheet!.layout.rows:sheet!.layout.cols,from+i));
+  const structure=(dim:'r'|'c',del:boolean,after=false)=>{
+    const[a,b]=dim==='r'?[r1,r2]:[c1,c2],list=ids(dim,a,b);
+    send(del?{type:'axis.delete',sheet:sheet!.id,dim,ids:list}:{type:'axis.insert',sheet:sheet!.id,dim,before:list[after?list.length-1:0],count:list.length,after});
+  };
+  const hide=(dim:'r'|'c',hidden:boolean)=>{
+    const[a,b]=dim==='r'?[r1,r2]:[c1,c2];
+    if(hidden){patch({[dim==='r'?'hiddenR':'hiddenC']:Object.fromEntries(ids(dim,a,b).map(i=>[i,true]))});return}
+    patch({[dim==='r'?'hiddenR':'hiddenC']:Object.fromEntries(Object.keys(meta[dim==='r'?'hiddenR':'hiddenC']??{}).map(k=>[k,null]))});
+  };
+  const freeze=(fr:number,fc:number)=>patch({freeze:fr||fc?[Math.min(20,fr),Math.min(10,fc)]:null});
+  const autofit=(dim:'r'|'c',i:number)=>{
+    if(dim==='r'){patch({rowH:{[idAt(sheet!.layout.rows,i)]:null}});return}
+    const ctx=document.createElement('canvas').getContext('2d')!;let w=20;
+    for(const[y,x,v]of calc.info(sheet!).cells)if(x===i){ctx.font=`${v.style.bold?700:400} ${(v.style.size??10)*1.333}px "IBM Plex Sans"`;w=Math.max(w,Math.ceil(ctx.measureText(text(y,x)).width)+14)}
+    patch({colW:{[idAt(sheet!.layout.cols,i)]:Math.min(1000,w)}});
+  };
+  const resize=(dim:'r'|'c',i:number,px:number)=>{
+    const[a,b]=dim==='r'?[r1,r2]:[c1,c2],whole=dim==='r'?c1===0&&c2===cols-1:r1===0&&r2===rows-1;
+    const which=whole&&i>=a&&i<=b?ids(dim,a,b):ids(dim,i,i);
+    patch({[dim==='r'?'rowH':'colW']:Object.fromEntries(which.map(k=>[k,px]))});
+  };
+  const merge=(mode:'all'|'across'|'down')=>{
+    const x=box,parts:Range[]=mode==='all'?[x]:mode==='across'?Array.from({length:x[2]-x[0]+1},(_,i)=>[x[0]+i,x[1],x[0]+i,x[3]] as Range):Array.from({length:x[3]-x[1]+1},(_,i)=>[x[0],x[1]+i,x[2],x[1]+i] as Range);
+    const good=parts.filter(p=>p[0]!==p[2]||p[1]!==p[3]).slice(0,200);if(!good.length){setNote('Select two or more cells to merge.');return}
+    const lost=good.flatMap(p=>targets(p).filter(t=>(t.r!==p[0]||t.c!==p[1])&&get(t.r,t.c).input!==''));
+    if(lost.length&&!confirm('Merging keeps only the upper-left value. Continue?'))return;
+    if(lost.length&&!write(lost.map(t=>({...t,input:''}))))return;
+    const removed=Object.fromEntries(Object.entries<any>(meta.merges??{}).filter(([,v])=>{const at=fromIds(v);return at&&overlaps(at,x)}).map(([k])=>[k,null]));
+    patch({merges:{...removed,...Object.fromEntries(good.map(p=>[uuid(),toIds(p)]))}});
+  };
+  const unmerge=()=>patch({merges:Object.fromEntries(Object.entries<any>(meta.merges??{}).filter(([,v])=>{const at=fromIds(v);return at&&overlaps(at,box)}).map(([k])=>[k,null]))});
+  /** The selection, or the whole data block when a single cell is selected. */
+  const dataRange=():Range=>r1!==r2||c1!==c2?box:[0,0,Math.max(extent()[0],0),extent()[1]];
+  const toggleFilter=()=>patch({filter:meta.filter?null:{range:toIds(dataRange()),cols:{}}});
+  const sortSheet=(asc:boolean)=>{
+    const[mr,mc]=extent(),from=meta.freeze?.[0]??0;if(mr<=from){setNote('There is nothing to sort.');return}
+    send({type:'sort',sheet:sheet!.id,range:toIds([from,0,mr,Math.max(mc,c)]),keys:[{c:idAt(sheet!.layout.cols,c),asc}]});
+  };
+  const sortRange=(asc:boolean)=>send({type:'sort',sheet:sheet!.id,range:toIds(box),keys:[{c:idAt(sheet!.layout.cols,c1),asc}]});
+  const addChart=()=>{
+    const x=dataRange(),spec={id:uuid(),type:'column',range:toIds(x),title:'Chart',x:HW+colDim.pos(Math.min(x[3]+1,cols-1))+16,y:HH+rowDim.pos(x[0])+8,w:420,h:280,legend:true};
+    patch({charts:[...(meta.charts??[]),spec]});setPanel({k:'chart',id:spec.id});
+  };
+  const cleanup=(kind:'trim'|'dupes'|'split')=>{
+    const x=dataRange();
+    if(kind==='trim')write(targets(x).flatMap(t=>{const v=get(t.r,t.c).input,n=v.startsWith('=')?v:v.trim().replace(/\s+/g,' ');return n===v?[]:[{...t,input:n}]}));
+    else if(kind==='dupes'){
+      const header=confirm('Does the range have a header row?\nOK: yes. Cancel: no.')?1:0,seen=new Set<string>(),keep:Cell[][]=[];let dropped=0;
+      for(let y=x[0]+header;y<=x[2];y++){const row=Array.from({length:x[3]-x[1]+1},(_,i)=>get(y,x[1]+i)),k=JSON.stringify(row.map((_,i)=>text(y,x[1]+i)));if(seen.has(k))dropped++;else{seen.add(k);keep.push(row)}}
+      const list:Write[]=[];for(let y=x[0]+header;y<=x[2];y++){const i=y-x[0]-header,row=keep[i];for(let z=x[1];z<=x[3];z++){const src=row?.[z-x[1]],input=src?offset(src.input,i+x[0]+header-y,0):'';if(input!==get(y,z).input)list.push({r:y,c:z,input,style:src?.style??{},clear:true})}}
+      if(write(list))setNote(`Removed ${dropped} duplicate row${dropped===1?'':'s'}.`);
+    }else{
+      const sep=prompt('Separator to split on',',');if(!sep)return;
+      const list:Write[]=[];for(let y=r1;y<=r2;y++){const v=get(y,c1).input;if(v===''||v.startsWith('='))continue;v.split(sep).forEach((part,i)=>{if(c1+i<cols)list.push({r:y,c:c1+i,input:part.trim()})})}
+      write(list);
+    }
+  };
+
+  /* ---------- clipboard ---------- */
+  const selectionData=()=>{const data=Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j)));
+    const out=data.map((row,i)=>row.map((x,j)=>x.input?text(r1+i,c1+j):'').join('\t')).join('\n');return{text:out,r:r1,c:c1,data}};
+  const tooBig=()=>(r2-r1+1)*(c2-c1+1)>20000&&(setNote('Copy 20,000 cells or fewer at once.'),true);
+  const copy=(e:React.ClipboardEvent,cut=false)=>{
+    if(edit!==null||tooBig())return;
+    const d=selectionData();e.preventDefault();e.clipboardData.setData('text/plain',d.text);clip.current=d;
+    if(cut)clearValues();
+  };
+  const pasteText=(raw:string,mode:string)=>{
+    const t=raw.replace(/\r/g,''),own=clip.current&&clip.current.text===t?clip.current:undefined;
+    let data:{input:string,style?:any,value?:string}[][]=own?own.data:parseDelimited(t,'\t').map(l=>l.map(input=>({input})));
+    if(!data.length)return;
+    if(own&&mode==='values'){const ev=value;data=own.data.map((row,i)=>row.map((x,j)=>({input:x.input.startsWith('=')?ev(own.r+i,own.c+j):x.input})))}
+    if(mode==='transpose')data=data[0].map((_,j)=>data.map(row=>row[j]));
+    const h=data.length,w=Math.max(...data.map(x=>x.length));
+    // A selection that is a whole multiple of the copied block is tiled.
+    const th=(r2-r1+1)%h===0?r2-r1+1:h,tw=(c2-c1+1)%w===0?c2-c1+1:w,list:Write[]=[];
+    for(let i=0;i<th;i++)for(let j=0;j<tw;j++){
+      const x=data[i%h][j%w]??{input:''},y=r1+i,z=c1+j;if(y>=rows||z>=cols)continue;
+      const input=own&&mode!=='values'&&mode!=='transpose'?offset(x.input,y-own.r-i%h,z-own.c-j%w):x.input;
+      if(mode==='format')list.push({r:y,c:z,style:x.style??{},clear:true});
+      else list.push({r:y,c:z,input,...(own&&(mode==='all'||mode==='transpose')?{style:x.style??{},clear:true}:{})});
+    }
+    if(write(list))setSel([r1,c1,Math.min(rows-1,r1+th-1),Math.min(cols-1,c1+tw-1)]);
+  };
+  const paste=(e:React.ClipboardEvent)=>{if(edit!==null)return;e.preventDefault();pasteText(e.clipboardData.getData('text/plain'),pasteMode.current);pasteMode.current='all'};
+  const menuCopy=(cut:boolean)=>{if(tooBig())return;const d=selectionData();clip.current=d;navigator.clipboard?.writeText(d.text).catch(()=>{});if(cut)clearValues()};
+  const menuPaste=async(mode:string)=>{let t='';try{t=await navigator.clipboard.readText()}catch{t=clip.current?.text??''}if(!t)t=clip.current?.text??'';if(t)pasteText(t,mode);else setNote('Use Ctrl+V to paste from another application.')};
+
+  /* ---------- fill handle ---------- */
+  const doFill=(src:Range,dest:Range)=>{
+    const down=dest[2]>src[2],up=dest[0]<src[0],right=dest[3]>src[3],vertical=down||up,list:Write[]=[];
+    const lanes=vertical?[src[1],src[3]]:[src[0],src[2]];
+    for(let lane=lanes[0];lane<=lanes[1];lane++){
+      const at=(i:number):[number,number]=>vertical?[src[0]+i,lane]:[lane,src[1]+i];
+      const n=(vertical?src[2]-src[0]:src[3]-src[1])+1,source=Array.from({length:n},(_,i)=>get(...at(i))),inputs=source.map(x=>x.input);
+      const numeric=inputs.every(v=>v!==''&&!Number.isNaN(Number(v))),dated=inputs.every(v=>/^\d{4}-\d\d-\d\d$/.test(v)),labelled=/^(.*?)(\d+)$/.exec(inputs[n-1]);
+      const serial=dated?inputs.map(v=>toSerial(Date.parse(v))):[];
+      const count=up?src[0]-dest[0]:down?dest[2]-src[2]:right?dest[3]-src[3]:src[1]-dest[1];
+      for(let k=1;k<=count;k++){
+        const i=down||right?n-1+k:-k,from=((i%n)+n)%n,[y,z]=at(i),[sy,sz]=at(from);let input=inputs[from];
+        const step=(list:number[])=>n>1?(list[n-1]-list[0])/(n-1):0;
+        if(dated){const d=n>1?step(serial):1;input=isoDate(serial[0]+d*i)}
+        else if(numeric&&n>1)input=String(Number((Number(inputs[0])+step(inputs.map(Number))*i).toPrecision(15)));
+        else if(input.startsWith('='))input=offset(input,y-sy,z-sz);
+        else if(n===1&&labelled&&Number.isNaN(Number(input)))input=labelled[1]+Math.abs(Number(labelled[2])+(down||right?k:-k));
+        list.push({r:y,c:z,input,style:source[from].style,clear:true});
+      }
+    }
+    if(write(list))setSel([...dest]);
+  };
+  useEffect(()=>{
+    const up=()=>{const d=drag.current;drag.current=null;if(d?.k==='fill'&&d.box&&fillTo){doFill(d.box,fillTo)}setFillTo(null)};
+    addEventListener('mouseup',up);return()=>removeEventListener('mouseup',up);
+  });
+
+  /* ---------- editing ---------- */
+  const begin=(v:string)=>{if(can){const m=merged(r,c);if(m&&(m[0]!==r||m[1]!==c))setSel([m[0],m[1],m[0],m[1]]);editBase.current=doc.rev.current;setEdit(v)}};
+  const commit=()=>{if(edit!==null&&edit!==get(r,c).input)write([{r,c,input:edit}],editBase.current);setEdit(null)};
+  const partial=edit?.startsWith('=')?/(?:^=|[(,+\-*/&<>= ])([A-Za-z_][A-Za-z_.]*)$/.exec(edit)?.[1]:undefined;
+  const suggestions=partial?[...FUNCTION_NAMES,...Object.keys(docMeta.names??{})].filter(n=>n.startsWith(partial.toUpperCase())&&n!==partial.toUpperCase()).sort((a,b)=>rank(a)-rank(b)).slice(0,8):[];
+  const openFn=edit?.startsWith('=')?[...edit.matchAll(/([A-Z][A-Z0-9.]*)\(/gi)].pop()?.[1].toUpperCase():undefined;
+  const accept=(n:string)=>setEdit(edit!.slice(0,edit!.length-partial!.length)+n+(FUNCTION_NAMES.includes(n)?'(':''));
+  const[pick,setPick]=useState(0);
+  useEffect(()=>setPick(0),[partial]);
+  const editKey=(e:React.KeyboardEvent)=>{
+    if(suggestions.length){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();setPick((pick+(e.key==='ArrowDown'?1:suggestions.length-1))%suggestions.length);return}
+      if(e.key==='Tab'){e.preventDefault();e.stopPropagation();accept(suggestions[pick]);return}
+    }
+    if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();commit();move(e.key==='Enter'?(e.shiftKey?-1:1):0,e.key==='Tab'?(e.shiftKey?-1:1):0)}
+    if(e.key==='Escape'){e.stopPropagation();setEdit(null);focus()}
+    if(e.key==='F4'){e.preventDefault();setEdit(edit!.replace(/(\$?)([A-Za-z]{1,2})(\$?)(\d+)$/,(_,a,col,b,row)=>a&&b?col+'$'+row:b?'$'+col+row:a?col+row:'$'+col+'$'+row))}
+  };
+  const insertFunction=(n:string)=>{
+    const above:number[]=[];for(let y=r-1;y>=0&&typeof value.value(y,c)==='number';y--)above.push(y);
+    begin(`=${n}(${above.length&&['SUM','AVERAGE','COUNT','MAX','MIN'].includes(n)?colName(c)+(above[above.length-1]+1)+':'+colName(c)+r:''}`);
+  };
+
+  /* ---------- sheets ---------- */
+  const pickSheet=(s:string)=>{commit();setCur(s);setSel([0,0,0,0]);if(grid.current){grid.current.scrollTop=0;grid.current.scrollLeft=0}};
+  const addSheet=()=>{let n=sheets.length+1;while(byName('Sheet'+n))n++;send({type:'sheet.add',name:'Sheet'+n})};
+  const renameSheetPrompt=(s:Sheet)=>{const n=prompt('Sheet name',s.name)?.trim();if(n&&n!==s.name)send({type:'sheet.rename',sheet:s.id,name:n.slice(0,50)})};
+  const sheetMenu=(s:Sheet):Item[]=>{const i=sheets.findIndex(x=>x.id===s.id);return[
+    {label:'Delete',off:!can||visibleSheets.length<2,run:()=>{if(confirm(`Delete “${s.name}”?`))send({type:'sheet.delete',sheet:s.id})}},
+    {label:'Duplicate',off:!can,run:()=>send({type:'sheet.duplicate',sheet:s.id})},{label:'Rename',off:!can,run:()=>renameSheetPrompt(s)},
+    {label:'Change colour',off:!can,sub:[...['#5b2a86','#0f7c78','#b4540a','#2f6fb0','#a8326b'].map(x=>({label:x,icon:<i className="dot" style={{background:x}}/>,run:()=>send({type:'meta',sheet:s.id,patch:{color:x}})})),{label:'Reset',run:()=>send({type:'meta',sheet:s.id,patch:{color:null}})}]},
+    {label:'Protect range',run:()=>{setCur(s.id);setPanel({k:'protect'})}},'-',
+    {label:'Hide sheet',off:!can||visibleSheets.length<2,run:()=>send({type:'meta',sheet:s.id,patch:{hidden:true}})},'-',
+    {label:'Move right',off:!can||i>=sheets.length-1,run:()=>send({type:'sheet.move',sheet:s.id,to:i+1})},{label:'Move left',off:!can||i<1,run:()=>send({type:'sheet.move',sheet:s.id,to:i-1})}]};
+
+  /* ---------- files ---------- */
+  const tableOf=(s:Sheet):Table=>{
+    const ev=s.id===sheet!.id?value:calc.make(s),[mr,mc]=calc.info(s).used;
+    if((mr+1)*(mc+1)>2000000)throw new Error('This sheet is too large to export.');
+    return{name:s.name,merges:Object.values<any>(s.meta.merges??{}).flatMap(x=>{const at=idsToRange(s,x);return at?[at]:[]}),colW:Array.from({length:mc+1},(_,i)=>s.meta.colW?.[idAt(s.layout.cols,i)]),
+      rows:Array.from({length:mr+1},(_,y)=>Array.from({length:mc+1},(_,x)=>{const v=getOn(s,y,x);return{input:v.input,style:v.style,value:v.input?ev(y,x):'',text:v.input?displayOn(ev,y,x,v.style):''}}))};
+  };
+  const htmlTable=(t:Table)=>'<table>'+t.rows.map((row,y)=>'<tr>'+row.map((x,z)=>{
+    const m=t.merges.find(m=>y>=m[0]&&y<=m[2]&&z>=m[1]&&z<=m[3]);if(m&&(m[0]!==y||m[1]!==z))return'';
+    const s=x.style,css=[s.bold&&'font-weight:700',s.italic&&'font-style:italic',(s.underline||s.strike)&&`text-decoration:${s.underline?'underline ':''}${s.strike?'line-through':''}`,s.color&&`color:${s.color}`,s.bg&&`background:${s.bg}`,(s.align||(x.value!==''&&!Number.isNaN(Number(x.value))&&'right'))&&`text-align:${s.align||'right'}`].filter(Boolean).join(';');
+    return`<td${m?` rowspan="${m[2]-m[0]+1}" colspan="${m[3]-m[1]+1}"`:''}${css?` style="${css}"`:''}>${escapeHtml(x.text)}</td>`}).join('')+'</tr>').join('')+'</table>';
+  const page=(t:Table)=>`<!doctype html><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title><style>body{font:11px 'IBM Plex Sans',sans-serif}table{border-collapse:collapse}td{border:1px solid #DDD9E3;padding:2px 6px;min-width:40px;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:12mm}</style><h3>${escapeHtml(doc.title)} — ${escapeHtml(t.name)}</h3>${htmlTable(t)}`;
+  const exportAs=async(kind:'csv'|'tsv'|'html'|'xlsx')=>{
+    try{
+      setNote('Preparing download…');
+      if(kind==='xlsx')download(doc.title+'.xlsx',await toXlsx(sheets.map(tableOf)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else{const t=tableOf(sheet!);download(`${doc.title} - ${t.name}.${kind}`,kind==='html'?page(t):'\uFEFF'+toDelimited(t.rows.map(x=>x.map(y=>y.text)),kind==='csv'?',':'\t'),kind==='html'?'text/html':'text/'+(kind==='csv'?'csv':'tab-separated-values'))}
+      setNote('');
+    }catch(e:any){setNote(e.message)}
+  };
+  const print=()=>{
+    const f=document.createElement('iframe');f.className='printframe';f.title='Print';document.body.appendChild(f);
+    try{f.srcdoc=page(tableOf(sheet!))}catch(e:any){setNote(e.message);f.remove();return}
+    f.onload=()=>{f.contentWindow!.focus();f.contentWindow!.print();setTimeout(()=>f.remove(),60000)};
+  };
+  // Imports run across several renders: new sheets only appear once the server confirms them.
+  const[pendingImport,setImport]=useState<{data:Imported,name:string}[]>([]);
+  const uniqueName=(n:string,taken:string[])=>{let out=n.slice(0,45),i=2;while(taken.some(t=>t.toLowerCase()===out.toLowerCase()))out=`${n.slice(0,45)} ${i++}`;return out};
+  const fillSheet=(s:Sheet,data:Imported,top:number,left:number,replace:boolean)=>{
+    const h=data.cells.reduce((n,x)=>Math.max(n,x.r+1),0)+top,w=data.cells.reduce((n,x)=>Math.max(n,x.c+1),0)+left;
+    if(h>size(s.layout.rows)||w>size(s.layout.cols)){setNote(`The sheet needs ${h} rows and ${w} columns. Add rows or columns first, or import as a new sheet.`);return false}
+    const list=new Map<string,any>();
+    if(replace)for(const[y,x]of calc.info(s).cells)list.set(y+','+x,{r:y,c:x,input:'',style:{},clear:true});
+    for(const x of data.cells)list.set((x.r+top)+','+(x.c+left),{r:x.r+top,c:x.c+left,input:x.input,...(x.style||replace?{style:x.style??{},clear:true}:{})});
+    doc.writeIds(s.id,[...list.values()].map(x=>({...x,r:idAt(s.layout.rows,x.r),c:idAt(s.layout.cols,x.c)})));
+    if(data.merges.length)doc.send({type:'meta',sheet:s.id,patch:{merges:Object.fromEntries(data.merges.slice(0,200).map(m=>[uuid(),[idAt(s.layout.rows,m[0]),idAt(s.layout.cols,m[1]),idAt(s.layout.rows,m[2]),idAt(s.layout.cols,m[3])]]))}});
+    return true;
+  };
+  const runImport=async(data:Imported[],where:P.ImportWhere)=>{
+    if(!data.length||!sheet)return;
+    if(where==='sheets'){const taken=sheets.map(s=>s.name);const queue=data.map(d=>{const name=uniqueName(d.name,taken);taken.push(name);return{data:d,name}});for(const q of queue)send({type:'sheet.add',name:q.name});setImport(queue);return}
+    const top=where==='append'?(doc.index(sheet.id).rows.size?extent()[0]+1:0):where==='cell'?r:0,left=where==='cell'?c:0;
+    if(!fillSheet(sheet,data[0],top,left,where==='replaceSheet'))throw new Error('The data does not fit this sheet. Import it as a new sheet.');
+  };
+  useEffect(()=>{
+    const next=pendingImport[0];if(!next)return;const s=byName(next.name);if(!s)return;
+    const needR=next.data.cells.reduce((n,x)=>Math.max(n,x.r+1),0),needC=next.data.cells.reduce((n,x)=>Math.max(n,x.c+1),0);
+    if(needC>size(s.layout.cols)){send({type:'axis.insert',sheet:s.id,dim:'c',before:idAt(s.layout.cols,size(s.layout.cols)-1),count:Math.min(1000,needC-size(s.layout.cols)),after:true});setImport([...pendingImport]);return}
+    if(needR<=size(s.layout.rows))fillSheet(s,next.data,0,0,false);
+    else setNote(`“${next.name}” was not imported: it needs more than ${size(s.layout.rows).toLocaleString()} rows.`);
+    setImport(pendingImport.slice(1));setCur(s.id);
+  },[pendingImport,sheets]);
+
+  /* ---------- live extras ---------- */
+  useEffect(()=>{if(sheet)doc.presence({sheet:sheet.id,r:idAt(sheet.layout.rows,r),c:idAt(sheet.layout.cols,c),r2:idAt(sheet.layout.rows,sel[2]),c2:idAt(sheet.layout.cols,sel[3])})},[sel,sheet?.id,role,peers.length]);
+  useEffect(()=>{api(`/documents/${id}/comments`).then(setComments).catch(()=>setComments([]))},[doc.commentTick]);
+  useEffect(()=>{api('/documents').then(list=>setStarred(!!list.find((d:any)=>d.id===id)?.starred)).catch(()=>{})},[id]);
+  useEffect(()=>{if(!role){setPanel(null);setPreview(null)}},[role]);
+  const marked=new Set(comments.filter(x=>!x.resolved&&!x.parent_id&&x.sheet_id===sheet?.id).map(x=>x.row_id+','+x.col_id));
+
+  const rename=()=>{const t=prompt('Name',doc.title)?.trim();if(t)api('/documents/'+id,'PATCH',{title:t}).then(()=>doc.setTitle(t)).catch(e=>setNote(e.message))};
+  const goto=(path:string)=>{location.hash=path};
+  const newDoc=()=>api('/documents','POST').then(x=>window.open('#doc='+x.id,'_blank')??goto('doc='+x.id)).catch(e=>setNote(e.message));
+  const addLink=()=>{const u=prompt('Link address (https://…)',get(r,c).style.link??'https://');if(u===null)return;if(u&&!/^(https?:\/\/|mailto:)/i.test(u)){setNote('Links must start with https://, http:// or mailto:.');return}write([{r,c,style:{link:u},...(u&&!get(r,c).input?{input:u}:{})}])};
+  const addNote=()=>{const v=prompt('Note',get(r,c).style.note??'');if(v!==null)write([{r,c,style:{note:v.slice(0,2000)}}])};
+  const tickBox=()=>{patch({valid:[...valids.filter(x=>!overlaps(x.at,box)).map(({at:_,...x})=>x),{range:toIds(box),kind:'checkbox',strict:true}]});write(targets().filter(x=>!/^(true|false)$/i.test(get(x.r,x.c).input)).map(x=>({...x,input:'FALSE'})))};
+
+  /* ---------- menus ---------- */
+  const count=(n:number,w:string)=>n===1?w:`${n} ${w}s`;
+  const rowsLabel=count(r2-r1+1,'row'),colsLabel=count(c2-c1+1,'column'),style=get(r,c).style,hasMerge=merges.some(m=>overlaps(m,box)),single=r1===r2&&c1===c2;
+  const off=!can;
+  const insertRows:Item[]=[{label:`Insert ${rowsLabel} above`,off,run:()=>structure('r',false)},{label:`Insert ${rowsLabel} below`,off,run:()=>structure('r',false,true)}];
+  const insertCols:Item[]=[{label:`Insert ${colsLabel} to the left`,off,run:()=>structure('c',false)},{label:`Insert ${colsLabel} to the right`,off,run:()=>structure('c',false,true)}];
+  const pasteSpecial:Item[]=[{label:'Values only',hint:'Ctrl+Shift+V',off,run:()=>menuPaste('values')},{label:'Format only',off,run:()=>menuPaste('format')},{label:'Formula only',off,run:()=>menuPaste('formula')},'-',{label:'Transposed',off,run:()=>menuPaste('transpose')}];
+  const borderMenu:Item[]=([['all','All borders'],['inner','Inner borders'],['outer','Outer borders'],['top','Top border'],['bottom','Bottom border'],['left','Left border'],['right','Right border'],['none','Clear borders']] as const).map(([k,label])=>({label,off,run:()=>borders(k)}));
+  const numberMenu:Item[]=NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})}));
+  const alignMenu:Item[]=[...(['left','center','right'] as const).map(a=>({label:a==='center'?'Centre':a[0].toUpperCase()+a.slice(1),off,check:style.align===a,run:()=>format({align:a})})),'-',...(['top','middle','bottom'] as const).map(a=>({label:a[0].toUpperCase()+a.slice(1),off,check:(style.valign??'bottom')===a,run:()=>format({valign:a})}))];
+  const wrapMenu:Item[]=(['overflow','wrap','clip'] as const).map(k=>({label:k[0].toUpperCase()+k.slice(1),off,check:(style.wrap??'overflow')===k,run:()=>format({wrap:k})}));
+  const rotateMenu:Item[]=([[0,'None'],[45,'Tilt up'],[-45,'Tilt down'],['stack','Stack vertically'],[90,'Rotate up'],[-90,'Rotate down']] as const).map(([k,label])=>({label,off,check:(style.rotate??0)===k,run:()=>format({rotate:k})})).concat({label:'Custom angle…',off,check:false,run:()=>{const v=prompt('Angle from -90 to 90','30');if(v!==null&&Math.abs(+v)<=90)format({rotate:Math.round(+v)})}} as any);
+  const sizeMenu:Item[]=SIZES.map(n=>({label:String(n),off,check:(style.size??10)===n,run:()=>format({size:n})}));
+  const mergeMenu:Item[]=[{label:'Merge all',off:off||single,run:()=>merge('all')},{label:'Merge vertically',off:off||r1===r2,run:()=>merge('down')},{label:'Merge horizontally',off:off||c1===c2,run:()=>merge('across')},{label:'Unmerge',off:off||!hasMerge,run:unmerge}];
+  const functionMenu:Item[]=[...FUNCTION_GROUPS[0][1].map(n=>({label:n,off,run:()=>insertFunction(n)})),'-',...FUNCTION_GROUPS.slice(1).map(([g,list])=>({label:g,off,sub:list.map(n=>({label:n,off,run:()=>insertFunction(n)}))}))];
+  const freezeMenu:Item[]=[{label:'No rows',off,run:()=>freeze(0,meta.freeze?.[1]??0)},{label:'1 row',off,run:()=>freeze(1,meta.freeze?.[1]??0)},{label:'2 rows',off,run:()=>freeze(2,meta.freeze?.[1]??0)},{label:`Up to row ${r+1}`,off:off||r>19,run:()=>freeze(r+1,meta.freeze?.[1]??0)},'-',
+    {label:'No columns',off,run:()=>freeze(meta.freeze?.[0]??0,0)},{label:'1 column',off,run:()=>freeze(meta.freeze?.[0]??0,1)},{label:'2 columns',off,run:()=>freeze(meta.freeze?.[0]??0,2)},{label:`Up to column ${colName(c)}`,off:off||c>9,run:()=>freeze(meta.freeze?.[0]??0,c+1)}];
+  const hiddenSheets=sheets.filter(s=>s.meta.hidden);
+  const hasHidden=Object.keys(meta.hiddenR??{}).length+Object.keys(meta.hiddenC??{}).length>0;
+  const deleteMenu:Item[]=[{label:'Values',hint:'Delete',off,run:clearValues},{label:rowsLabel==='row'?`Row ${r1+1}`:`Rows ${r1+1}-${r2+1}`,off,run:()=>structure('r',true)},{label:colsLabel==='column'?`Column ${colName(c1)}`:`Columns ${colName(c1)}-${colName(c2)}`,off,run:()=>structure('c',true)},{label:'Notes',off,run:()=>write(targets().filter(x=>get(x.r,x.c).style.note).map(x=>({...x,style:{note:''}})))}];
+  const sortMenu=(label:string,run:(asc:boolean)=>void,disabled:boolean):Item=>({label,off:disabled,sub:[{label:`By column ${colName(label==='Sort sheet'?c:c1)} (A to Z)`,run:()=>run(true)},{label:`By column ${colName(label==='Sort sheet'?c:c1)} (Z to A)`,run:()=>run(false)},...(label==='Sort range'?[{label:'Advanced sorting options…',run:()=>setPanel({k:'sort'})}]:[])]});
+  const menus:[string,Item[]][]=[
+    ['File',[{label:'New',sub:[{label:'Spreadsheet',run:newDoc}]},{label:'Open',run:()=>goto('')},{label:'Import',off,run:()=>setPanel({k:'import'})},{label:'Make a copy',run:()=>api(`/documents/${id}/copy`,'POST').then(x=>goto('doc='+x.id)).catch(e=>setNote(e.message))},'-',
+      {label:'Share',off:role!=='owner',run:()=>setPanel({k:'share'})},{label:'Download',sub:[{label:'Microsoft Excel (.xlsx)',run:()=>exportAs('xlsx')},{label:'PDF (print to PDF)',run:print},{label:'Web page (.html)',run:()=>exportAs('html')},{label:'Comma-separated values (.csv)',run:()=>exportAs('csv')},{label:'Tab-separated values (.tsv)',run:()=>exportAs('tsv')}]},'-',
+      {label:'Rename',off,run:rename},{label:'Move to bin',off:role!=='owner',run:()=>{if(confirm('Move this spreadsheet to the bin?'))api('/documents/'+id,'PATCH',{trashed:true}).then(()=>goto('')).catch(e=>setNote(e.message))}},'-',
+      {label:'Version history',off,sub:[{label:'Name current version',run:()=>{const name=prompt('Version name')?.trim();if(name)api(`/documents/${id}/versions`,'POST',{name}).then(()=>setNote('Version saved.')).catch(e=>setNote(e.message))}},{label:'See version history',run:()=>setPanel({k:'versions'})}]},'-',
+      {label:'Details',run:()=>setPanel({k:'details'})},{label:'Settings',off,run:()=>setPanel({k:'settings'})},'-',{label:'Print',hint:'Ctrl+P',run:print}]],
+    ['Edit',[{label:'Undo',hint:'Ctrl+Z',off,run:()=>doc.history()},{label:'Redo',hint:'Ctrl+Y',off,run:()=>doc.history(true)},'-',{label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',{label:'Delete',off,sub:deleteMenu},'-',{label:'Find and replace',hint:'Ctrl+H',run:()=>setPanel({k:'find'})}]],
+    ['View',[{label:'Show',sub:[{label:'Formula bar',check:bar,run:()=>setBar(!bar)},{label:'Gridlines',check:lines,run:()=>setLines(!lines)},{label:'Formulae',hint:'Ctrl+`',check:formulas,run:()=>setFormulas(!formulas)},{label:'Protected ranges',check:showProtect,run:()=>setShowProtect(!showProtect)}]},{label:'Freeze',off,sub:freezeMenu},
+      {label:'Hide and unhide',off,sub:[{label:`Hide ${rowsLabel}`,run:()=>hide('r',true)},{label:`Hide ${colsLabel}`,run:()=>hide('c',true)},{label:'Unhide all rows',off:!Object.keys(meta.hiddenR??{}).length,run:()=>hide('r',false)},{label:'Unhide all columns',off:!Object.keys(meta.hiddenC??{}).length,run:()=>hide('c',false)}]},
+      {label:'Comments',sub:[{label:'Show markers',check:showComments,run:()=>setShowComments(!showComments)},{label:'Show all comments',run:()=>setPanel({k:'comments'})}]},'-',
+      {label:'Hidden sheets',off:off||!hiddenSheets.length,sub:hiddenSheets.map(s=>({label:s.name,run:()=>send({type:'meta',sheet:s.id,patch:{hidden:null}})}))},'-',
+      {label:'Zoom',sub:[50,75,90,100,125,150,200].map(z=>({label:z+'%',check:zoom===z/100,run:()=>setZoom(z/100)}))},{label:'Full screen',run:()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>setNote('Full screen is not available here.'))}}]],
+    ['Insert',[{label:'Rows',off,sub:insertRows},{label:'Columns',off,sub:insertCols},{label:'Sheet',hint:'Shift+F11',off,run:addSheet},'-',{label:'Chart',off,run:addChart},'-',{label:'Function',off,sub:functionMenu},{label:'Link',hint:'Ctrl+K',off,run:addLink},'-',
+      {label:'Tick box',off,run:tickBox},{label:'Drop-down',off,run:()=>setPanel({k:'valid'})},'-',{label:'Comment',hint:'Ctrl+Alt+M',off:role==='viewer',run:()=>setPanel({k:'comments'})},{label:'Note',hint:'Shift+F2',off,run:addNote}]],
+    ['Format',[{label:'Number',off,sub:numberMenu},{label:'Text',off,sub:[['bold','Bold','Ctrl+B'],['italic','Italic','Ctrl+I'],['underline','Underline','Ctrl+U'],['strike','Strikethrough','Alt+Shift+5']].map(([k,label,hint])=>({label,hint,off,check:!!style[k],run:()=>toggle(k)}))},
+      {label:'Alignment',off,sub:alignMenu},{label:'Wrapping',off,sub:wrapMenu},{label:'Rotation',off,sub:rotateMenu},'-',{label:'Font size',off,sub:sizeMenu},{label:'Merge cells',off,sub:mergeMenu},{label:'Borders',off,sub:borderMenu},'-',
+      {label:'Conditional formatting',off,run:()=>setPanel({k:'cond'})},{label:'Alternating colours',off,run:()=>setPanel({k:'bands'})},'-',{label:'Clear formatting',hint:'Ctrl+\\',off,run:clearFormat}]],
+    ['Data',[sortMenu('Sort sheet',sortSheet,off),sortMenu('Sort range',sortRange,off||single),'-',{label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},'-',{label:'Protect sheets and ranges',run:()=>setPanel({k:'protect'})},{label:'Named ranges',run:()=>setPanel({k:'names'})},'-',
+      {label:'Data validation',off,run:()=>setPanel({k:'valid'})},{label:'Data clean-up',off,sub:[{label:'Remove duplicates',run:()=>cleanup('dupes')},{label:'Trim whitespace',run:()=>cleanup('trim')}]},{label:'Split text to columns',off,run:()=>cleanup('split')}]],
+    ['Help',[{label:'Search the menus',hint:'Alt+/',run:()=>{setSearch('');setPanel({k:'search'})}},{label:'Function list',run:()=>setPanel({k:'functions'})},{label:'Keyboard shortcuts',hint:'Ctrl+/',run:()=>setPanel({k:'shortcuts'})}]],
+  ];
+  const cellMenu=(head?:'r'|'c'):Item[]=>[
+    {label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',
+    ...(head!=='c'?insertRows:[]),...(head!=='r'?insertCols:[]),
+    ...(head!=='c'?[{label:`Delete ${rowsLabel}`,off,run:()=>structure('r',true)}]:[]),...(head!=='r'?[{label:`Delete ${colsLabel}`,off,run:()=>structure('c',true)}]:[]),
+    ...(head?[{label:`Hide ${head==='r'?rowsLabel:colsLabel}`,off,run:()=>hide(head,true)},...(hasHidden?[{label:`Unhide all ${head==='r'?'rows':'columns'}`,off,run:()=>hide(head,false)}]:[]),
+      {label:`Resize ${head==='r'?rowsLabel:colsLabel}…`,off,run:()=>{const v=Number(prompt('Size in pixels',head==='r'?'24':'100'));if(v>=(head==='r'?16:20))resize(head,head==='r'?r1:c1,Math.min(head==='r'?600:1000,Math.round(v)))}},
+      ...(head==='c'?[{label:'Fit to data',off,run:()=>autofit('c',c1)},sortMenu('Sort sheet',sortSheet,off)]:[])]:[{label:'Clear contents',off,run:clearValues}]),'-',
+    {label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Merge cells',off:off||single,sub:mergeMenu},{label:'Comment',off:role==='viewer',run:()=>setPanel({k:'comments'})},{label:'Note',off,run:addNote},{label:'Link',off,run:addLink},{label:'Data validation',off,run:()=>setPanel({k:'valid'})}];
+
+  /* ---------- keyboard ---------- */
+  const key=(e:React.KeyboardEvent)=>{
+    if(edit!==null||(e.target as HTMLElement).tagName==='INPUT')return;
+    const d=({ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],Enter:[e.shiftKey?-1:1,0]} as Record<string,number[]>)[e.key];
+    const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),styleKey=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[k],stop=()=>e.preventDefault();
+    if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
+    else if(e.key==='F2'){stop();e.shiftKey?addNote():begin(get(r,c).input)}
+    else if(e.key==='F11'&&e.shiftKey){stop();addSheet()}
+    else if(e.key==='Delete'||e.key==='Backspace'){stop();clearValues()}
+    else if(e.key==='Home'){stop();const y=mod?0:r;setSel([y,0,y,0]);scrollTo(y,0)}
+    else if(e.key==='PageDown'||e.key==='PageUp'){stop();const n=Math.max(1,Math.floor(grid.current!.clientHeight/HH/zoom)-2),y=Math.max(0,Math.min(rows-1,r+(e.key==='PageDown'?n:-n)));setSel([y,c,y,c]);scrollTo(y,c)}
+    else if(mod&&e.altKey&&k==='m'){stop();setPanel({k:'comments'})}
+    else if(e.altKey&&e.shiftKey&&e.code==='Digit5'){stop();toggle('strike')}
+    else if(e.altKey&&e.key==='/'){stop();setSearch('');setPanel({k:'search'})}
+    else if(mod&&k==='z'){stop();doc.history(e.shiftKey)}
+    else if(mod&&k==='y'){stop();doc.history(true)}
+    else if(mod&&k==='a'){stop();setSel([0,0,rows-1,cols-1])}
+    else if(mod&&e.key===' '){stop();setSel([0,c1,rows-1,c2])}
+    else if(e.shiftKey&&e.key===' '){stop();setSel([r1,0,r2,cols-1])}
+    else if(mod&&(k==='h'||k==='f')){stop();setPanel({k:'find'})}
+    else if(mod&&k==='k'){stop();addLink()}
+    else if(mod&&k==='p'){stop();print()}
+    else if(mod&&k==='v'&&e.shiftKey){pasteMode.current='values'}
+    else if(mod&&e.key==='\\'){stop();clearFormat()}
+    else if(mod&&e.key==='`'){stop();setFormulas(!formulas)}
+    else if(mod&&e.key==='/'){stop();setPanel({k:'shortcuts'})}
+    else if(mod&&styleKey){stop();toggle(styleKey)}
+    else if(e.key.length===1&&!mod&&!e.altKey){stop();begin(e.key)}
+  };
+
+  /* ---------- mouse ---------- */
+  const down=(y:number,x:number,e:React.MouseEvent)=>{
+    if(e.button!==0)return;
+    if((e.target as HTMLElement).closest('input,button,.auto'))return;
+    if(edit!==null){
+      if(y===r&&x===c)return;
+      // While typing a formula, clicking another cell inserts its reference.
+      if(edit.startsWith('=')&&/[=(,+\-*/&<>^:]\s*$/.test(edit)){e.preventDefault();drag.current={k:'ref',to:[y,x],base:edit};setEdit(edit+colName(x)+(y+1));return}
+    }
+    commit();setPop(null);
+    drag.current={k:'select'};setSel(e.shiftKey?[r,c,y,x]:[y,x,y,x]);
+    e.preventDefault();focus();
+  };
+  const enter=(y:number,x:number,e:React.MouseEvent)=>{
+    const d=drag.current;if(!d||!(e.buttons&1))return;
+    if(d.k==='select')setSel(s=>[s[0],s[1],y,x]);
+    if(d.k==='ref')setEdit(d.base+a1([Math.min(y,d.to![0]),Math.min(x,d.to![1]),Math.max(y,d.to![0]),Math.max(x,d.to![1])]));
+    if(d.k==='fill'){const b=d.box!,dy=y>b[2]?y-b[2]:y<b[0]?y-b[0]:0,dx=x>b[3]?x-b[3]:x<b[1]?x-b[1]:0;
+      setFillTo(!dy&&!dx?null:Math.abs(dy)>=Math.abs(dx)?[Math.min(b[0],y),b[1],Math.max(b[2],y),b[3]]:[b[0],Math.min(b[1],x),b[2],Math.max(b[3],x)])}
+  };
+  const header=(dim:'r'|'c',i:number,e:React.MouseEvent)=>{
+    if(e.button!==0)return;e.preventDefault();commit();
+    if(i<0){setSel([0,0,rows-1,cols-1]);focus();return}
+    drag.current={k:dim==='r'?'rows':'cols'};
+    if(dim==='c')setSel(e.shiftKey?[0,c,rows-1,i]:[0,i,rows-1,i]);else setSel(e.shiftKey?[r,0,i,cols-1]:[i,0,i,cols-1]);
+    focus();
+  };
+  const headerEnter=(dim:'r'|'c',i:number,e:React.MouseEvent)=>{const d=drag.current;if(!(e.buttons&1)||!d)return;if(d.k===(dim==='r'?'rows':'cols'))setSel(s=>dim==='r'?[s[0],0,i,cols-1]:[0,s[1],rows-1,i])};
+  const context=(e:React.MouseEvent,y:number,x:number,head?:'r'|'c')=>{
+    e.preventDefault();commit();
+    const within=head==='r'?y>=r1&&y<=r2&&c1===0&&c2===cols-1:head==='c'?x>=c1&&x<=c2&&r1===0&&r2===rows-1:inside(box,y,x);
+    if(!within)setSel(head==='r'?[y,0,y,cols-1]:head==='c'?[0,x,rows-1,x]:[y,x,y,x]);
+    setPop({x:e.clientX,y:e.clientY,cell:true,head});
+  };
+
+  /* ---------- one cell ---------- */
+  const view=(y:number,x:number):CellView=>{
+    const v=get(y,x),spilled=v.input===''?value(y,x):'';
+    const shown=formulas&&v.input.startsWith('=')?v.input:v.input||spilled!==''?displayOn(value,y,x,v.style):'';
+    let s:any=v.style;
+    if(bands&&inside(bands,y,x)&&!s.bg)s={...s,bg:y===bands[0]?meta.bands.header:(y-bands[0])%2?meta.bands.a:meta.bands.b};
+    const cs=conds.length?condStyle(y,x):undefined;if(cs)s={...s,...cs};
+    const rl=valids.length?rule(y,x):undefined,extra:React.ReactNode[]=[];let title:string|undefined=v.style.note,cls='',out:string=shown;
+    if(shown!==''&&!formulas){const t=value.value(y,x);if(typeof t==='number'){cls+=' num';if(!s.align)s={...s,align:'right'}}else if(typeof t==='boolean'&&!s.align)s={...s,align:'center'}}
+    if(rl){
+      if(rl.kind==='checkbox'&&/^(true|false)$/i.test(v.input)){out='';s={...s,align:s.align??'center'};extra.push(<input key="cb" type="checkbox" aria-label={'Tick box '+colName(x)+(y+1)} disabled={!can} checked={v.input.toUpperCase()==='TRUE'} onChange={e=>write([{r:y,c:x,input:e.target.checked?'TRUE':'FALSE'}])}/>)}
+      else if(rl.kind==='list')extra.push(<button key="dd" className="dd" aria-label={'Options for '+colName(x)+(y+1)} disabled={!can} onClick={e=>setPop({x:e.clientX,y:e.clientY,items:[...rl.values.map((o:string)=>({label:o,check:o===v.input,run:()=>write([{r:y,c:x,input:o}])})),'-',{label:'Clear',run:()=>write([{r:y,c:x,input:''}])}]})}>▾</button>);
+      if(!valid(rl,v.input)){cls+=' invalid';title='Invalid value for the data validation rule'}
+    }
+    if(filterAt&&y===filterAt[0]&&x>=filterAt[1]&&x<=filterAt[3]){const active=!!meta.filter.cols[idAt(sheet!.layout.cols,x)];
+      extra.push(<button key="f" className={'fbtn'+(active?' active':'')} aria-label={'Filter column '+colName(x)} onMouseDown={e=>e.stopPropagation()} onClick={e=>setPop({x:e.clientX,y:e.clientY,filter:x})}><I.ListFilter size={12}/></button>)}
+    if(showComments&&marked.size&&marked.has(idAt(sheet!.layout.rows,y)+','+idAt(sheet!.layout.cols,x))){cls+=' commented';extra.push(<button key="c" className="cmark" aria-label={'Comments on '+colName(x)+(y+1)} onClick={()=>setPanel({k:'comments'})}/>)}
+    if(v.style.link&&/^(https?:\/\/|mailto:)/i.test(v.style.link))extra.push(<a key="l" className="olink" href={v.style.link} target="_blank" rel="noopener noreferrer" title={v.style.link} aria-label={'Open link in '+colName(x)+(y+1)} onMouseDown={e=>e.stopPropagation()}><I.ExternalLink size={11}/></a>);
+    if(v.style.note)cls+=' noted';
+    if(showProtect&&protects.some(p=>inside(p.at,y,x)))cls+=' locked';
+    for(const p of peers){const q=p.sel;if(!q||q.sheet!==sheet!.id)continue;
+      if(q.r===idAt(sheet!.layout.rows,y)&&q.c===idAt(sheet!.layout.cols,x)){cls+=' remote';title=p.name}
+      else if(q.r2!==undefined){const at=idsToRange(sheet!,[q.r,q.c,q.r2,q.c2!]);if(at&&inside([Math.min(at[0],at[2]),Math.min(at[1],at[3]),Math.max(at[0],at[2]),Math.max(at[1],at[3])],y,x))cls+=' remote-in'}}
+    if(fillTo&&inside(fillTo,y,x)&&!inside(box,y,x))cls+=' filling';
+    return{text:out,style:s,cls,title,extra};
+  };
+  const assist=edit!==null&&(suggestions.length>0||(openFn&&HINTS[openFn]))?<div className="auto" onMouseDown={e=>e.preventDefault()}>
+    {suggestions.map((n,i)=><button key={n} aria-current={i===pick} onClick={()=>accept(n)}>{n}</button>)}{!suggestions.length&&<small>{HINTS[openFn!]}</small>}</div>:null;
+  const editor=edit!==null?<><input autoFocus aria-label="Edit cell" value={edit} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/>{assist}</>:null;
+
+  /* ---------- summary of the selection ---------- */
+  let summary='';
+  if(sheet&&!single){const list=calc.info(sheet).cells.filter(x=>inside(box,x[0],x[1])&&x[2].input!==''&&rowDim.size(x[0]));
+    if(list.length>1&&list.length<=20000){const n=list.map(x=>value.value(x[0],x[1])).filter((v):v is number=>typeof v==='number'),sum=n.reduce((a,b)=>a+b,0),f=(v:number)=>Number(v.toPrecision(12)).toLocaleString(locale);
+      summary=n.length>1?`Sum: ${f(sum)} · Average: ${f(sum/n.length)} · Min: ${f(n.reduce((a,b)=>Math.min(a,b)))} · Max: ${f(n.reduce((a,b)=>Math.max(a,b)))} · Count: ${list.length}`:`Count: ${list.length}`}}
+
+  const ctx:Ctx={id,title:doc.title,role,can,sheet:sheet!,sheets,docMeta,box,cursor:[r,c],rows,cols,get,text,value:(y,x)=>value.value(y,x),extent,a1,parseA1,toIds,fromIds,write,patch,send,select,setNote};
+  const close=()=>{setPanel(null);focus()};
+  const charts:ChartSpec[]=meta.charts??[];
+  const dragChart=(spec:ChartSpec,size:boolean)=>(e:React.PointerEvent)=>{
+    if(!can)return;e.preventDefault();e.stopPropagation();
+    const el=(e.target as HTMLElement).closest('.chart') as HTMLElement,sx=e.clientX,sy=e.clientY;let next={x:spec.x,y:spec.y,w:spec.w,h:spec.h};
+    const mv=(ev:PointerEvent)=>{const dx=(ev.clientX-sx)/zoom,dy=(ev.clientY-sy)/zoom;
+      next=size?{...next,w:Math.round(Math.max(150,Math.min(2000,spec.w+dx))),h:Math.round(Math.max(100,Math.min(2000,spec.h+dy)))}:{...next,x:Math.max(0,Math.round(spec.x+dx)),y:Math.max(0,Math.round(spec.y+dy))};
+      Object.assign(el.style,{left:next.x+'px',top:next.y+'px',width:next.w+'px',height:next.h+'px'})};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(next.x!==spec.x||next.y!==spec.y||next.w!==spec.w||next.h!==spec.h)patch({charts:charts.map(c=>c.id===spec.id?{...c,...next}:c)})};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);
+  };
+  const found=panel?.k==='search'?menus.flatMap(([m,items])=>flatten(items,m+' › ')).filter(x=>x.label.toLowerCase().includes(search.toLowerCase())).slice(0,30):[];
+  const tool=(label:string,Icon:I.LucideIcon,run:()=>void,pressed?:boolean,disabled=off)=><button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={run}><Icon size={16}/></button>;
+  return <div className="editor">
+    <header className="title"><a href="#" aria-label="Back to home"><I.Table2 size={28}/></a>
+      <div><div className="titleline"><button className="name" disabled={!can} onClick={rename}>{doc.title}</button>
+          <button aria-label="Star" aria-pressed={starred} onClick={()=>api('/documents/'+id,'PATCH',{starred:!starred}).then(()=>setStarred(!starred))}><I.Star size={15} fill={starred?'#5B2A86':'none'}/></button>
+          <small aria-live="polite">{role?doc.saving?'Saving…':'Saved':''}</small></div>
+        <nav aria-label="Menus">{menus.map(([m,items])=><Drop key={m} label={m} items={items} className="menubtn" disabled={!role}>{m}</Drop>)}</nav></div>
+      <span className="right">{peers.map(p=><b className="peer" key={p.key} title={p.name+' is here'}>{p.name[0].toUpperCase()}</b>)} {role}
+        {tool('Version history',I.History,()=>setPanel({k:'versions'}),panel?.k==='versions',off)}{tool('Comments',I.MessageSquare,()=>setPanel(panel?.k==='comments'?null:{k:'comments'}),panel?.k==='comments',!role)}
+        {role==='owner'&&<button className="primary share" onClick={()=>setPanel({k:'share'})}><I.Users size={15}/> Share</button>}</span></header>
+    <div className="tools" role="toolbar">
+      {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}
+      <select aria-label="Zoom" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[.5,.75,.9,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select><i/>
+      {tool('Format as currency',I.DollarSign,()=>format({format:'currency'}))}{tool('Format as percent',I.Percent,()=>format({format:'percent'}))}{tool('Decrease decimal places',I.ArrowLeftToLine,()=>decimals(-1))}{tool('Increase decimal places',I.ArrowRightToLine,()=>decimals(1))}
+      <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select><i/>
+      <select aria-label="Font" disabled={!can} value={style.font??'IBM Plex Sans'} onChange={e=>format({font:e.target.value})}>{FONTS.map(f=><option key={f}>{f}</option>)}</select>
+      <select aria-label="Font size" disabled={!can} value={style.size??10} onChange={e=>format({size:+e.target.value})}>{SIZES.map(n=><option key={n}>{n}</option>)}</select><i/>
+      {tool('Bold',I.Bold,()=>toggle('bold'),!!style.bold)}{tool('Italic',I.Italic,()=>toggle('italic'),!!style.italic)}{tool('Underline',I.Underline,()=>toggle('underline'),!!style.underline)}{tool('Strikethrough',I.Strikethrough,()=>toggle('strike'),!!style.strike)}
+      <label title="Text colour"><I.Baseline size={16}/><input type="color" aria-label="Text colour" disabled={!can} value={style.color??'#1e1b24'} onChange={e=>format({color:e.target.value})}/></label>
+      <label title="Fill colour"><I.PaintBucket size={16}/><input type="color" aria-label="Fill colour" disabled={!can} value={style.bg??'#ffffff'} onChange={e=>format({bg:e.target.value})}/></label>
+      <Drop label="Borders" items={borderMenu} disabled={off}><I.Grid2x2 size={16}/></Drop><Drop label="Merge cells" items={mergeMenu} disabled={off}><I.Combine size={16}/></Drop><i/>
+      {([['left',I.AlignLeft],['center',I.AlignCenter],['right',I.AlignRight]] as const).map(([a,Icon])=><button key={a} aria-label={'Align '+a} title={'Align '+a} aria-pressed={style.align===a} disabled={!can} onClick={()=>format({align:a})}><Icon size={16}/></button>)}
+      <Drop label="Vertical align" items={alignMenu.slice(4)} disabled={off}><I.AlignVerticalJustifyEnd size={16}/></Drop><Drop label="Text wrapping" items={wrapMenu} disabled={off}><I.WrapText size={16}/></Drop><Drop label="Text rotation" items={rotateMenu} disabled={off}><I.RotateCw size={16}/></Drop><i/>
+      {tool('Insert link',I.Link,addLink)}{tool('Insert comment',I.MessageSquarePlus,()=>setPanel({k:'comments'}),undefined,!role||role==='viewer')}{tool('Insert chart',I.BarChart3,addChart)}{tool(meta.filter?'Remove filter':'Create a filter',I.ListFilter,toggleFilter,!!meta.filter)}
+      <Drop label="Functions" items={functionMenu} disabled={off}><I.Sigma size={16}/></Drop></div>
+    {bar&&<div className="fx"><output aria-label="Cell">{a1(single?box:[r,c,r,c])}</output><em>fx</em>
+      <input aria-label="Formula bar" readOnly={!can} value={edit??get(r,c).input} onFocus={()=>{if(edit===null)begin(get(r,c).input)}} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/></div>}
+    <p role="status">{note}</p>
+    <div className="work">
+      {preview?<P.VersionPreview ctx={ctx} version={preview} close={()=>setPreview(null)}/>:
+      sheet&&<Grid scroller={grid} rows={rowDim} cols={colDim} freeze={meta.freeze??[0,0]} zoom={zoom} gridlines={lines} merges={merges} sel={[r,c,sel[2],sel[3]]}
+        view={view} editor={editor} editable={can} down={down} enter={enter} double={(y,x)=>begin(get(y,x).input)} header={header} headerEnter={headerEnter} context={context}
+        resize={resize} autofit={autofit} fill={()=>{drag.current={k:'fill',box}}} onKeyDown={key} onCopy={e=>copy(e)} onCut={e=>copy(e,true)} onPaste={paste}
+        overlay={charts.map(spec=><div key={spec.id} className="chart" style={{left:spec.x,top:spec.y,width:spec.w,height:spec.h}} onPointerDown={dragChart(spec,false)} onDoubleClick={()=>setPanel({k:'chart',id:spec.id})}>
+          <ChartView spec={spec} data={chartData(ctx,spec.range)}/>{can&&<><button aria-label="Edit chart" onPointerDown={e=>e.stopPropagation()} onClick={()=>setPanel({k:'chart',id:spec.id})}><I.Settings2 size={14}/></button><u aria-label="Resize chart" onPointerDown={dragChart(spec,true)}/></>}</div>)}/>}
+      {panel?.k==='cond'&&<P.CondPanel ctx={ctx} close={close}/>}{panel?.k==='bands'&&<P.BandsPanel ctx={ctx} close={close}/>}{panel?.k==='valid'&&<P.ValidationPanel ctx={ctx} close={close}/>}
+      {panel?.k==='names'&&<P.NamesPanel ctx={ctx} close={close}/>}{panel?.k==='protect'&&<P.ProtectPanel ctx={ctx} close={close}/>}{panel?.k==='chart'&&<P.ChartPanel key={panel.id+charts.length} ctx={ctx} chart={panel.id} close={close}/>}
+      {panel?.k==='comments'&&sheet&&<P.CommentsPanel ctx={ctx} tick={doc.commentTick} close={close}/>}{panel?.k==='versions'&&can&&<P.VersionsPanel ctx={ctx} preview={preview} setPreview={setPreview} close={close}/>}
+    </div>
+    <nav className="tabs" aria-label="Sheets"><button aria-label="Add sheet" disabled={!can} onClick={addSheet}><I.Plus size={16}/></button>
+      <Drop label="All sheets" items={sheets.map(s=>({label:s.name+(s.meta.hidden?' (hidden)':''),check:s.id===sheet?.id,off:s.meta.hidden&&!can,run:()=>{if(s.meta.hidden)send({type:'meta',sheet:s.id,patch:{hidden:null}});pickSheet(s.id)}}))}><I.Menu size={16}/></Drop>
+      {visibleSheets.map(s=><span key={s.id} className="tab" style={s.meta.color?{borderBottom:'3px solid '+s.meta.color}:undefined}>
+        <button aria-current={s.id===sheet?.id} onClick={()=>pickSheet(s.id)} onDoubleClick={()=>can&&renameSheetPrompt(s)} onContextMenu={e=>{e.preventDefault();setPop({x:e.clientX,y:e.clientY,items:sheetMenu(s)})}}>{s.name}</button>
+        {s.id===sheet?.id&&<Drop label={'Options for sheet '+s.name} items={sheetMenu(s)}><I.ChevronDown size={14}/></Drop>}</span>)}
+      <output className="summary" aria-label="Selection summary">{summary}</output></nav>
+    {pop&&<Popup x={pop.x} y={pop.y} close={()=>setPop(null)}>{pop.filter!==undefined&&filterAt?<P.FilterMenu ctx={ctx} col={pop.filter} close={()=>setPop(null)}/>:<List items={pop.cell?cellMenu(pop.head):pop.items??[]} close={()=>setPop(null)}/>}</Popup>}
+    {panel?.k==='find'&&<P.FindReplace ctx={ctx} close={close}/>}{panel?.k==='sort'&&<P.SortDialog ctx={ctx} close={close}/>}{panel?.k==='import'&&<P.ImportDialog ctx={ctx} run={runImport} close={close}/>}
+    {panel?.k==='settings'&&<P.SettingsDialog ctx={ctx} close={close}/>}{panel?.k==='share'&&<Share id={id} title={doc.title} close={close}/>}
+    {panel?.k==='shortcuts'&&<P.Dialog title="Keyboard shortcuts" close={close}><table className="kv"><tbody>{P.SHORTCUTS.map(([k,v])=><tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}</tbody></table></P.Dialog>}
+    {panel?.k==='functions'&&<P.Dialog title={`Function list (${FUNCTION_NAMES.length})`} close={close}><div className="fnlist">{FUNCTION_NAMES.map(n=><p key={n}><b>{n}</b> {HINTS[n]}</p>)}</div></P.Dialog>}
+    {panel?.k==='details'&&sheet&&<P.Dialog title="Details" close={close}><table className="kv"><tbody>{[['Name',doc.title],['Your role',role],['Sheets',sheets.length],['This sheet',`${rows.toLocaleString()} rows × ${cols} columns`],['Cells in use',calc.info(sheet).cells.length.toLocaleString()],['Filtered rows',filtered.size]].map(([k,v])=><tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table></P.Dialog>}
+    {panel?.k==='search'&&<P.Dialog title="Search the menus" close={close}><input autoFocus aria-label="Menu search" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&found[0]){close();found[0].run()}}}/><div className="fnlist">{found.map(x=><button key={x.label} className="link" onClick={()=>{close();x.run()}}>{x.label}</button>)}</div></P.Dialog>}
+  </div>;
+}

@@ -1,0 +1,128 @@
+# Feature checklist
+
+Statuses: **Not started**, **In progress**, **Implemented** (built, not exercised by a test),
+**Tested** (automated unit or API test), **Verified** (exercised in a real browser with assertions).
+
+Evidence keys: `F` e2e/features.py, `L` e2e/lan.py, `V` e2e/live.py, `T` e2e/two_users.py, `U` vitest (server/, shared/).
+Last run 2026-12-24: vitest 83/83, F 27/27, T, V and L passed, typecheck and build clean.
+All on one Linux machine with Chromium and PostgreSQL 16, through its network address. **Not run on Windows or across separate computers.**
+
+## Accounts and administration
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| Register, login | Verified | L, T |
+| Logout, password reset (link issued by administrator or server log) | Tested | U; no mail server |
+| Display name, account deletion | Implemented | |
+| Administrator account from .env | Tested | U |
+| Admin: users, disable, roles, sessions, reset link, audit log | Tested | U (API); screens viewed, buttons not clicked in a browser test |
+| Admin: connected users, LAN address | Implemented | screen viewed |
+| Backup, restore, download | Tested | U, and a restore on real PostgreSQL by script; restore button not browser-tested |
+| Accessibility settings | Not started | labels and keyboard use exist; no screen-reader audit |
+
+## Documents and sharing
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| Create, open, share, owner/editor/viewer | Verified | T, V, L |
+| Commenter role | Tested | U |
+| Document rename | Tested | U |
+| Immediate revocation, also after refresh | Verified | V, L |
+| Ownership transfer, permanent delete | Tested | U |
+| Make a copy, star, bin, restore | Verified | F |
+| Home search, sort, filters, grid/list, date groups | Implemented | |
+| Folders, templates, link sharing, email invitations | Not started | |
+
+## Collaboration and persistence
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| Live edits, presence, remote cursor | Verified | L, V |
+| Same-cell conflict reported | Verified | L, V |
+| Selection, remote cursor and presence | Verified | L, V; remote range highlight not asserted |
+| Duplicate delivery ignored | Tested | U |
+| Data from the Phase 3 database kept after upgrade | Tested | database seeded by the original server, opened by this one: cells, sheets and revision identical (4 cells, 2 sheets) |
+| Offline queue, reconnect, server restart | Verified | L, V |
+| Undo/redo of your own changes | Verified | F, V, U; not structure or sheet operations |
+| Remote edit within 300 ms | Verified on one machine | e2e/latency.py: median 24 ms, p95 32 ms, max 59 ms, 40 edits. Real network delay not measured |
+| 100,000 rows | Verified on one machine | e2e/perf.py, 500,000 cells: opens in 2.6 s, jump to last row 40 ms, scroll 16 ms/frame, save 73 ms median. About 54 MB is sent on open |
+
+## Grid
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| Find and replace | Verified | F |
+| Paste special: values, transposed | Verified | F |
+| Row resize, autofit, hide rows | Implemented | |
+| Edit, select, keyboard, copy/paste, cut | Verified | F, V |
+| Insert/delete rows and columns, formulas follow | Verified | F (columns), V (row insert), U (row delete) |
+| Column resize, fill handle, hide columns, freeze, merge | Verified | F |
+| Sheets: add, rename, duplicate, delete | Verified | F |
+| Sheets: move, colour, hide | Implemented | |
+| Sheet grouping | Not started | |
+| Bold, italic, fill, size, wrap, borders, currency, number | Verified | F, V |
+| Other formats, fonts, rotation, alignment, text colour | Implemented | |
+| Gridlines, formulae view, formula bar toggle | Verified | F |
+| Context menus, menu search | Verified | F |
+| Move rows/columns, drag-move ranges, insert/delete cells with shift, grouping | Not started | |
+| Paint format, custom number formats | Not started | |
+
+## Formulas and data
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| About 170 functions, references, cross-sheet, arrays, errors, cycles, no eval | Tested | U (shared/formula.test.ts); not every function has its own case; differences from Google Sheets are possible |
+| Autocomplete, named ranges | Verified | F |
+| Recalculation | In progress | lazy with dependency priming; no incremental dependency graph; no manual mode |
+| Sort (single and multi), filter by values and condition | Verified | F, U; browser test covers ascending |
+| Filter by colour | Implemented | |
+| Sort by colour, filter views, slicers | Not started | |
+| Validation list and tick box; conditional format; alternating colours | Verified | F; validation is not enforced by the server |
+| Colour scale | Implemented | |
+| Remove duplicates, trim, split text | Verified | F |
+| Protected ranges | Tested | U (server enforcement), F (create) |
+| Pivot tables, column stats, named functions, data connectors | Not started | |
+
+## Charts, comments, versions, files
+| Feature | Status | Evidence / gaps |
+|---|---|---|
+| Column, bar, line, pie: insert, edit, delete, persist | Verified | F (line); no axis or series options |
+| Chart move and resize | Implemented | drag |
+| Charts update when data changes | Implemented | |
+| Comments: add, reply, resolve | Verified | F, U |
+| Comment edit/delete/reopen, mentions, notifications | Tested | U; interface not browser-tested |
+| Versions: named, preview, restore | Verified | F |
+| Automatic versions (at most one per 10 minutes), author, time | Tested | U |
+| Version comparison and change highlighting | Implemented | highlight only |
+| CSV import; CSV, TSV, HTML, XLSX export; XLSX re-import | Verified | F, L |
+| XLSX formatting fidelity | Implemented | charts, rules and validation are not carried |
+| Print | Verified | F checks the printable page; paper output not checked |
+| PDF | Implemented | through the browser's print dialog |
+| ODS, print preview options, images, drawings, emoji, smart chips | Not started | |
+| Extensions, scripts, spelling, forms, AI features | Not started | |
+
+## LAN deployment
+| Requirement | Status | Evidence / gaps |
+|---|---|---|
+| One process serves app and WebSocket on 0.0.0.0, configurable port | Verified | L via non-loopback address |
+| Works over plain HTTP with an IP address | Verified | L (insecure-context browser) |
+| No requests outside the server | Verified | L; fonts are bundled |
+| Database not exposed | Implemented | setup.ps1 sets listen_addresses=localhost; not run on Windows. Redis is not used |
+| Windows setup, start, stop, restart, address, firewall, autostart | Implemented | PowerShell syntax check only. **Never run on Windows** |
+| Acceptance test with two or more computers on Wi-Fi | Not started | needs your hardware; steps in README |
+| HTTPS | Implemented | TLS_CERT/TLS_KEY; not tested |
+
+## Design and interface
+| Requirement | Status | Evidence / gaps |
+|---|---|---|
+| Tallygrid colours, IBM Plex Sans, Lucide icons | Implemented | checked by eye in docs/screens |
+| File, Edit, View, Insert, Format, Data, Help menus | Verified | F; per-item status in screenshot-inventory.md |
+| Tools, Extensions menus | Not started | not shown, so no inactive items |
+| No eval for formulas | Tested | own parser in shared/formula.ts |
+
+## Known limitations
+- Row/column insert and delete and sheet operations cannot be undone.
+- Data validation is applied by the client only.
+- Edits still queued in a browser can be re-applied after a backup restore.
+- Every open sends the whole spreadsheet; automatic versions copy the whole document.
+- Open registration: anyone who can reach the server can create an account (they see no documents until shared).
+- Over plain HTTP, passwords and data can be read by someone intercepting your network. Use a trusted, password-protected network or set up TLS.
+- Backup and restore load the whole database into memory.
+- Backups are not encrypted and contain password hashes. Copy them to another drive.
+- The server is a single process; presence is held in memory.
+- `npm audit` reports issues in packages pulled in by exceljs. The affected unzip code is server-side; this app uses exceljs only in the browser.

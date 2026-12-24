@@ -1,0 +1,326 @@
+import {z} from 'zod';
+import {randomUUID} from 'node:crypto';
+import type {DB,Q} from './app';
+import {indexOf,idAt,insert,remove,size} from '../shared/axis';
+import {shift,Shift,renameSheet,offset,colName} from '../shared/refs';
+import {evaluator,compare,Err,Area} from '../shared/formula';
+import {FORMATS} from '../shared/format';
+import {patchMeta,covers,overlaps,Range} from '../shared/meta';
+
+const int=z.number().int().min(0).max(1e9),sheet=z.string().uuid(),name=z.string().trim().min(1).max(50);
+const base={opId:z.string().uuid(),clientId:z.string().uuid(),baseRevision:int};
+const color=z.string().regex(/^#[0-9a-f]{6}$/i);
+const side=z.boolean();
+const style=z.object({
+  bold:z.boolean(),italic:z.boolean(),underline:z.boolean(),strike:z.boolean(),color,bg:color,
+  align:z.enum(['left','center','right']),valign:z.enum(['top','middle','bottom']),wrap:z.enum(['overflow','wrap','clip']),
+  rotate:z.union([z.number().int().min(-90).max(90),z.literal('stack')]),
+  font:z.enum(['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana']),size:z.number().int().min(6).max(96),
+  format:z.enum(FORMATS),decimals:z.number().int().min(0).max(10),
+  border:z.object({t:side,r:side,b:side,l:side}).partial().strict(),
+  note:z.string().max(2000),link:z.string().max(2000).regex(/^(https?:\/\/|mailto:)/i).or(z.literal('')),
+}).partial().strict();
+const range=z.tuple([int,int,int,int]);
+const nullable=<T extends z.ZodType>(t:T)=>t.nullable();
+const map=<T extends z.ZodType>(t:T)=>z.record(z.string().max(60),nullable(t));
+const rule=z.object({range,kind:z.string().max(30),v:z.string().max(500),v2:z.string().max(500),style:style});
+const sheetPatch=z.object({
+  colW:map(z.number().int().min(20).max(1000)),rowH:map(z.number().int().min(16).max(600)),
+  hiddenR:map(z.boolean()),hiddenC:map(z.boolean()),merges:map(range),
+  freeze:nullable(z.tuple([z.number().int().min(0).max(20),z.number().int().min(0).max(10)])),
+  filter:nullable(z.object({range,cols:z.record(z.string(),z.object({hide:z.array(z.string().max(5000)).max(5000).optional(),op:z.string().max(30).optional(),v:z.string().max(500).optional(),v2:z.string().max(500).optional(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}))})),
+  cond:nullable(z.array(rule.partial({v:true,v2:true,style:true}).extend({scale:z.tuple([color,color]).optional()})).max(100)),
+  valid:nullable(z.array(z.object({range,kind:z.enum(['list','checkbox','number','date','text']),values:z.array(z.string().max(500)).max(500).optional(),min:z.number().optional(),max:z.number().optional(),strict:z.boolean().optional()})).max(200)),
+  bands:nullable(z.object({range,header:color,a:color,b:color})),
+  charts:nullable(z.array(z.object({id:z.string().max(40),type:z.enum(['column','bar','line','pie']),range,title:z.string().max(100),x:z.number().min(0).max(1e7),y:z.number().min(0).max(1e7),w:z.number().min(150).max(2000),h:z.number().min(100).max(2000),legend:z.boolean()})).max(30)),
+  protect:nullable(z.array(z.object({range,label:z.string().max(100)})).max(100)),
+  color:nullable(color),hidden:nullable(z.boolean()),
+}).partial().strict();
+const docPatch=z.object({
+  names:map(z.object({sheet,range})),
+  locale:nullable(z.enum(['en-US','en-GB','de-DE','fr-FR','en-IN','en-PK'])),
+  currency:nullable(z.enum(['USD','GBP','EUR','INR','PKR','JPY'])),
+  timeZone:nullable(z.string().max(60)),
+}).partial().strict();
+export const Op=z.discriminatedUnion('type',[
+  z.object({...base,type:z.literal('cells'),sheet,cells:z.array(z.object({r:int,c:int,input:z.string().max(5000).regex(/^[^\u0000]*$/).optional(),style:style.optional(),clear:z.boolean().optional()})).min(1).max(5000)}),
+  z.object({...base,type:z.literal('undo'),target:z.string().uuid(),redo:z.boolean().optional()}),
+  z.object({...base,type:z.literal('axis.insert'),sheet,dim:z.enum(['r','c']),before:int,count:z.number().int().min(1).max(1000),after:z.boolean().optional()}),
+  z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000)}),
+  z.object({...base,type:z.literal('meta'),sheet,patch:sheetPatch}),
+  z.object({...base,type:z.literal('doc.meta'),patch:docPatch}),
+  z.object({...base,type:z.literal('sort'),sheet,range,keys:z.array(z.object({c:int,asc:z.boolean()})).min(1).max(10)}),
+  z.object({...base,type:z.literal('sheet.add'),name}),
+  z.object({...base,type:z.literal('sheet.duplicate'),sheet}),
+  z.object({...base,type:z.literal('sheet.move'),sheet,to:int}),
+  z.object({...base,type:z.literal('sheet.rename'),sheet,name}),
+  z.object({...base,type:z.literal('sheet.delete'),sheet}),
+  z.object({...base,type:z.literal('restore'),version:z.string().uuid()}),
+]);
+export type Op=z.infer<typeof Op>;
+class Reject extends Error{}
+export async function apply(db:DB,doc:string,actor:string,op:Op):Promise<any>{
+  try{return await db.tx(t=>run(t,doc,actor,op))}
+  catch(e){if(e instanceof Reject)return{type:'reject',opId:op.opId,reason:e.message};throw e}
+}
+
+/** Everything needed to rebuild a document's contents. Also the shape of a stored version. */
+export async function contents(t:Q,doc:string){
+  return{
+    meta:(await t.query('SELECT meta FROM documents WHERE id=$1',[doc])).rows[0].meta,
+    sheets:(await t.query('SELECT id,name,position,layout,meta FROM sheets WHERE document_id=$1 AND NOT deleted ORDER BY position',[doc])).rows,
+    cells:(await t.query('SELECT c.sheet_id,c.row_id,c.col_id,c.input,c.style FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1 AND NOT s.deleted',[doc])).rows,
+  };
+}
+export async function saveVersion(t:Q,doc:string,revision:number,author:string,label:string|null){
+  const id=randomUUID();
+  await t.query('INSERT INTO versions(id,document_id,revision,name,author_id,data) VALUES($1,$2,$3,$4,$5,$6)',[id,doc,revision,label,author,JSON.stringify(await contents(t,doc))]);
+  return id;
+}
+const canon=(v:any):string=>v&&typeof v==='object'?Array.isArray(v)?'['+v.map(canon)+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])):JSON.stringify(v??null);
+
+type Write={r:string,c:string,input:string,style:any};
+async function readCells(t:Q,sheetId:string,keys:{r:string,c:string}[]){
+  const rows=(await t.query(// LATERAL keeps this an index lookup per key; a plain join scans the whole sheet on large documents.
+    'SELECT c.* FROM jsonb_to_recordset($2::jsonb) AS x(r text,c text) CROSS JOIN LATERAL (SELECT row_id,col_id,input,style,revision,actor_id FROM cells WHERE sheet_id=$1 AND row_id=x.r AND col_id=x.c OFFSET 0) c',[sheetId,JSON.stringify(keys)])).rows;
+  return new Map(rows.map(x=>[x.row_id+','+x.col_id,x]));
+}
+const writeCells=(t:Q,sheetId:string,list:Write[],revision:number,actor:string)=>t.query(
+  `INSERT INTO cells(sheet_id,row_id,col_id,input,style,revision,actor_id) SELECT $1::uuid,x.r,x.c,x.input,x.style,$3::bigint,$4::uuid FROM jsonb_to_recordset($2::jsonb) AS x(r text,c text,input text,style jsonb)
+   ON CONFLICT(sheet_id,row_id,col_id) DO UPDATE SET input=excluded.input,style=excluded.style,revision=excluded.revision,actor_id=excluded.actor_id`,
+  [sheetId,JSON.stringify(list),revision,actor]);
+
+/** Reference shifts made by structure changes after a revision, as a rewriter for formulas typed on `sheetId`. */
+async function catchUp(t:Q,doc:string,since:number,sheets:any[],sheetId:string){
+  const ops=(await t.query("SELECT inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND type LIKE 'axis.%' ORDER BY revision",[doc,since])).rows;
+  return(input:string)=>ops.reduce((text,o)=>{
+    const target=o.payload.sheet,label=sheets.find(s=>s.id===target)?.name.toLowerCase();
+    return(o.inverse.shifts as Shift[]).reduce((s,sh)=>shift(s,sh,q=>q===undefined?target===sheetId:q.toLowerCase()===label),text);
+  },input);
+}
+/** Rewrite every stored formula in the document. */
+async function rewrite(t:Q,doc:string,f:(input:string,sheetId:string)=>string){
+  const rows=(await t.query("SELECT c.sheet_id,c.row_id,c.col_id,c.input FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1 AND NOT s.deleted AND c.input LIKE '=%'",[doc])).rows;
+  for(const c of rows){const next=f(c.input,c.sheet_id);if(next!==c.input)await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[c.sheet_id,c.row_id,c.col_id,next])}
+}
+
+async function run(t:Q,doc:string,actor:string,op:Op){
+  const d=(await t.query('SELECT revision,trashed_at,meta FROM documents WHERE id=$1 FOR UPDATE',[doc])).rows[0];
+  const m=(await t.query('SELECT role FROM document_members WHERE document_id=$1 AND user_id=$2',[doc,actor])).rows[0];
+  if(!d||d.trashed_at||!['owner','editor'].includes(m?.role))throw new Reject('You cannot edit this spreadsheet');
+  const owner=m.role==='owner';
+  const seen=(await t.query('SELECT document_id,actor_id FROM operations WHERE op_id=$1',[op.opId])).rows[0];
+  if(seen){if(seen.document_id!==doc||seen.actor_id!==actor)throw new Reject('Duplicate operation ID');return{type:'ack',opId:op.opId}}
+  const revision=Number(d.revision)+1;
+  const sheets=(await t.query('SELECT id,name,layout,meta,position FROM sheets WHERE document_id=$1 AND NOT deleted ORDER BY position',[doc])).rows;
+  const find=(id:string)=>{const s=sheets.find(x=>x.id===id);if(!s)throw new Reject('That sheet no longer exists');return s};
+  const free=(n:string,self?:string)=>{let out=n,i=2;while(sheets.some(s=>s.id!==self&&s.name.toLowerCase()===out.toLowerCase()))out=`${n} ${i++}`;return out};
+  /** Protected ranges are enforced here, not only in the interface. */
+  const guard=(s:any,cells:[number,number][])=>{
+    if(owner)return;
+    for(const p of s.meta.protect??[])for(const[r,c]of cells)if(covers(s.layout,p.range,r,c))throw new Reject('That range is protected. Only the owner can edit it.');
+  };
+  // Keep an automatic version of the state before this change, at most one per ten minutes.
+  if(revision>1&&op.type!=='restore'&&!(await t.query("SELECT 1 FROM versions WHERE document_id=$1 AND created_at>now()-interval '10 minutes' LIMIT 1",[doc])).rows[0]){
+    const last=(await t.query('SELECT actor_id FROM operations WHERE document_id=$1 ORDER BY revision DESC LIMIT 1',[doc])).rows[0];
+    await saveVersion(t,doc,revision-1,last?.actor_id??actor,null);
+  }
+  let inverse:any={},result:any={type:'structure',opId:op.opId,revision};
+  const cellsResult=(out:any[],extra:object={})=>({type:'op',opId:op.opId,revision,cells:out,replaced:null,deleted:false,...extra});
+
+  if(op.type==='cells'){
+    const s=find(op.sheet),merged=new Map<string,typeof op.cells[number]>();
+    for(const c of op.cells){
+      if(c.r>=s.layout.rows.next||c.c>=s.layout.cols.next)throw new Reject('That cell does not exist');
+      const k=c.r+','+c.c,p=merged.get(k);merged.set(k,p?{...p,...c,style:{...p.style,...c.style}}:c);
+    }
+    const list=[...merged.values()];
+    guard(s,list.map(c=>[c.r,c.c]));
+    // Formulas typed before a structure change must be re-pointed.
+    const fix=await catchUp(t,doc,op.baseRevision,sheets,s.id);
+    const old=await readCells(t,s.id,list.map(c=>({r:String(c.r),c:String(c.c)})));
+    let deleted=false,replaced:string|null=null;
+    const writes:Write[]=[],before:any[]=[];
+    for(const c of list){
+      const prev=old.get(c.r+','+c.c);
+      const input=c.input===undefined?prev?.input??'':fix(c.input);
+      const st=c.clear?{...c.style}:{...prev?.style,...c.style};
+      if(indexOf(s.layout.rows,c.r)<0||indexOf(s.layout.cols,c.c)<0)deleted=true;
+      if(c.input!==undefined&&prev&&Number(prev.revision)>op.baseRevision&&prev.actor_id!==actor&&prev.input!==input)replaced??=prev.input;
+      writes.push({r:String(c.r),c:String(c.c),input,style:st});
+      before.push({input:prev?.input??'',style:prev?.style??{}});
+    }
+    await writeCells(t,s.id,writes,revision,actor);
+    const out=writes.map(w=>({sheet_id:s.id,row_id:w.r,col_id:w.c,input:w.input,style:w.style}));
+    inverse={cells:before,after:out};
+    result=cellsResult(out,{replaced,deleted});
+
+  }else if(op.type==='sort'){
+    const s=find(op.sheet),[a,b,c,e]=op.range;
+    const at=(axis:any,id:number)=>{const i=indexOf(axis,id);if(i<0)throw new Reject('The range being sorted was changed');return i};
+    const r1=at(s.layout.rows,a),c1=at(s.layout.cols,b),r2=at(s.layout.rows,c),c2=at(s.layout.cols,e);
+    if(r2<r1||c2<c1||(r2-r1+1)*(c2-c1+1)>100000)throw new Reject('Sort 100,000 cells or fewer');
+    for(const x of Object.values<any>(s.meta.merges??{})){const i=indexOf(s.layout.rows,x[0]),j=indexOf(s.layout.cols,x[1]),k=indexOf(s.layout.rows,x[2]),l=indexOf(s.layout.cols,x[3]);if(overlaps([r1,c1,r2,c2],[i,j,k,l]))throw new Reject('Unmerge cells before sorting')}
+    const all=await contents(t,doc),data=new Map<string,any>();
+    for(const x of all.cells)data.set(x.sheet_id+','+x.row_id+','+x.col_id,x);
+    const byName=(n?:string)=>n===undefined?s:sheets.find(x=>x.name.toLowerCase()===n.toLowerCase());
+    const input=(r:number,c:number,n?:string)=>{const x=byName(n);return x?data.get(x.id+','+idAt(x.layout.rows,r)+','+idAt(x.layout.cols,c))?.input??'':''};
+    const names:Record<string,Area>={};
+    for(const[k,v]of Object.entries<any>(d.meta.names??{})){const x=sheets.find(q=>q.id===v.sheet);if(x){const[p,q,u,w]=v.range;names[k]={sheet:x.id===s.id?undefined:x.name,r1:indexOf(x.layout.rows,p),c1:indexOf(x.layout.cols,q),r2:indexOf(x.layout.rows,u),c2:indexOf(x.layout.cols,w)}}}
+    // User-written regular expressions are not run on the server.
+    const value=evaluator({input,names,current:s.name,regex:false,used:n=>byName(n)?[size(byName(n)!.layout.rows)-1,size(byName(n)!.layout.cols)-1]:null});
+    const keys=op.keys.map(k=>({c:at(s.layout.cols,k.c),asc:k.asc}));
+    for(const k of keys)for(let r=r1;r<=r2;r++)if(/REGEX/i.test(input(r,k.c)))throw new Reject('A sort column using REGEX formulas cannot be sorted');
+    const vals=new Map<number,any[]>();
+    for(let r=r1;r<=r2;r++)vals.set(r,keys.map(k=>value.value(r,k.c)));
+    const order=[...vals.keys()].sort((x,y)=>{
+      for(const[i,k]of keys.entries()){const p=vals.get(x)![i],q=vals.get(y)![i];
+        if(p===''||q===''){if(p!==q)return p===''?1:-1;continue}
+        const n=p instanceof Err||q instanceof Err?Number(p instanceof Err)-Number(q instanceof Err):compare(p,q);if(n)return k.asc?n:-n}
+      return x-y;
+    });
+    const writes:Write[]=[],before:any[]=[];
+    order.forEach((from,i)=>{
+      const to=r1+i;if(from===to)return;
+      for(let col=c1;col<=c2;col++){
+        const ci=idAt(s.layout.cols,col),src=data.get(s.id+','+idAt(s.layout.rows,from)+','+ci),dst=data.get(s.id+','+idAt(s.layout.rows,to)+','+ci);
+        if(!src&&!dst)continue;
+        writes.push({r:String(idAt(s.layout.rows,to)),c:String(ci),input:offset(src?.input??'',to-from,0),style:src?.style??{}});
+        before.push({input:dst?.input??'',style:dst?.style??{}});
+      }
+    });
+    guard(s,writes.map(w=>[+w.r,+w.c]));
+    if(writes.length)await writeCells(t,s.id,writes,revision,actor);
+    const out=writes.map(w=>({sheet_id:s.id,row_id:w.r,col_id:w.c,input:w.input,style:w.style}));
+    inverse={cells:before,after:out};
+    result=cellsResult(out);
+
+  }else if(op.type==='meta'||op.type==='doc.meta'){
+    const s=op.type==='meta'?find(op.sheet):null,meta=s?s.meta:d.meta,patch=op.patch as Record<string,any>;
+    if(s){
+      if('protect' in patch&&!owner)throw new Reject('Only the owner can change protected ranges');
+      for(const[k,v]of Object.entries<any>(patch.merges??{})){
+        if(!v)continue;
+        const ix=(x:number[])=>[indexOf(s.layout.rows,x[0]),indexOf(s.layout.cols,x[1]),indexOf(s.layout.rows,x[2]),indexOf(s.layout.cols,x[3])] as Range;
+        for(const[k2,o]of Object.entries<any>(meta.merges??{}))if(k2!==k&&patch.merges[k2]!==null&&overlaps(ix(v),ix(o)))throw new Reject('Merged cells cannot overlap');
+      }
+    }
+    const{next,before,after}=patchMeta(meta,patch);
+    await t.query(s?'UPDATE sheets SET meta=$2 WHERE id=$1':'UPDATE documents SET meta=$2 WHERE id=$1',[s?s.id:doc,JSON.stringify(next)]);
+    inverse={scope:s?.id??null,before,after};
+    result={type:'meta',opId:op.opId,revision,sheet:s?.id??null,meta:next};
+
+  }else if(op.type==='undo'){
+    const x=(await t.query('SELECT inverse,revision FROM operations WHERE op_id=$1 AND document_id=$2 AND actor_id=$3',[op.target,doc,actor])).rows[0];
+    if(x?.inverse.before){
+      const{scope,before,after}=x.inverse,s=scope?find(scope):null,meta=s?s.meta:d.meta;
+      if('protect' in after&&!owner)throw new Reject('Only the owner can change protected ranges');
+      const now=patchMeta(meta,after).before;
+      if(canon(now)!==canon(after))throw new Reject('Cannot undo: someone has changed this setting since');
+      const{next}=patchMeta(meta,before);
+      await t.query(s?'UPDATE sheets SET meta=$2 WHERE id=$1':'UPDATE documents SET meta=$2 WHERE id=$1',[s?s.id:doc,JSON.stringify(next)]);
+      inverse={scope,before:after,after:before};
+      result={type:'meta',opId:op.opId,revision,sheet:s?.id??null,meta:next};
+    }else{
+      if(!x?.inverse.after)throw new Reject('That change cannot be undone');
+      const{after,cells:was}=x.inverse;
+      if(!after.length){result=cellsResult([])}
+      else{
+        const s=find(after[0].sheet_id);
+        guard(s,after.map((a:any)=>[+a.row_id,+a.col_id]));
+        const now=await readCells(t,s.id,after.map((a:any)=>({r:a.row_id,c:a.col_id})));
+        // Restored formulas may predate rows inserted or deleted since.
+        const fix=await catchUp(t,doc,Number(x.revision),sheets,s.id);
+        const writes:Write[]=[],before:any[]=[];
+        for(const[i,a]of after.entries()){
+          const cur=now.get(a.row_id+','+a.col_id);
+          // Only reverse cells that still hold exactly what this user wrote.
+          if(!cur||cur.actor_id!==actor||cur.input!==a.input||canon(cur.style)!==canon(a.style))throw new Reject('Cannot undo: the cell has changed since your edit');
+          writes.push({r:a.row_id,c:a.col_id,input:fix(was[i].input),style:was[i].style});
+          before.push({input:a.input,style:a.style});
+        }
+        await writeCells(t,s.id,writes,revision,actor);
+        const out=writes.map(w=>({sheet_id:s.id,row_id:w.r,col_id:w.c,input:w.input,style:w.style}));
+        inverse={cells:before,after:out};
+        result=cellsResult(out);
+      }
+    }
+
+  }else if(op.type==='axis.insert'||op.type==='axis.delete'){
+    const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,shifts:Shift[]=[];
+    if(op.type==='axis.insert'){
+      let at=indexOf(axis,op.before);
+      if(at<0)throw new Reject('The insertion point was deleted');
+      if(op.after)at++;
+      if(size(axis)+op.count>(op.dim==='r'?200000:702))throw new Reject('Sheet size limit reached');
+      insert(axis,at,op.count);for(let i=0;i<op.count;i++)shifts.push({dim:op.dim,at,n:1});
+    }else{
+      const j=op.dim==='r'?0:1,doomed=new Set(op.ids);
+      if(!owner)for(const p of s.meta.protect??[]){
+        const lo=indexOf(axis,p.range[j]),hi=indexOf(axis,p.range[j+2]);
+        if(op.ids.some(id=>{const i=indexOf(axis,id);return i>=lo&&i<=hi}))throw new Reject('That range is protected. Only the owner can delete it.');
+      }
+      // Ranges whose end row or column is removed shrink to the nearest survivor.
+      const trim=(r:number[])=>{
+        let lo=indexOf(axis,r[j]),hi=indexOf(axis,r[j+2]);
+        if(lo<0||hi<0)return r;
+        while(lo<=hi&&doomed.has(idAt(axis,lo)))lo++;while(hi>=lo&&doomed.has(idAt(axis,hi)))hi--;
+        if(lo>hi)return null;
+        const out=[...r];out[j]=idAt(axis,lo);out[j+2]=idAt(axis,hi);return out;
+      };
+      const meta=s.meta;
+      for(const[k,v]of Object.entries<any>(meta.merges??{})){const x=trim(v);if(!x||(x[0]===x[2]&&x[1]===x[3]))delete meta.merges[k];else meta.merges[k]=x}
+      for(const key of['cond','valid','charts','protect'])if(meta[key])meta[key]=meta[key].flatMap((x:any)=>{const r=trim(x.range);return r?[{...x,range:r}]:[]});
+      for(const key of['filter','bands'])if(meta[key]){const r=trim(meta[key].range);if(r)meta[key].range=r;else delete meta[key]}
+      for(const[k,v]of Object.entries<any>(d.meta.names??{}))if(v.sheet===s.id){const x=trim(v.range);if(x)v.range=x;else delete d.meta.names[k]}
+      await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify(d.meta)]);
+      for(const id of op.ids){
+        const at=indexOf(axis,id);if(at<0||size(axis)===1)continue;
+        remove(axis,at);shifts.push({dim:op.dim,at,n:-1});
+      }
+    }
+    await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(s.meta)]);
+    const label=s.name.toLowerCase();
+    await rewrite(t,doc,(input,sid)=>shifts.reduce((x,sh)=>shift(x,sh,q=>q===undefined?sid===s.id:q.toLowerCase()===label),input));
+    inverse={shifts};
+
+  }else if(op.type==='sheet.add'){
+    if(sheets.length>=50)throw new Reject('Sheet limit reached');
+    await t.query('INSERT INTO sheets(id,document_id,name,position) VALUES($1,$2,$3,$4)',[randomUUID(),doc,free(op.name),'b'+String(revision).padStart(12,'0')]);
+  }else if(op.type==='sheet.duplicate'){
+    if(sheets.length>=50)throw new Reject('Sheet limit reached');
+    const s=find(op.sheet),id=randomUUID();
+    await t.query('INSERT INTO sheets(id,document_id,name,position,layout,meta) VALUES($1,$2,$3,$4,$5,$6)',[id,doc,free('Copy of '+s.name),s.position+'~'+String(revision).padStart(12,'0'),JSON.stringify(s.layout),JSON.stringify(s.meta)]);
+    await t.query('INSERT INTO cells SELECT $2::uuid,row_id,col_id,input,style,$3::bigint,$4::uuid FROM cells WHERE sheet_id=$1',[s.id,id,revision,actor]);
+  }else if(op.type==='sheet.move'){
+    const s=find(op.sheet),order=sheets.filter(x=>x!==s);order.splice(Math.min(op.to,order.length),0,s);
+    for(const[i,x]of order.entries())await t.query('UPDATE sheets SET position=$2 WHERE id=$1',[x.id,'a'+String(i).padStart(4,'0')]);
+  }else if(op.type==='sheet.rename'){
+    const s=find(op.sheet),next=free(op.name,op.sheet);
+    inverse={name:s.name};
+    await t.query('UPDATE sheets SET name=$2 WHERE id=$1',[op.sheet,next]);
+    await rewrite(t,doc,input=>renameSheet(input,s.name,next));
+  }else if(op.type==='sheet.delete'){
+    const s=find(op.sheet);if(sheets.length===1)throw new Reject('A spreadsheet needs at least one sheet');
+    if(!owner&&s.meta.protect?.length)throw new Reject('This sheet has protected ranges. Only the owner can delete it.');
+    // Rename on delete so the old name can be reused.
+    await t.query('UPDATE sheets SET deleted=true,name=id::text WHERE id=$1',[op.sheet]);
+  }else{
+    const v=(await t.query('SELECT data FROM versions WHERE id=$1 AND document_id=$2',[op.version,doc])).rows[0];
+    if(!v)throw new Reject('That version no longer exists');
+    if(!owner&&sheets.some(s=>s.meta.protect?.length))throw new Reject('Only the owner can restore a spreadsheet with protected ranges');
+    await saveVersion(t,doc,revision-1,actor,'Before restore');
+    await t.query('UPDATE sheets SET deleted=true,name=id::text WHERE document_id=$1',[doc]);
+    for(const s of v.data.sheets){
+      await t.query('UPDATE sheets SET deleted=false,name=$2,position=$3,layout=$4,meta=$5 WHERE id=$1 AND document_id=$6',[s.id,s.name,s.position,JSON.stringify(s.layout),JSON.stringify(s.meta),doc]);
+      await t.query('DELETE FROM cells WHERE sheet_id=$1',[s.id]);
+      const list=v.data.cells.filter((c:any)=>c.sheet_id===s.id).map((c:any)=>({r:c.row_id,c:c.col_id,input:c.input,style:c.style}));
+      if(list.length)await writeCells(t,s.id,list,revision,actor);
+    }
+    await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify(v.data.meta)]);
+  }
+  await t.query('INSERT INTO operations(document_id,revision,op_id,actor_id,client_id,base_revision,type,payload,inverse) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [doc,revision,op.opId,actor,op.clientId,op.baseRevision,op.type,JSON.stringify(op),JSON.stringify(inverse)]);
+  await t.query('UPDATE documents SET revision=$2,updated_at=now() WHERE id=$1',[doc,revision]);
+  return result;
+}

@@ -1,0 +1,107 @@
+/** Live document state: socket, offline queue, optimistic overlay, presence and undo history. */
+import {uuid} from './uuid';
+import {useEffect,useRef,useState} from 'react';
+import {Store,isSpecial} from './store';
+import {loadQueue,putOp,dropOp,clearQueue} from './queue';
+import {patchMeta} from '../../shared/meta';
+import type {Axis} from '../../shared/axis';
+export type Cell={input:string,style:any};
+export type Sheet={id:string,name:string,layout:{rows:Axis,cols:Axis},meta:any};
+export type Peer={key:string,name:string,sel?:{sheet:string,r:number,c:number,r2?:number,c2?:number}};
+export const EMPTY:Cell={input:'',style:{}};
+const CHUNK=5000;
+
+export function useDoc(id:string){
+  const stores=useRef(new Map<string,Store>()),base=useRef<{sheets:Sheet[],meta:any}>({sheets:[],meta:{}}),pending=useRef<any[]>([]),ws=useRef<WebSocket>(undefined),rev=useRef(0),client=useRef(uuid()),key=useRef('');
+  const undos=useRef<string[][]>([]),redos=useRef<string[][]>([]);
+  const[tick,setTick]=useState(0),[role,setRole]=useState(''),[note,setNote]=useState('Connecting…'),[peers,setPeers]=useState<Peer[]>([]),[title,setTitle]=useState(''),[commentTick,setComments]=useState(0),[me,setMe]=useState<any>();
+  const draw=()=>setTick(x=>x+1);
+  const saveHistory=()=>{try{localStorage.setItem('tg-undo:'+key.current,JSON.stringify([undos.current.slice(-100),redos.current.slice(-100)]))}catch{/* private window */}};
+  const flush=()=>{if(ws.current?.readyState===1&&pending.current[0])ws.current.send(JSON.stringify(pending.current[0]))};
+  const shift=()=>{const p=pending.current.shift();if(p)dropOp(key.current,p);return p};
+  /** Remember an acknowledged change on the right undo stack. Operations of one user action share a group. */
+  const record=(p:any)=>{
+    if(!['cells','sort','meta','doc.meta','undo'].includes(p.type))return;
+    const stack=p.type!=='undo'?undos.current:p.redo?undos.current:redos.current;
+    if(p.type!=='undo')redos.current=[];
+    const top=stack[stack.length-1];
+    if(p.group&&(stack as any).group===p.group&&top)top.push(p.opId);else stack.push([p.opId]);
+    (stack as any).group=p.group;saveHistory();
+  };
+  useEffect(()=>{
+    let stop=false,timer:number;
+    const connect=()=>{
+      const s=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/documents/${id}/live`);ws.current=s;
+      let first=true;
+      const put=(c:any)=>{let st=stores.current.get(c.sheet_id);if(!st)stores.current.set(c.sheet_id,st=new Store());st.set(+c.row_id,+c.col_id,{input:c.input,style:c.style})};
+      s.onmessage=e=>{
+        const m=JSON.parse(e.data);
+        if(m.type==='presence'){setPeers(m.peers);return}
+        if(m.type==='comments'){setComments(x=>x+1);return}
+        if(m.type==='title'){setTitle(m.title);return}
+        if(m.type==='role'){setRole(m.role);return}
+        if(m.type==='snapshot'){stores.current=new Map();m.cells.forEach(put);rev.current=m.revision;setRole(m.role);base.current={sheets:m.sheets,meta:m.meta??{}};if(first){setNote('');setComments(x=>x+1)}}
+        if(m.type==='op'){m.cells.forEach(put);rev.current=m.revision;
+          if(m.replaced!==null)setNote(`Two people edited the same cell. The later value was kept; the replaced value was “${m.replaced}”.`);
+          if(m.deleted)setNote('An edit went to a row or column that had been deleted.')}
+        if(m.type==='meta'){rev.current=m.revision;const b=base.current;
+          base.current=m.sheet?{...b,sheets:b.sheets.map(x=>x.id===m.sheet?{...x,meta:m.meta}:x)}:{...b,meta:m.meta}}
+        if(m.type==='reject')setNote(m.reason);
+        const mine=m.opId&&pending.current[0]?.opId===m.opId;
+        if(mine){const p=shift();if(m.type!=='reject')record(p)}
+        if(mine||(first&&m.type==='snapshot'))flush();
+        first=false;draw();
+      };
+      s.onclose=e=>{
+        if(stop)return;
+        if(e.code===4403){stores.current.clear();base.current={sheets:[],meta:{}};pending.current=[];clearQueue(key.current);setPeers([]);setRole('');setNote('Your access was removed.');draw();return}
+        // An operation the server cannot parse would otherwise be resent for ever.
+        if(e.code===4400&&pending.current[0]){shift();setNote('A change was refused as invalid and was not saved.')}
+        else setNote(e.code===1012?'The server is restarting or restoring. Reconnecting…':'Disconnected. Reconnecting…');
+        timer=window.setTimeout(connect,1000);
+      };
+    };
+    fetch('/api/documents/'+id).then(r=>r.json()).then(d=>{setTitle(d.title??'');if(!d.title)setNote('This spreadsheet is not available to you.')});
+    fetch('/api/me').then(r=>r.json()).then(async u=>{
+      setMe(u);key.current=u.id+':'+id;
+      try{const h=JSON.parse(localStorage.getItem('tg-undo:'+key.current)??'null');if(h){undos.current=h[0];redos.current=h[1]}}catch{/* ignore */}
+      pending.current=await loadQueue(key.current);if(!stop)connect();
+    });
+    return()=>{stop=true;clearTimeout(timer);ws.current?.close()};
+  },[id]);
+
+  // Server state with this client's unacknowledged changes laid on top.
+  const overlay=new Map<string,Cell>();let sheets=base.current.sheets,docMeta=base.current.meta;
+  for(const p of pending.current){
+    if(p.type==='cells')for(const x of p.cells){const k=p.sheet+','+x.r+','+x.c,v=overlay.get(k)??stores.current.get(p.sheet)?.cells.get(x.r+','+x.c)?.[2]??EMPTY;overlay.set(k,{input:x.input??v.input,style:x.clear?{...x.style}:{...v.style,...x.style}})}
+    if(p.type==='meta')sheets=sheets.map(s=>s.id===p.sheet?{...s,meta:patchMeta(s.meta,p.patch).next}:s);
+    if(p.type==='doc.meta')docMeta=patchMeta(docMeta,p.patch).next;
+  }
+  const raw=(sheet:string,r:number,c:number):Cell=>{const k=r+','+c;return overlay.get(sheet+','+k)??stores.current.get(sheet)?.cells.get(k)?.[2]??EMPTY};
+  /** What a sheet holds, by stable id, including changes not yet acknowledged. */
+  const index=(sheet:string)=>{
+    const store=stores.current.get(sheet)??new Store(),mine=new Map<string,[number,number,Cell]>();
+    for(const[k,v]of overlay){const[s,r,c]=k.split(',');if(s===sheet)mine.set(r+','+c,[+r,+c,v])}
+    const rows=new Set(store.rows.keys()),cols=new Set(store.cols.keys()),special=new Map<string,[number,number,Cell]>();
+    for(const k of store.special)special.set(k,store.cells.get(k)!);
+    for(const[k,e]of mine){const v=e[2];if(v.input!==''){rows.add(e[0]);cols.add(e[1])}if(isSpecial(v))special.set(k,e);else special.delete(k)}
+    const all=()=>{const out=[...mine.values()].filter(e=>e[2].input!==''||Object.keys(e[2].style).length);
+      for(const[k,e]of store.cells)if(!mine.has(k))out.push(e);return out};
+    return{rows,cols,special:[...special.values()].filter(Boolean),all};
+  };
+
+  const send=(body:any,baseRevision=rev.current,group?:string)=>{
+    const op={opId:uuid(),clientId:client.current,baseRevision,group,...body};
+    pending.current.push(op);putOp(key.current,op);draw();if(pending.current.length===1)flush();
+  };
+  /** Write cells by stable id, split into server-sized operations that undo together. */
+  const writeIds=(sheet:string,list:object[],baseRevision?:number,group=uuid())=>{
+    for(let i=0;i<list.length;i+=CHUNK)send({type:'cells',sheet,cells:list.slice(i,i+CHUNK)},baseRevision,group);
+  };
+  const history=(redo=false)=>{
+    const group=(redo?redos:undos).current.pop();if(!group)return;saveHistory();
+    const g=uuid();for(const target of[...group].reverse())send({type:'undo',target,redo},rev.current,g);
+  };
+  const presence=(sel:object)=>{if(ws.current?.readyState===1)ws.current.send(JSON.stringify({type:'presence',...sel}))};
+  return{tick,role,note,setNote,peers,title,setTitle,commentTick,me,sheets,docMeta,raw,index,send,writeIds,history,presence,rev,saving:pending.current.length>0};
+}

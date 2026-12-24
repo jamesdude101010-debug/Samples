@@ -1,0 +1,12 @@
+CREATE TABLE users(id uuid PRIMARY KEY, email text NOT NULL UNIQUE CHECK(email=lower(email)), password_hash text NOT NULL, display_name text NOT NULL, role text NOT NULL DEFAULT 'user' CHECK(role IN('user','admin')), created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE sessions(token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE, expires_at timestamptz NOT NULL);
+CREATE TABLE documents(id uuid PRIMARY KEY, title text NOT NULL, revision bigint NOT NULL DEFAULT 0, trashed_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE document_members(document_id uuid REFERENCES documents ON DELETE CASCADE, user_id uuid REFERENCES users ON DELETE CASCADE, role text NOT NULL CHECK(role IN('owner','editor','commenter','viewer')), starred boolean NOT NULL DEFAULT false, PRIMARY KEY(document_id,user_id));
+CREATE UNIQUE INDEX one_owner ON document_members(document_id) WHERE role='owner';
+CREATE INDEX member_user ON document_members(user_id);
+CREATE TABLE sheets(id uuid PRIMARY KEY, document_id uuid NOT NULL REFERENCES documents ON DELETE CASCADE, name text NOT NULL, position text NOT NULL, UNIQUE(document_id,name));
+CREATE TABLE rows(id uuid PRIMARY KEY, sheet_id uuid NOT NULL REFERENCES sheets ON DELETE CASCADE, position text COLLATE "C" NOT NULL, deleted boolean NOT NULL DEFAULT false);
+CREATE TABLE columns(id uuid PRIMARY KEY, sheet_id uuid NOT NULL REFERENCES sheets ON DELETE CASCADE, position text COLLATE "C" NOT NULL, deleted boolean NOT NULL DEFAULT false);
+CREATE TABLE cells(sheet_id uuid REFERENCES sheets ON DELETE CASCADE, row_id uuid REFERENCES rows ON DELETE CASCADE, col_id uuid REFERENCES columns ON DELETE CASCADE, input text, style jsonb, revision bigint NOT NULL, PRIMARY KEY(sheet_id,row_id,col_id));
+CREATE TABLE operations(document_id uuid REFERENCES documents ON DELETE CASCADE, revision bigint, op_id uuid NOT NULL UNIQUE, actor_id uuid REFERENCES users ON DELETE SET NULL, client_id uuid NOT NULL, base_revision bigint NOT NULL, type text NOT NULL, payload jsonb NOT NULL, inverse jsonb, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(document_id,revision));
+CREATE TABLE audit_logs(id bigserial PRIMARY KEY, actor_id uuid, action text NOT NULL, target uuid, detail jsonb, created_at timestamptz NOT NULL DEFAULT now());

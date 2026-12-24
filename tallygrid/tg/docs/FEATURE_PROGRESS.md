@@ -2,8 +2,7 @@
 ## Custom number formats (Format > Number > Custom number format…)
 Implementation: COMPLETED for number patterns (0 # , . % literals, positive;negative;zero). Date patterns: NOT STARTED.
 Files: shared/format.ts, shared/format.test.ts, server/ops.ts, web/src/Editor.tsx, web/src/files.ts. No database migration.
-Verification: typecheck, `npm test` (103 passed), `npm run build:web` on Linux. Browser UI, XLSX round-trip of a custom format, and Windows: NOT VERIFIED.
-The decimal-places buttons do not change a custom pattern.
+Verification: Windows typecheck and production build passed; Vitest 106/106 passed. Browser custom-format workflow and XLSX round trip passed in Chrome against disposable data. Decimal-place buttons now rewrite custom patterns. Date patterns remain NOT STARTED.
 
 ## Isolated XLSX import
 Implementation: COMPLETED (parsing in a throwaway Web Worker, 60 s limit). Files: web/src/xlsx.worker.ts, safeXlsx.ts, safeXlsx.test.ts, panels.tsx.

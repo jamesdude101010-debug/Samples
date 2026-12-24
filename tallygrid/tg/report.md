@@ -6,7 +6,7 @@ Date: 24 December 2026
 
 Tallygrid passed the dependency, typecheck, unit-test, and production-build checks on Windows.
 
-Final verdict: **READY FOR ONE-PC WINDOWS ACCEPTANCE TESTING**
+Final verdict: **READY FOR NEXT DEVELOPMENT PHASE**
 
 ## Environment
 
@@ -26,17 +26,18 @@ Final verdict: **READY FOR ONE-PC WINDOWS ACCEPTANCE TESTING**
 
 | Test | Result | Evidence |
 |---|---|---|
-| `npm ci` | PASS | 168 packages installed; no vulnerabilities |
+| `npm ci` | PASS | Clean lockfile installation; no vulnerabilities |
 | `npm audit` | PASS | 0 vulnerabilities |
 | `npm outdated` | PASS | No outdated direct packages found |
 | `npm run typecheck` | PASS | No TypeScript errors |
-| `npm test` | PASS | 101 tests passed |
-| `npm run build:web` | PASS | 2268 modules transformed |
+| `npm test` | PASS | 106 tests passed |
+| `npm run build:web` | PASS | 2267 modules transformed |
 | XLSX round trip | PASS | Value, formula, merge, and fill-color regression coverage |
 | Host server health | PASS | HTTP 200 from `http://localhost:8000/api/health` |
 | LAN-IP server health | PASS | HTTP 200 from `http://10.10.1.34:8000/api/health` |
 | Windows browser login page | PASS | Rendered in Chrome and Edge |
 | Browser feature suite | PASS | 27/27 checks passed against a disposable PostgreSQL database |
+| Custom format browser workflow | PASS | Pattern application, decimal adjustment, date rejection and reload persistence |
 | One-PC LAN simulation | PASS | Two isolated browser sessions passed live edit, share, permission, reconnect, export, and refresh checks |
 | Supervisor crash recovery | PASS | Killed server process; supervisor restarted it and health returned |
 | PostgreSQL network isolation | PASS | Listening only on `127.0.0.1:5432` and `::1:5432` |
@@ -45,20 +46,7 @@ Final verdict: **READY FOR ONE-PC WINDOWS ACCEPTANCE TESTING**
 
 ## Dependency Cleanup
 
-The ExcelJS dependency was replaced with `xlsx-js-style@1.2.0`.
-
-This removed the vulnerable/deprecated chain including:
-
-- `exceljs`
-- `unzipper`
-- `uuid@8.3.2`
-- `inflight`
-- `lodash.isequal`
-- `rimraf@2.7.1`
-- `glob@7.2.3`
-- `fstream`
-
-Vite was updated from 8.4.5 to 8.4.6. The verified esbuild postinstall script was approved through npm's script-approval mechanism.
+The vulnerable `xlsx-js-style@1.2.0` package was removed. ExcelJS 4.4.0 is used with tested transitive overrides for unzipper, uuid, archiver, glob and minimatch. `npm audit` reports 0 vulnerabilities.
 
 ## Database and Data Safety
 
@@ -77,6 +65,6 @@ Vite was updated from 8.4.5 to 8.4.6. The verified esbuild postinstall script wa
 
 ## Final Verdict
 
-**READY FOR ONE-PC WINDOWS ACCEPTANCE TESTING**
+**READY FOR NEXT DEVELOPMENT PHASE**
 
 The Windows dependency, unit-test, build, host server, LAN-IP HTTP, database isolation, browser rendering, and crash-recovery checks passed. A second physical computer is outside the requested one-PC acceptance scope.

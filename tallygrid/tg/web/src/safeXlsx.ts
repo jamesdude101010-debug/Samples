@@ -1,5 +1,5 @@
 import type {Imported} from './files';
-/** Parses in a throwaway worker: the bundled XLSX parser has known flaws, so it must not run on the page. */
+/** Parses in a throwaway worker so file-parser failures and timeouts cannot block the page. */
 export function importXlsx(data:ArrayBuffer,make=()=>new Worker(new URL('./xlsx.worker.ts',import.meta.url),{type:'module'}),ms=60000):Promise<Imported[]>{
   return new Promise((resolve,reject)=>{
     const w=make();

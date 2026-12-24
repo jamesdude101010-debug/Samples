@@ -22,6 +22,16 @@ export function isPattern(p:string){
   const parts=p.split(';');
   return p.length<=60&&parts.length<=3&&parts.every(x=>{const m=SECTION.exec(x);return!!m&&/[#0]/.test(m[2])&&(m[2].split('.')[1]?.length??0)<=10&&m[2].split('.')[0].length<=20});
 }
+export function setCustomDecimals(p:string,decimals:number){
+  if(!isPattern(p)||decimals<0||decimals>10)return p;
+  return p.split(';').map(section=>{
+    const m=SECTION.exec(section);
+    if(!m)return section;
+    const[,pre,body,post]=m;
+    const[int]=body.split('.');
+    return pre+int+(decimals?'.'+'0'.repeat(decimals):'')+post;
+  }).join(';');
+}
 function custom(n:number,p:string,locale:string){
   const parts=p.split(';'),i=n<0&&parts.length>1?1:n===0&&parts.length>2?2:0;
   const[,pre,body,post]=SECTION.exec(parts[i])!,[int,dec='']=body.split('.');

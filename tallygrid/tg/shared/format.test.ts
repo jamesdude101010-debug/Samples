@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {formatValue,isPattern} from './format';
+import {formatValue,isPattern,setCustomDecimals} from './format';
 describe('custom number formats',()=>{
   const f=(v:string,p:string)=>formatValue(v,'custom:'+p);
   it('formats sections, literals and percent',()=>{
@@ -13,5 +13,10 @@ describe('custom number formats',()=>{
   });
   it('rejects unsupported patterns',()=>{
     for(const p of ['','yyyy-mm-dd','abc','0,','0;0;0;0','0.00000000000'])expect(isPattern(p)).toBe(false);
+  });
+  it('adjusts decimal places in custom patterns',()=>{
+    expect(setCustomDecimals('#,##0.00',4)).toBe('#,##0.0000');
+    expect(setCustomDecimals('0.000%',0)).toBe('0%');
+    expect(setCustomDecimals('"Rs "#,##0.00;("Rs "#,##0.00)',1)).toBe('"Rs "#,##0.0;("Rs "#,##0.0)');
   });
 });

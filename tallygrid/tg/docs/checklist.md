@@ -5,7 +5,7 @@ Statuses: **Not started**, **In progress**, **Implemented** (built, not exercise
 
 Evidence keys: `F` e2e/features.py, `L` e2e/lan.py, `V` e2e/live.py, `T` e2e/two_users.py, `U` vitest (server/, shared/).
 Last run 2026-12-24:
-- Windows Vitest: 101/101 passed.
+- Windows Vitest: 106/106 passed.
 - Clean `npm ci`: passed, zero npm vulnerabilities.
 - Typecheck and production build: passed.
 - Existing browser scripts were run safely against a disposable PostgreSQL database; 27/27 feature checks passed.

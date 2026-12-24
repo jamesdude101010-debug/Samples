@@ -15,7 +15,7 @@ import {evaluator,mayspill,FUNCTION_NAMES,Area,Val,Err} from '../../shared/formu
 import {colName,colIndex,offset,quoteSheet} from '../../shared/refs';
 import {idAt,indexOf,size} from '../../shared/axis';
 import {Dim} from '../../shared/dim';
-import {formatValue,isoDate,toSerial,isPattern} from '../../shared/format';
+import {CUSTOM,formatValue,isoDate,toSerial,isPattern,setCustomDecimals} from '../../shared/format';
 import {overlaps,Range} from '../../shared/meta';
 
 const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
@@ -200,7 +200,7 @@ export function Editor({id}:{id:string}){
     if((kind==='outer'||kind==='left')&&x===c1)b.l=true;if((kind==='outer'||kind==='right')&&x===c2)b.r=true;
     return{r:y,c:x,style:{border:b}};
   }));
-  const decimals=(d:number)=>{const s=get(r,c).style,now=s.decimals??(text(r,c).split('.')[1]?.replace(/\D/g,'').length??0);format({decimals:Math.max(0,Math.min(10,now+d))})};
+  const decimals=(d:number)=>{const s=get(r,c).style,now=s.decimals??(text(r,c).split('.')[1]?.replace(/\D/g,'').length??0);const next=Math.max(0,Math.min(10,now+d));if(s.format?.startsWith(CUSTOM)){const p=s.format.slice(CUSTOM.length);format({format:CUSTOM+setCustomDecimals(p,next)})}else format({decimals:next})};
 
   /* ---------- settings operations ---------- */
   const send=(body:object)=>{if(can)doc.send(body)};

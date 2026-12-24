@@ -4,11 +4,12 @@
 - Windows 11 Pro 10.0.26300.10248, Node.js 26.13.1, npm 11.20.0, PostgreSQL 18.4.
 - PowerShell 5.1.26100.10248 verified. PowerShell 7 is not installed.
 - Chrome 159.0.8154.113 and Edge 159.0.4402.78 found.
-- Clean `npm ci`: passed, 168 packages, zero npm vulnerabilities.
-- Vitest: 101/101 passed with Windows-safe 120-second test and 60-second hook limits.
+- Clean `npm ci`: passed, 232 packages, zero npm vulnerabilities.
+- Vitest: 106/106 passed with Windows-safe 120-second test and 60-second hook limits.
 - TypeScript typecheck: passed.
-- Production build: passed, 2268 modules transformed.
-- ExcelJS and its vulnerable/deprecated transitive chain were replaced with `xlsx-js-style@1.2.0`.
+- Production build: passed, 2267 modules transformed.
+- `xlsx-js-style@1.2.0` and its SheetJS 0.18.5 parser were removed.
+- ExcelJS 4.4.0 is used with audited transitive overrides for unzipper, uuid, archiver, glob and minimatch.
 - esbuild's postinstall script was verified from the official evanw/esbuild package and approved through npm's supported `allowScripts` mechanism.
 - Tallygrid health, login screen and LAN-IP address returned successfully in an actual Windows browser.
 - The 27-check browser feature suite passed against a disposable PostgreSQL database.

@@ -4,8 +4,12 @@ Statuses: **Not started**, **In progress**, **Implemented** (built, not exercise
 **Tested** (automated unit or API test), **Verified** (exercised in a real browser with assertions).
 
 Evidence keys: `F` e2e/features.py, `L` e2e/lan.py, `V` e2e/live.py, `T` e2e/two_users.py, `U` vitest (server/, shared/).
-Last run 2026-12-24: vitest 83/83, F 27/27, T, V and L passed, typecheck and build clean.
-All on one Linux machine with Chromium and PostgreSQL 16, through its network address. **Not run on Windows or across separate computers.**
+Last run 2026-12-24:
+- Windows Vitest: 101/101 passed.
+- Clean `npm ci`: passed, zero npm vulnerabilities.
+- Typecheck and production build: passed.
+- Existing browser scripts were not run against the existing database because their scripts create accounts and mutate data; the application login and LAN-IP health page were checked in Chrome/Edge on Windows.
+- One-machine browser and LAN-IP checks: passed. Physical second-computer LAN testing: not run.
 
 ## Accounts and administration
 | Feature | Status | Evidence / gaps |

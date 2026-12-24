@@ -74,3 +74,4 @@ For the Vite dev server, set `APP_ORIGIN=http://localhost:5173` and run `npm run
 
 ## More
 `docs/checklist.md` (what works and what does not), `docs/protocol.md`, `docs/screenshot-inventory.md`.
+Dependency and package policy: `docs/dependency-policy.md`.

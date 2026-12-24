@@ -53,3 +53,19 @@ export const shift=(input:string,h:Shift,affects:(sheet:string|undefined)=>boole
 });
 export const renameSheet=(input:string,from:string,to:string)=>map(input,x=>
   x.sheet!==undefined&&sheetName(x.sheet).toLowerCase()===from.toLowerCase()?join({...x,sheet:quoteSheet(to)+'!'}):join(x));
+
+/** A block of cells inserted (sign 1) or removed (sign -1) at rows/cols r1..r2, c1..c2, pushing along `dim`. */
+export type Block={dim:'r'|'c',r1:number,c1:number,r2:number,c2:number,sign:1|-1};
+export const shiftCells=(input:string,k:Block,affects:(sheet:string|undefined)=>boolean)=>map(input,x=>{
+  const{a,b}=x,d=k.dim,o=d==='r'?'c':'r';
+  if(!affects(x.sheet===undefined?undefined:sheetName(x.sheet)))return join(x);
+  const[lo,hi,start,last]=d==='r'?[k.c1,k.c2,k.r1,k.r2]:[k.r1,k.r2,k.c1,k.c2],n=last-start+1,end=b??a;
+  // Whole rows/columns, and ranges only partly inside the band, stay as they are.
+  if(a[d]===null||a[o]===null||a[o]!<lo||end[o]!>hi)return join(x);
+  const move=(p:P,v:number):P=>({...p,[d]:v});
+  if(!b){const v=a[d]!;return v<start?join(x):k.sign<0&&v<start+n?'#REF!':join({sheet:x.sheet,a:move(a,v+k.sign*n)})}
+  let s=a[d]!,e=b[d]!;
+  if(k.sign>0){if(s>=start)s+=n;if(e>=start)e+=n}
+  else{if(s>=start)s=Math.max(start,s-n);if(e>=start)e=e>=start+n?e-n:start-1;if(s>e)return'#REF!'}
+  return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
+});

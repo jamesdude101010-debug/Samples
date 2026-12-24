@@ -34,7 +34,7 @@ export function useDoc(id:string){
   const shift=()=>{const p=pending.current.shift();if(p){unlay(p);dropOp(key.current,p)}return p};
   /** Remember an acknowledged change on the right undo stack. Operations of one user action share a group. */
   const record=(p:any)=>{
-    if(!['cells','sort','meta','doc.meta','axis.insert','axis.delete','axis.move','undo'].includes(p.type))return;
+    if(!['cells','sort','meta','doc.meta','axis.insert','axis.delete','axis.move','cells.shift','undo'].includes(p.type))return;
     const stack=p.type!=='undo'?undos.current:p.redo?undos.current:redos.current;
     if(p.type!=='undo')redos.current=[];
     const top=stack[stack.length-1];

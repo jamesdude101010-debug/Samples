@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import type {DB,Q} from './app';
 import {indexOf,idAt,insert,remove,size,move} from '../shared/axis';
-import {shift,Shift,renameSheet,offset,colName,moved,movedSpan} from '../shared/refs';
+import {shift,Shift,renameSheet,offset,colName,moved,movedSpan,shiftCells,type Block} from '../shared/refs';
 import {evaluator,compare,Err,Area} from '../shared/formula';
 import {FORMATS} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
@@ -47,6 +47,7 @@ export const Op=z.discriminatedUnion('type',[
   z.object({...base,type:z.literal('undo'),target:z.string().uuid(),redo:z.boolean().optional()}),
   z.object({...base,type:z.literal('axis.insert'),sheet,dim:z.enum(['r','c']),before:int,count:z.number().int().min(1).max(1000),after:z.boolean().optional()}),
   z.object({...base,type:z.literal('axis.move'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000),before:int,after:z.boolean().optional()}),
+  z.object({...base,type:z.literal('cells.shift'),sheet,dim:z.enum(['r','c']),del:z.boolean(),range}),
   z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000)}),
   z.object({...base,type:z.literal('meta'),sheet,patch:sheetPatch}),
   z.object({...base,type:z.literal('doc.meta'),patch:docPatch}),
@@ -91,6 +92,12 @@ const writeCells=(t:Q,sheetId:string,list:Write[],revision:number,actor:string)=
    ON CONFLICT(sheet_id,row_id,col_id) DO UPDATE SET input=excluded.input,style=excluded.style,revision=excluded.revision,actor_id=excluded.actor_id`,
   [sheetId,JSON.stringify(list),revision,actor]);
 
+type Swap={key:string,was:{input:string,style:any},now:{input:string,style:any}};
+async function writeSwap(t:Q,list:Swap[],revision:number,actor:string){
+  const by=new Map<string,Write[]>();
+  for(const e of list){const[s,r,c]=e.key.split(',');let l=by.get(s);if(!l)by.set(s,l=[]);l.push({r,c,...e.now})}
+  for(const[s,l]of by)await writeCells(t,s,l,revision,actor);
+}
 /** Reference shifts made by structure changes after a revision, as a rewriter for formulas typed on `sheetId`. */
 async function catchUp(t:Q,doc:string,since:number,sheets:any[],sheetId:string){
   const ops=(await t.query("SELECT inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND (type LIKE 'axis.%' OR inverse ? 'struct') ORDER BY revision",[doc,since])).rows;
@@ -218,7 +225,18 @@ async function run(t:Q,doc:string,actor:string,op:Op){
 
   }else if(op.type==='undo'){
     const x=(await t.query('SELECT inverse,revision FROM operations WHERE op_id=$1 AND document_id=$2 AND actor_id=$3',[op.target,doc,actor])).rows[0];
-    if(x?.inverse.struct){
+    if(x?.inverse.swap){
+      const list=x.inverse.swap as Swap[],protect=sheets.flatMap(s=>s.meta.protect??[]);
+      if(!owner&&protect.length)throw new Reject('This spreadsheet has protected ranges. Only the owner can undo that.');
+      for(const e of list){
+        const[sid,r,c]=e.key.split(',');find(sid);
+        const cur=(await t.query('SELECT input,style FROM cells WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[sid,r,c])).rows[0]??{input:'',style:{}};
+        if(canon({input:cur.input,style:cur.style})!==canon(e.now))throw new Reject('Cannot undo: those cells have changed since');
+      }
+      const swap=list.map(e=>({key:e.key,was:e.now,now:e.was}));
+      await writeSwap(t,swap,revision,actor);
+      inverse={swap};
+    }else if(x?.inverse.struct){
       const{struct:{sheet:sid,dim,before,after},shifts:done,refs}=x.inverse,s=find(sid),axis=dim==='r'?s.layout.rows:s.layout.cols;
       const names=d.meta.names??{},metaMoved=canon(before.meta)!==canon(after.meta),namesMoved=canon(before.names)!==canon(after.names);
       if(canon(axis.runs)!==canon(after.runs)||(metaMoved&&canon(s.meta)!==canon(after.meta))||(namesMoved&&canon(names)!==canon(after.names)))throw new Reject('Cannot undo: the sheet has changed since');
@@ -268,6 +286,37 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       }
     }
 
+  }else if(op.type==='cells.shift'){
+    // range holds stable ids: first row, first column, last row, last column.
+    const s=find(op.sheet),{rows,cols}=s.layout;
+    const[r1,c1,r2,c2]=[indexOf(rows,op.range[0]),indexOf(cols,op.range[1]),indexOf(rows,op.range[2]),indexOf(cols,op.range[3])];
+    if(r1<0||c1<0||r2<r1||c2<c1)throw new Reject('Those cells have changed. Try again.');
+    const k:Block={dim:op.dim,r1,c1,r2,c2,sign:op.del?-1:1},down=op.dim==='r',start=down?r1:c1,n=(down?r2-r1:c2-c1)+1,limit=size(down?rows:cols);
+    const touched=(r:number,c:number)=>down?c>=c1&&c<=c2&&r>=r1:r>=r1&&r<=r2&&c>=c1;
+    const hits=(x:number[])=>{const a=[indexOf(rows,x[0]),indexOf(cols,x[1]),indexOf(rows,x[2]),indexOf(cols,x[3])];return down?a[1]<=c2&&a[3]>=c1&&a[2]>=r1:a[0]<=r2&&a[2]>=r1&&a[3]>=c1};
+    if(Object.values<number[]>(s.meta.merges??{}).some(hits))throw new Reject('Unmerge the cells in the way first.');
+    if(!owner&&(s.meta.protect??[]).some((p:any)=>hits(p.range)))throw new Reject('That would move a protected range. Only the owner can do it.');
+    const all=(await t.query("SELECT c.sheet_id,c.row_id,c.col_id,c.input,c.style FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1 AND NOT s.deleted AND (c.sheet_id=$2 OR c.input LIKE '=%')",[doc,s.id])).rows;
+    type V={input:string,style:any};
+    const old=new Map<string,V>(),next=new Map<string,V>(),moving:[number,number,V][]=[],label=s.name.toLowerCase();
+    const fix=(input:string,sid:string)=>shiftCells(input,k,q=>q===undefined?sid===s.id:q.toLowerCase()===label);
+    for(const x of all){
+      const key=x.sheet_id+','+x.row_id+','+x.col_id,v={input:x.input,style:x.style},r=indexOf(rows,+x.row_id),c=indexOf(cols,+x.col_id);
+      old.set(key,v);
+      if(x.sheet_id===s.id&&r>=0&&c>=0&&touched(r,c)){moving.push([r,c,v]);next.set(key,{input:'',style:{}})}
+      else next.set(key,{input:fix(x.input,x.sheet_id),style:x.style});
+    }
+    if(moving.length>100000)throw new Reject('Too many cells would move at once');
+    for(const[r,c,v]of moving){
+      const i=down?r:c;if(op.del&&i<start+n)continue;
+      const j=i+k.sign*n;
+      if(j>=limit){if(v.input!=='')throw new Reject('That would push data off the sheet. Add rows or columns first.');continue}
+      next.set(s.id+','+idAt(rows,down?j:r)+','+idAt(cols,down?c:j),{input:fix(v.input,s.id),style:v.style});
+    }
+    const blank={input:'',style:{}},swap:Swap[]=[];
+    for(const[key,v]of next){const was=old.get(key)??blank;if(canon(was)!==canon(v))swap.push({key,was,now:v})}
+    await writeSwap(t,swap,revision,actor);
+    inverse={swap};
   }else if(op.type==='axis.move'){
     const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,j=op.dim==='r'?0:1;
     const at=indexOf(axis,op.ids[0]),len=op.ids.length,target=indexOf(axis,op.before);

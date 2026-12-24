@@ -13,4 +13,11 @@ with sync_playwright() as p:
     head('b.ch','A','Move column right'); expect(cell('B1')).to_have_text('one'); expect(cell('A1')).to_have_text('one')
     cell('A1').click(); expect(a.get_by_label('Formula bar')).to_have_value('=B1')
     a.reload(); expect(cell('B2')).to_have_text('two')
+    def menu(top,*items):
+        a.get_by_role('button',name=top,exact=True).click()
+        for i in items: a.get_by_role('menuitem',name=i,exact=True).click()
+    cell('B2').click(); menu('Insert','Cells','Insert cells and shift down'); expect(cell('B3')).to_have_text('two')
+    a.get_by_role('button',name='Undo',exact=True).click(); expect(cell('B2')).to_have_text('two')
+    cell('A2').click(); menu('Edit','Delete','Cells and shift left'); expect(cell('A2')).to_have_text('two')
+    print('insert/delete cells with shift and undo: ok')
     print('move row and column, undo, reload: ok; page errors',errors)

@@ -64,7 +64,8 @@ All on one Linux machine with Chromium and PostgreSQL 16, through its network ad
 | Gridlines, formulae view, formula bar toggle | Verified | F |
 | Context menus, menu search | Verified | F |
 | Move rows/columns (header right-click or Edit > Move), with undo | Verified | server/move.test.ts, e2e/move.py, one Linux machine. No drag to move |
-| Drag-move ranges, insert/delete cells with shift, grouping | Not started | |
+| Insert/delete cells with shift (Insert > Cells, Edit > Delete), with undo | Verified | server/shift.test.ts, e2e/move.py, one Linux machine. Refused across merges; conditional formats, validation and comments stay at their address |
+| Drag-move ranges, grouping | Not started | |
 | Paint format, custom number formats | Not started | |
 
 ## Formulas and data

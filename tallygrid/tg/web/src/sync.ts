@@ -55,8 +55,7 @@ export function useDoc(id:string){
         if(m.type==='role'){setRole(m.role);return}
         if(m.type==='snapshot'){stores.current=new Map();m.cells.forEach(put);rev.current=m.revision;epoch.current=m.epoch??'';setRole(m.role);base.current={sheets:m.sheets,meta:m.meta??{}};relay();if(first){setNote('');setComments(x=>x+1)}}
         if(m.type==='op'){m.cells.forEach(put);rev.current=m.revision;
-          if(m.replaced!==null)setNote(`Two people edited the same cell. The later value was kept; the replaced value was “${m.replaced}”.`);
-          if(m.deleted)setNote('An edit went to a row or column that had been deleted.')}
+          if(m.replaced!==null)setNote(`Two people edited the same cell. The later value was kept; the replaced value was “${m.replaced}”.`);}
         if(m.type==='meta'){rev.current=m.revision;const b=base.current;
           base.current=m.sheet?{...b,sheets:b.sheets.map(x=>x.id===m.sheet?{...x,meta:m.meta}:x)}:{...b,meta:m.meta}}
         if(m.type==='reject')setNote(m.reason);

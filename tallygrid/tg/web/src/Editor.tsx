@@ -34,7 +34,7 @@ type Panel=null|{k:'find'|'sort'|'cond'|'bands'|'valid'|'names'|'protect'|'comme
 export function Editor({id}:{id:string}){
   const doc=useDoc(id);
   const{tick,role,note,setNote,peers,sheets,docMeta}=doc;
-  const grid=useRef<HTMLDivElement>(null),editBase=useRef(0),clip=useRef<{text:string,r:number,c:number,data:Cell[][]}>(undefined),pasteMode=useRef('all');
+  const grid=useRef<HTMLDivElement>(null),editBase=useRef(0),editAt=useRef({sheet:'',r:0,c:0}),clip=useRef<{text:string,r:number,c:number,data:Cell[][]}>(undefined),pasteMode=useRef('all');
   const drag=useRef<null|{k:'select'|'ref'|'rows'|'cols'|'fill',box?:Range,to?:[number,number],base?:string}>(null);
   const[cur,setCur]=useState(''),[sel,setSel]=useState([0,0,0,0]),[edit,setEdit]=useState<string|null>(null),[fillTo,setFillTo]=useState<Range|null>(null);
   const[panel,setPanel]=useState<Panel>(null),[preview,setPreview]=useState<any>(null),[pop,setPop]=useState<{x:number,y:number,items?:Item[],filter?:number,cell?:boolean,head?:'r'|'c'}|null>(null);
@@ -331,8 +331,17 @@ export function Editor({id}:{id:string}){
   });
 
   /* ---------- editing ---------- */
-  const begin=(v:string)=>{if(can){const m=merged(r,c);if(m&&(m[0]!==r||m[1]!==c))setSel([m[0],m[1],m[0],m[1]]);editBase.current=doc.rev.current;setEdit(v)}};
-  const commit=()=>{if(edit!==null&&edit!==get(r,c).input)write([{r,c,input:edit}],editBase.current);setEdit(null)};
+  const begin=(v:string)=>{if(can){const m=merged(r,c);if(m&&(m[0]!==r||m[1]!==c))setSel([m[0],m[1],m[0],m[1]]);editBase.current=doc.rev.current;const[y,x]=m??[r,c];editAt.current={sheet:sheet!.id,r:idAt(sheet!.layout.rows,y),c:idAt(sheet!.layout.cols,x)};setEdit(v)}};
+  /** Saves to the cell that was opened, even if someone else has since moved it. */
+  const commit=()=>{
+    const at=editAt.current,s=sheets.find(x=>x.id===at.sheet);
+    if(edit!==null&&s&&can&&edit!==doc.raw(s.id,at.r,at.c).input){
+      const y=indexOf(s.layout.rows,at.r),x=indexOf(s.layout.cols,at.c),v=s.id===sheet?.id&&y>=0&&x>=0?rule(y,x):undefined;
+      if(v?.strict&&!valid(v,edit))setNote(`${colName(x)+(y+1)}: “${edit}” does not meet the data validation rule.`);
+      else{setNote('');doc.writeIds(s.id,[{r:at.r,c:at.c,input:edit}],editBase.current)}
+    }
+    setEdit(null);
+  };
   const partial=edit?.startsWith('=')?/(?:^=|[(,+\-*/&<>= ])([A-Za-z_][A-Za-z_.]*)$/.exec(edit)?.[1]:undefined;
   const suggestions=partial?[...FUNCTION_NAMES,...Object.keys(docMeta.names??{})].filter(n=>n.startsWith(partial.toUpperCase())&&n!==partial.toUpperCase()).sort((a,b)=>rank(a)-rank(b)).slice(0,8):[];
   const openFn=edit?.startsWith('=')?[...edit.matchAll(/([A-Z][A-Z0-9.]*)\(/gi)].pop()?.[1].toUpperCase():undefined;

@@ -1,8 +1,8 @@
 import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import type {DB,Q} from './app';
-import {indexOf,idAt,insert,remove,size,move} from '../shared/axis';
-import {shift,Shift,renameSheet,offset,colName,moved,movedSpan,shiftCells,type Block} from '../shared/refs';
+import {indexOf,idAt,insert,remove,size,move,type Axis} from '../shared/axis';
+import {shift,Shift,renameSheet,offset,colName,moved,movedSpan,shiftCells,colIndex,type Block} from '../shared/refs';
 import {evaluator,compare,Err,Area} from '../shared/formula';
 import {FORMATS} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
@@ -61,6 +61,8 @@ export const Op=z.discriminatedUnion('type',[
 ]);
 export type Op=z.infer<typeof Op>;
 class Reject extends Error{}
+/** Quote what could not be saved, so the person can type it again. */
+const typed=(cells:{input?:string}[])=>{const text=cells.map(c=>c.input).filter(Boolean).join(' | ');return text?` You typed: “${text.slice(0,300)}”`:''};
 export async function apply(db:DB,doc:string,actor:string,op:Op):Promise<any>{
   try{return await db.tx(t=>run(t,doc,actor,op))}
   catch(e){if(e instanceof Reject)return{type:'reject',opId:op.opId,reason:e.message};throw e}
@@ -98,13 +100,50 @@ async function writeSwap(t:Q,list:Swap[],revision:number,actor:string){
   for(const e of list){const[s,r,c]=e.key.split(',');let l=by.get(s);if(!l)by.set(s,l=[]);l.push({r,c,...e.now})}
   for(const[s,l]of by)await writeCells(t,s,l,revision,actor);
 }
-/** Reference shifts made by structure changes after a revision, as a rewriter for formulas typed on `sheetId`. */
+/** A cell shift as it was applied: positions, plus the row and column order at that moment. */
+type Shifted=Block&{sheet:string,rows:Axis,cols:Axis};
+/** Where the cell with these ids ends up. null when the shift removed it or pushed it off the sheet. */
+function follow(k:Shifted,r:number,c:number):[number,number]|null{
+  const i=indexOf(k.rows,r),j=indexOf(k.cols,c),down=k.dim==='r';
+  if(i<0||j<0||!(down?j>=k.c1&&j<=k.c2&&i>=k.r1:i>=k.r1&&i<=k.r2&&j>=k.c1))return[r,c];
+  const at=down?i:j,start=down?k.r1:k.c1,n=(down?k.r2-k.r1:k.c2-k.c1)+1,axis=down?k.rows:k.cols;
+  if(k.sign<0&&at<start+n)return null;
+  const to=at+k.sign*n;
+  return to>=size(axis)?null:down?[idAt(axis,to),c]:[r,idAt(axis,to)];
+}
+/** Structure changes made after a revision: how to re-point formulas and target cells written before them. */
 async function catchUp(t:Q,doc:string,since:number,sheets:any[],sheetId:string){
-  const ops=(await t.query("SELECT inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND (type LIKE 'axis.%' OR inverse ? 'struct') ORDER BY revision",[doc,since])).rows;
-  return(input:string)=>ops.reduce((text,o)=>{
-    const target=o.inverse.struct?.sheet??o.payload.sheet,label=sheets.find(s=>s.id===target)?.name.toLowerCase();
-    return(o.inverse.shifts as Shift[]).reduce((s,sh)=>shift(s,sh,q=>q===undefined?target===sheetId:q.toLowerCase()===label),text);
-  },input);
+  const all=(await t.query("SELECT op_id,type,inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND (type LIKE 'axis.%' OR inverse ? 'struct' OR inverse ? 'block') ORDER BY revision",[doc,since])).rows;
+  // A change and its undo cancel out; replaying both would leave references stuck at #REF!.
+  const ops:any[]=[];
+  for(const o of all){const i=o.type==='undo'?ops.findIndex(x=>x.op_id===o.payload.target):-1;if(i<0)ops.push(o);else ops.splice(i,1)}
+  const label=(id:string)=>sheets.find(s=>s.id===id)?.name.toLowerCase();
+  return{
+    fix:(input:string)=>ops.reduce((text,o)=>{
+      const block=o.inverse.block as Shifted|undefined,target=block?.sheet??o.inverse.struct?.sheet??o.payload.sheet;
+      const affects=(q?:string)=>q===undefined?target===sheetId:q.toLowerCase()===label(target);
+      return block?shiftCells(text,block,affects):(o.inverse.shifts as Shift[]).reduce((s,sh)=>shift(s,sh,affects),text);
+    },input),
+    cell:(r:number,c:number)=>ops.reduce<[number,number]|null>((at,o)=>at&&o.inverse.block?.sheet===sheetId?follow(o.inverse.block,...at):at,[r,c]),
+  };
+}
+/** Move rules, charts, protected and named ranges with a cell shift. Only ranges wholly inside the shifted band move. */
+function shiftRanges(k:Shifted,meta:any,names:Record<string,any>){
+  const reref=(x:number[]):number[]|null=>{
+    const p=[indexOf(k.rows,x[0]),indexOf(k.cols,x[1]),indexOf(k.rows,x[2]),indexOf(k.cols,x[3])];
+    if(p.some(v=>v<0))return x;
+    const out=shiftCells(`=${colName(p[1])}${p[0]+1}:${colName(p[3])}${p[2]+1}`,k,()=>true);
+    if(out==='=#REF!')return null;
+    const[a,b]=[...out.matchAll(/([A-Z]+)(\d+)/g)].map(m=>[+m[2]-1,colIndex(m[1])]);
+    if(a[0]>=size(k.rows)||a[1]>=size(k.cols))throw new Reject('That would push a rule or named range off the sheet.');
+    return[idAt(k.rows,a[0]),idAt(k.cols,a[1]),idAt(k.rows,Math.min(b[0],size(k.rows)-1)),idAt(k.cols,Math.min(b[1],size(k.cols)-1))];
+  };
+  const one=(x:any)=>{const r=reref(x.range);return r?{...x,range:r}:null};
+  const next={...meta},nextNames={...names};
+  for(const key of['cond','valid','charts','protect'])if(next[key])next[key]=next[key].map(one).filter(Boolean);
+  for(const key of['filter','bands'])if(next[key]){const x=one(next[key]);if(x)next[key]=x;else delete next[key]}
+  for(const[n,v]of Object.entries<any>(names))if(v.sheet===k.sheet){const x=one(v);if(x)nextNames[n]=x;else delete nextNames[n]}
+  return{meta:next,names:nextNames};
 }
 /** Rewrite every stored formula in the document. */
 async function rewrite(t:Q,doc:string,f:(input:string,sheetId:string)=>string){
@@ -124,6 +163,8 @@ async function run(t:Q,doc:string,actor:string,op:Op){
   const seen=(await t.query('SELECT document_id,actor_id FROM operations WHERE op_id=$1',[op.opId])).rows[0];
   if(seen){if(seen.document_id!==doc||seen.actor_id!==actor)throw new Reject('Duplicate operation ID');return{type:'ack',opId:op.opId}}
   if((op.epoch??'')!==(await t.query('SELECT epoch FROM server_state',[])).rows[0].epoch)throw new Reject('The server was restored from a backup, so an unsent change was not applied.');
+  if(op.type!=='restore'&&(await t.query("SELECT 1 FROM operations WHERE document_id=$1 AND revision>$2 AND type='restore' AND client_id<>$3 LIMIT 1",[doc,op.baseRevision,op.clientId])).rows[0])
+    throw new Reject('An earlier version was restored, so your unsent change was not applied.'+(op.type==='cells'?typed(op.cells):''));
   const revision=Number(d.revision)+1;
   const sheets=(await t.query('SELECT id,name,layout,meta,position FROM sheets WHERE document_id=$1 AND NOT deleted ORDER BY position',[doc])).rows;
   const find=(id:string)=>{const s=sheets.find(x=>x.id===id);if(!s)throw new Reject('That sheet no longer exists');return s};
@@ -147,18 +188,21 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       if(c.r>=s.layout.rows.next||c.c>=s.layout.cols.next)throw new Reject('That cell does not exist');
       const k=c.r+','+c.c,p=merged.get(k);merged.set(k,p?{...p,...c,style:{...p.style,...c.style}}:c);
     }
-    const list=[...merged.values()];
+    // Edits made before a structure change follow their cell, and their formulas are re-pointed.
+    const since=await catchUp(t,doc,op.baseRevision,sheets,s.id),fix=since.fix;
+    const list=[...merged.values()].map(c=>{
+      const at=since.cell(c.r,c.c);
+      if(!at||indexOf(s.layout.rows,at[0])<0||indexOf(s.layout.cols,at[1])<0)throw new Reject('Not saved: that cell has been deleted.'+typed([...merged.values()]));
+      return{...c,r:at[0],c:at[1]};
+    });
     guard(s,list.map(c=>[c.r,c.c]));
-    // Formulas typed before a structure change must be re-pointed.
-    const fix=await catchUp(t,doc,op.baseRevision,sheets,s.id);
     const old=await readCells(t,s.id,list.map(c=>({r:String(c.r),c:String(c.c)})));
-    let deleted=false,replaced:string|null=null;
+    let replaced:string|null=null;
     const writes:Write[]=[],before:any[]=[];
     for(const c of list){
       const prev=old.get(c.r+','+c.c);
       const input=c.input===undefined?prev?.input??'':fix(c.input);
       const st=c.clear?{...c.style}:{...prev?.style,...c.style};
-      if(indexOf(s.layout.rows,c.r)<0||indexOf(s.layout.cols,c.c)<0)deleted=true;
       if(c.input!==undefined&&prev&&Number(prev.revision)>op.baseRevision&&prev.actor_id!==actor&&prev.input!==input)replaced??=prev.input;
       writes.push({r:String(c.r),c:String(c.c),input,style:st});
       before.push({input:prev?.input??'',style:prev?.style??{}});
@@ -166,7 +210,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     await writeCells(t,s.id,writes,revision,actor);
     const out=writes.map(w=>({sheet_id:s.id,row_id:w.r,col_id:w.c,input:w.input,style:w.style}));
     inverse={cells:before,after:out};
-    result=cellsResult(out,{replaced,deleted});
+    result=cellsResult(out,{replaced});
 
   }else if(op.type==='sort'){
     const s=find(op.sheet),[a,b,c,e]=op.range;
@@ -224,7 +268,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     result={type:'meta',opId:op.opId,revision,sheet:s?.id??null,meta:next};
 
   }else if(op.type==='undo'){
-    const x=(await t.query('SELECT inverse,revision FROM operations WHERE op_id=$1 AND document_id=$2 AND actor_id=$3',[op.target,doc,actor])).rows[0];
+    const x=(await t.query('SELECT inverse,revision,type FROM operations WHERE op_id=$1 AND document_id=$2 AND actor_id=$3',[op.target,doc,actor])).rows[0];
     if(x?.inverse.swap){
       const list=x.inverse.swap as Swap[],protect=sheets.flatMap(s=>s.meta.protect??[]);
       if(!owner&&protect.length)throw new Reject('This spreadsheet has protected ranges. Only the owner can undo that.');
@@ -236,12 +280,24 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       const swap=list.map(e=>({key:e.key,was:e.now,now:e.was}));
       await writeSwap(t,swap,revision,actor);
       inverse={swap};
+      const{block,ranges,comments}=x.inverse;
+      if(block){
+        const s=find(block.sheet),meta={...s.meta},names={...d.meta.names};
+        const put=(to:any,key:string,was:any,now:any)=>{if(canon(to[key])!==canon(now))throw new Reject('Cannot undo: the sheet has changed since');if(was===null)delete to[key];else to[key]=was};
+        for(const e of ranges)put(e.name?names:meta,e.key,e.was,e.now);
+        if(ranges.length){
+          await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(meta)]);
+          await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names})]);
+        }
+        for(const m of comments)await t.query('UPDATE comments SET row_id=$2,col_id=$3 WHERE id=$1 AND row_id=$4 AND col_id=$5',[m.id,...m.was,...m.now]);
+        Object.assign(inverse,{block:{...block,sign:-block.sign},ranges:ranges.map((e:any)=>({...e,was:e.now,now:e.was})),comments:comments.map((m:any)=>({id:m.id,was:m.now,now:m.was}))});
+      }
     }else if(x?.inverse.struct){
       const{struct:{sheet:sid,dim,before,after},shifts:done,refs}=x.inverse,s=find(sid),axis=dim==='r'?s.layout.rows:s.layout.cols;
       const names=d.meta.names??{},metaMoved=canon(before.meta)!==canon(after.meta),namesMoved=canon(before.names)!==canon(after.names);
       if(canon(axis.runs)!==canon(after.runs)||(metaMoved&&canon(s.meta)!==canon(after.meta))||(namesMoved&&canon(names)!==canon(after.names)))throw new Reject('Cannot undo: the sheet has changed since');
       const kept=ids(before.runs),gone=[...ids(after.runs)].filter(i=>!kept.has(i)).map(String);
-      if(gone.length&&(await t.query(`SELECT 1 FROM cells WHERE sheet_id=$1 AND ${dim==='r'?'row_id':'col_id'} IN (SELECT jsonb_array_elements_text($2::jsonb)) AND input<>'' AND revision>$3 LIMIT 1`,[s.id,JSON.stringify(gone),x.revision])).rows[0])throw new Reject('Cannot undo: something has been typed there since');
+      if(gone.length&&(await t.query(`SELECT 1 FROM cells WHERE sheet_id=$1 AND ${dim==='r'?'row_id':'col_id'} IN (SELECT jsonb_array_elements_text($2::jsonb)) AND input<>'' AND revision>$3 AND actor_id IS DISTINCT FROM $4 LIMIT 1`,[s.id,JSON.stringify(gone),x.revision,x.type==='undo'?actor:null])).rows[0])throw new Reject('Cannot undo: something has been typed there since');
       axis.runs=before.runs;
       await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(metaMoved?before.meta:s.meta)]);
       if(namesMoved)await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names:before.names})]);
@@ -270,7 +326,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
         guard(s,after.map((a:any)=>[+a.row_id,+a.col_id]));
         const now=await readCells(t,s.id,after.map((a:any)=>({r:a.row_id,c:a.col_id})));
         // Restored formulas may predate rows inserted or deleted since.
-        const fix=await catchUp(t,doc,Number(x.revision),sheets,s.id);
+        const{fix}=await catchUp(t,doc,Number(x.revision),sheets,s.id);
         const writes:Write[]=[],before:any[]=[];
         for(const[i,a]of after.entries()){
           const cur=now.get(a.row_id+','+a.col_id);
@@ -310,13 +366,31 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     for(const[r,c,v]of moving){
       const i=down?r:c;if(op.del&&i<start+n)continue;
       const j=i+k.sign*n;
-      if(j>=limit){if(v.input!=='')throw new Reject('That would push data off the sheet. Add rows or columns first.');continue}
+      if(j>=limit){if(v.input!==''||v.style?.note||v.style?.link)throw new Reject('That would push data off the sheet. Add rows or columns first.');continue}
       next.set(s.id+','+idAt(rows,down?j:r)+','+idAt(cols,down?c:j),{input:fix(v.input,s.id),style:v.style});
     }
     const blank={input:'',style:{}},swap:Swap[]=[];
     for(const[key,v]of next){const was=old.get(key)??blank;if(canon(was)!==canon(v))swap.push({key,was,now:v})}
     await writeSwap(t,swap,revision,actor);
-    inverse={swap};
+    const block:Shifted={...k,sheet:s.id,rows:structuredClone(rows),cols:structuredClone(cols)};
+    const names=d.meta.names??{},after=shiftRanges(block,s.meta,names);
+    const ranges:{name:boolean,key:string,was:any,now:any}[]=[];
+    for(const[name,a,b]of[[false,s.meta,after.meta],[true,names,after.names]]as const)
+      for(const key of new Set([...Object.keys(a),...Object.keys(b)]))if(canon(a[key])!==canon(b[key]))ranges.push({name,key,was:a[key]??null,now:b[key]??null});
+    if(ranges.length){
+      await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(after.meta)]);
+      await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names:after.names})]);
+    }
+    // Comments follow their cell. One whose cell is deleted is parked out of sight so that undo can bring it back.
+    const comments:{id:string,was:string[],now:string[]}[]=[];
+    for(const m of(await t.query('SELECT id,row_id,col_id FROM comments WHERE sheet_id=$1',[s.id])).rows){
+      if(+m.row_id<0)continue;
+      const to=follow(block,+m.row_id,+m.col_id),now=to?to.map(String):['-1',m.col_id];
+      if(now[0]===m.row_id&&now[1]===m.col_id)continue;
+      comments.push({id:m.id,was:[m.row_id,m.col_id],now});
+      await t.query('UPDATE comments SET row_id=$2,col_id=$3 WHERE id=$1',[m.id,...now]);
+    }
+    inverse={swap,block,ranges,comments};
   }else if(op.type==='axis.move'){
     const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,j=op.dim==='r'?0:1;
     const at=indexOf(axis,op.ids[0]),len=op.ids.length,target=indexOf(axis,op.before);

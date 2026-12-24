@@ -19,6 +19,16 @@ function map(input:string,f:(x:Ref)=>string){
     return m;
   });
 }
+/** Run a structure change on a reference with its ends in order, then restore the direction it was written in (C3:C1). */
+const ordered=(x:Ref,f:(x:Ref)=>string):string=>{
+  if(!x.b)return f(x);
+  const a={...x.a},b={...x.b},flipped:('r'|'c')[]=[];
+  const swap=(p:P,q:P,d:'r'|'c')=>{const flag=d==='r'?'ar':'ac';[p[d],q[d]]=[q[d],p[d]];[p[flag],q[flag]]=[q[flag],p[flag]]};
+  for(const d of['r','c']as const)if(a[d]!==null&&a[d]!>b[d]!){swap(a,b,d);flipped.push(d)}
+  const out=f({...x,a,b});
+  if(!flipped.length||out.includes('#REF!'))return out;
+  return map('='+out,y=>{for(const d of flipped)swap(y.a,y.b!,d);return join(y)}).slice(1);
+};
 /** Paste and fill: move relative references by an offset. */
 export const offset=(input:string,dr:number,dc:number)=>map(input,x=>{
   const o=(p:P):P=>({...p,r:p.r===null||p.ar?p.r:p.r+dr,c:p.c===null||p.ac?p.c:p.c+dc});
@@ -36,7 +46,7 @@ export const movedSpan=(s:number,e:number,m:Move):[number,number]=>{
   return[moved(s>=at&&s<=end?end+1:s,m),moved(e>=at&&e<=end?at-1:e,m)];
 };
 /** Structure change: keep references pointing at the same cells. `affects` says which sheet prefixes point at the changed sheet. */
-export const shift=(input:string,h:Shift,affects:(sheet:string|undefined)=>boolean=s=>s===undefined)=>map(input,x=>{
+export const shift=(input:string,h:Shift,affects:(sheet:string|undefined)=>boolean=s=>s===undefined)=>map(input,ref=>ordered(ref,x=>{
   const{a,b}=x,{dim}=h;
   if(!affects(x.sheet===undefined?undefined:sheetName(x.sheet)))return join(x);
   if(a[dim]===null)return join(x);
@@ -50,13 +60,13 @@ export const shift=(input:string,h:Shift,affects:(sheet:string|undefined)=>boole
   let s=a[dim]!,e=b[dim]!;
   if(n>0){if(s>=at)s++;if(e>=at)e++}else{if(s>at)s--;if(e>=at)e--;if(s>e)return'#REF!'}
   return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
-});
+}));
 export const renameSheet=(input:string,from:string,to:string)=>map(input,x=>
   x.sheet!==undefined&&sheetName(x.sheet).toLowerCase()===from.toLowerCase()?join({...x,sheet:quoteSheet(to)+'!'}):join(x));
 
 /** A block of cells inserted (sign 1) or removed (sign -1) at rows/cols r1..r2, c1..c2, pushing along `dim`. */
 export type Block={dim:'r'|'c',r1:number,c1:number,r2:number,c2:number,sign:1|-1};
-export const shiftCells=(input:string,k:Block,affects:(sheet:string|undefined)=>boolean)=>map(input,x=>{
+export const shiftCells=(input:string,k:Block,affects:(sheet:string|undefined)=>boolean)=>map(input,ref=>ordered(ref,x=>{
   const{a,b}=x,d=k.dim,o=d==='r'?'c':'r';
   if(!affects(x.sheet===undefined?undefined:sheetName(x.sheet)))return join(x);
   const[lo,hi,start,last]=d==='r'?[k.c1,k.c2,k.r1,k.r2]:[k.r1,k.r2,k.c1,k.c2],n=last-start+1,end=b??a;
@@ -68,4 +78,4 @@ export const shiftCells=(input:string,k:Block,affects:(sheet:string|undefined)=>
   if(k.sign>0){if(s>=start)s+=n;if(e>=start)e+=n}
   else{if(s>=start)s=Math.max(start,s-n);if(e>=start)e=e>=start+n?e-n:start-1;if(s>e)return'#REF!'}
   return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
-});
+}));

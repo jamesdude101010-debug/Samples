@@ -304,7 +304,7 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
         if(out.type!=='op'&&out.type!=='structure'&&out.type!=='meta')return socket.send(JSON.stringify(out));
         const snap=out.type==='structure'?await snapshot(id):null;
         const peers=[...room],roles=await Promise.all(peers.map(p=>allowed(id,p)));
-        peers.forEach((p,i)=>{if(roles[i])p.socket.send(JSON.stringify(snap?{...snap,role:roles[i],opId:out.opId}:out));else p.socket.close(4403,'Access removed')});
+        peers.forEach((p,i)=>{if(roles[i]){p.socket.send(JSON.stringify(snap?{...snap,role:roles[i],opId:out.opId}:out));if(snap)p.socket.send(JSON.stringify({type:'comments'}))}else p.socket.close(4403,'Access removed')});
       });
     });
   });

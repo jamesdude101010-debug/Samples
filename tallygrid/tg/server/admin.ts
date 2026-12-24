@@ -20,11 +20,15 @@ export function adminRoutes(app:FastifyInstance,db:DB,user:(q:FastifyRequest)=>P
   const admin=async(q:FastifyRequest)=>{const u=await user(q);if(u.role!=='admin')throw Object.assign(new Error('Administrators only'),{statusCode:403});return u};
   const log=(actor:string,action:string,target:string|null=null,detail:object={})=>db.query('INSERT INTO audit_logs(actor_id,action,target,detail) VALUES($1,$2,$3,$4)',[actor,action,target,JSON.stringify(detail)]);
   const id=(q:FastifyRequest)=>z.string().uuid().parse((q.params as any).id);
+  app.put('/api/admin/registration',async q=>{
+    const u=await admin(q),{open}=z.object({open:z.boolean()}).parse(q.body);
+    await db.query('UPDATE server_state SET registration=$1',[open]);await log(u.id,'registration.set',null,{open});return{open};
+  });
   app.get('/api/admin/overview',async q=>{
     await admin(q);
     const n=async(sql:string)=>Number((await db.query(sql)).rows[0].n);
     const titles=new Map((await db.query('SELECT id,title FROM documents')).rows.map(d=>[d.id,d.title]));
-    return{addresses:lanAddresses(),port:q.socket.localPort,uptime:Math.round(process.uptime()),
+    return{registration:(await db.query('SELECT registration FROM server_state')).rows[0].registration,addresses:lanAddresses(),port:q.socket.localPort,uptime:Math.round(process.uptime()),
       users:await n('SELECT count(*) AS n FROM users'),documents:await n('SELECT count(*) AS n FROM documents'),sessions:await n('SELECT count(*) AS n FROM sessions WHERE expires_at>now()'),
       connected:live.list().map(c=>({name:c.name,document:titles.get(c.documentId)}))};
   });
@@ -38,6 +42,15 @@ export function adminRoutes(app:FastifyInstance,db:DB,user:(q:FastifyRequest)=>P
   });
   app.delete('/api/admin/users/:id/sessions',async q=>{const u=await admin(q),target=id(q);await db.query('DELETE FROM sessions WHERE user_id=$1',[target]);live.drop(target);await log(u.id,'user.signout',target);return{}});
   // There is no mail server on a LAN, so the administrator hands the link to the person.
+  // The administrator never learns a password: the new person sets it through a one-hour link.
+  app.post('/api/admin/users',async q=>{
+    const u=await admin(q),b=z.object({email:z.string().trim().toLowerCase().email().max(200),name:z.string().trim().min(1).max(80)}).parse(q.body);
+    const target=randomUUID(),t=randomBytes(32).toString('base64url');
+    const made=await db.query('INSERT INTO users(id,email,password_hash,display_name) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id',[target,b.email,await hash(randomBytes(32).toString('base64url')),b.name]);
+    if(!made.rows[0])throw Object.assign(new Error('Email already registered'),{statusCode:409});
+    await db.query("INSERT INTO password_resets VALUES($1,$2,now()+interval '1 hour')",[createHash('sha256').update(t).digest('hex'),target]);
+    await log(u.id,'user.create',target);return{path:'/#reset='+t};
+  });
   app.post('/api/admin/users/:id/reset-link',async q=>{
     const u=await admin(q),target=id(q),t=randomBytes(32).toString('base64url');
     await db.query("INSERT INTO password_resets VALUES($1,$2,now()+interval '1 hour')",[createHash('sha256').update(t).digest('hex'),target]);

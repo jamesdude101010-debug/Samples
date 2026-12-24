@@ -1,0 +1,34 @@
+import {test,expect} from 'vitest';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {randomUUID as id} from 'node:crypto';
+import {apply} from './ops';
+
+test('row delete and insert can be undone and redone without losing data or references',async()=>{
+  const p=new PGlite();for(const f of readdirSync('migrations').sort())await p.exec(readFileSync('migrations/'+f,'utf8'));
+  const db:any={tx:(f:any)=>p.transaction(t=>f({query:(s:string,v:any[])=>t.query(s,v)}))};
+  const[doc,user,sheet]=[id(),id(),id()];
+  await p.query("INSERT INTO documents(id,title) VALUES($1,'t')",[doc]);
+  await p.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[sheet,doc]);
+  await p.query("INSERT INTO users(id,email,password_hash,display_name) VALUES($1,'a@x.io','x','n')",[user]);
+  await p.query("INSERT INTO document_members VALUES($1,$2,'owner')",[doc,user]);
+  const send=async(body:any)=>{const opId=id();const out=await apply(db,doc,user,{opId,clientId:id(),baseRevision:999,sheet,...body});return{opId,out}};
+  const read=async(r:number,c:number)=>(await p.query<any>('SELECT input FROM cells WHERE row_id=$1 AND col_id=$2',[String(r),String(c)])).rows[0]?.input;
+  const runs=async()=>(await p.query<any>('SELECT layout FROM sheets')).rows[0].layout.rows.runs;
+  await send({type:'cells',cells:[{r:0,c:0,input:'1'},{r:1,c:0,input:'2'},{r:0,c:1,input:'=SUM(A1:A2)'},{r:0,c:2,input:'=A2'}]});
+  const start=await runs();
+  const del=await send({type:'axis.delete',dim:'r',ids:[1]});
+  expect(await read(0,2)).toBe('=#REF!');
+  const un=await send({type:'undo',target:del.opId});
+  expect(un.out.type).toBe('structure');
+  expect([await read(0,1),await read(0,2),await read(1,0)]).toEqual(['=SUM(A1:A2)','=A2','2']);
+  expect(await runs()).toEqual(start);
+  await send({type:'undo',target:un.opId,redo:true});
+  expect(await read(0,2)).toBe('=#REF!');
+  const ins=await send({type:'axis.insert',dim:'r',before:0,count:1});
+  const added=(await runs())[0][0];
+  await send({type:'cells',cells:[{r:added,c:0,input:'typed'}]});
+  expect((await send({type:'undo',target:ins.opId})).out).toMatchObject({type:'reject'});
+  await send({type:'cells',cells:[{r:added,c:0,input:''}]});
+  expect((await send({type:'undo',target:ins.opId})).out.type).toBe('structure');
+});

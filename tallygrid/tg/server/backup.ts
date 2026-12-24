@@ -37,6 +37,7 @@ export async function restoreBackup(db:DB,data:Buffer){
       if(n==='comments')rows.sort((x,y)=>Number(!!x.parent_id)-Number(!!y.parent_id));
       for(let i=0;i<rows.length;i+=5000)await t.query(`INSERT INTO "${n}"(${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::"${n}",$1::jsonb)`,[JSON.stringify(rows.slice(i,i+5000))]);
     }
+    await t.query('UPDATE server_state SET epoch=gen_random_uuid()::text');
     await t.query("SELECT setval(pg_get_serial_sequence('audit_logs','id'),coalesce(max(id),0)+1,false) FROM audit_logs");
   });
 }

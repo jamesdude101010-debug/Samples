@@ -55,13 +55,15 @@ One unacknowledged operation per client at a time. Pending operations are stored
 each, and resent after reconnecting; the unique `op_id` makes a resend harmless. A change is acknowledged
 only after the database commit.
 
-After an administrator restores a backup, an edit that was still waiting in a browser may be applied on top
-of the restored data.
+Each restore sets a new server `epoch`, sent in every snapshot and stamped on each operation. The server
+rejects an operation from an earlier epoch, so edits queued before a restore are not replayed. The sender is told.
 
 ## Undo
 The history is per user and per document, kept in the browser's localStorage, so it survives a refresh
 on that browser only. A cell is reversed only if it still holds exactly what you wrote. Row and column
-insert/delete and sheet operations cannot be undone; use version history.
+insert and delete can be undone and redone while that sheet's row or column order (and any ranges the change
+moved) is unchanged, and nothing has been typed into rows or columns that would disappear. Sheet operations
+cannot be undone; use version history.
 
 ## Permissions
 Enforced on the server inside the write transaction. Protected ranges bind everyone except the owner.

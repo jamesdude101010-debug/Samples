@@ -8,7 +8,7 @@ import {FORMATS} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
 
 const int=z.number().int().min(0).max(1e9),sheet=z.string().uuid(),name=z.string().trim().min(1).max(50);
-const base={opId:z.string().uuid(),clientId:z.string().uuid(),baseRevision:int};
+const base={opId:z.string().uuid(),clientId:z.string().uuid(),baseRevision:int,epoch:z.string().max(64).optional()};
 const color=z.string().regex(/^#[0-9a-f]{6}$/i);
 const side=z.boolean();
 const style=z.object({
@@ -92,17 +92,21 @@ const writeCells=(t:Q,sheetId:string,list:Write[],revision:number,actor:string)=
 
 /** Reference shifts made by structure changes after a revision, as a rewriter for formulas typed on `sheetId`. */
 async function catchUp(t:Q,doc:string,since:number,sheets:any[],sheetId:string){
-  const ops=(await t.query("SELECT inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND type LIKE 'axis.%' ORDER BY revision",[doc,since])).rows;
+  const ops=(await t.query("SELECT inverse,payload FROM operations WHERE document_id=$1 AND revision>$2 AND (type LIKE 'axis.%' OR inverse ? 'struct') ORDER BY revision",[doc,since])).rows;
   return(input:string)=>ops.reduce((text,o)=>{
-    const target=o.payload.sheet,label=sheets.find(s=>s.id===target)?.name.toLowerCase();
+    const target=o.inverse.struct?.sheet??o.payload.sheet,label=sheets.find(s=>s.id===target)?.name.toLowerCase();
     return(o.inverse.shifts as Shift[]).reduce((s,sh)=>shift(s,sh,q=>q===undefined?target===sheetId:q.toLowerCase()===label),text);
   },input);
 }
 /** Rewrite every stored formula in the document. */
 async function rewrite(t:Q,doc:string,f:(input:string,sheetId:string)=>string){
   const rows=(await t.query("SELECT c.sheet_id,c.row_id,c.col_id,c.input FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1 AND NOT s.deleted AND c.input LIKE '=%'",[doc])).rows;
-  for(const c of rows){const next=f(c.input,c.sheet_id);if(next!==c.input)await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[c.sheet_id,c.row_id,c.col_id,next])}
+  const changed:Ref[]=[];
+  for(const c of rows){const next=f(c.input,c.sheet_id);if(next!==c.input)changed.push({s:c.sheet_id,r:c.row_id,c:c.col_id,old:c.input,now:next});if(next!==c.input)await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[c.sheet_id,c.row_id,c.col_id,next])}
+  return changed;
 }
+type Ref={s:string,r:string,c:string,old:string,now:string};
+const ids=(runs:[number,number][])=>new Set(runs.flatMap(([a,n])=>Array.from({length:n},(_,i)=>a+i)));
 
 async function run(t:Q,doc:string,actor:string,op:Op){
   const d=(await t.query('SELECT revision,trashed_at,meta FROM documents WHERE id=$1 FOR UPDATE',[doc])).rows[0];
@@ -111,6 +115,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
   const owner=m.role==='owner';
   const seen=(await t.query('SELECT document_id,actor_id FROM operations WHERE op_id=$1',[op.opId])).rows[0];
   if(seen){if(seen.document_id!==doc||seen.actor_id!==actor)throw new Reject('Duplicate operation ID');return{type:'ack',opId:op.opId}}
+  if((op.epoch??'')!==(await t.query('SELECT epoch FROM server_state',[])).rows[0].epoch)throw new Reject('The server was restored from a backup, so an unsent change was not applied.');
   const revision=Number(d.revision)+1;
   const sheets=(await t.query('SELECT id,name,layout,meta,position FROM sheets WHERE document_id=$1 AND NOT deleted ORDER BY position',[doc])).rows;
   const find=(id:string)=>{const s=sheets.find(x=>x.id===id);if(!s)throw new Reject('That sheet no longer exists');return s};
@@ -212,7 +217,23 @@ async function run(t:Q,doc:string,actor:string,op:Op){
 
   }else if(op.type==='undo'){
     const x=(await t.query('SELECT inverse,revision FROM operations WHERE op_id=$1 AND document_id=$2 AND actor_id=$3',[op.target,doc,actor])).rows[0];
-    if(x?.inverse.before){
+    if(x?.inverse.struct){
+      const{struct:{sheet:sid,dim,before,after},shifts:done,refs}=x.inverse,s=find(sid),axis=dim==='r'?s.layout.rows:s.layout.cols;
+      const names=d.meta.names??{},metaMoved=canon(before.meta)!==canon(after.meta),namesMoved=canon(before.names)!==canon(after.names);
+      if(canon(axis.runs)!==canon(after.runs)||(metaMoved&&canon(s.meta)!==canon(after.meta))||(namesMoved&&canon(names)!==canon(after.names)))throw new Reject('Cannot undo: the sheet has changed since');
+      const kept=ids(before.runs),gone=[...ids(after.runs)].filter(i=>!kept.has(i)).map(String);
+      if(gone.length&&(await t.query(`SELECT 1 FROM cells WHERE sheet_id=$1 AND ${dim==='r'?'row_id':'col_id'} IN (SELECT jsonb_array_elements_text($2::jsonb)) AND input<>'' AND revision>$3 LIMIT 1`,[s.id,JSON.stringify(gone),x.revision])).rows[0])throw new Reject('Cannot undo: something has been typed there since');
+      axis.runs=before.runs;
+      await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(metaMoved?before.meta:s.meta)]);
+      if(namesMoved)await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names:before.names})]);
+      const shifts:Shift[]=[...done as Shift[]].reverse().map(h=>({...h,n:h.n===1?-1:1})),label=s.name.toLowerCase();
+      const exact=new Map((refs as Ref[]).map(f=>[f.s+','+f.r+','+f.c,f]));
+      // A formula nobody has touched since gets its exact old text back; others are shifted.
+      const changed=await rewrite(t,doc,(input,from)=>shifts.reduce((v,h)=>shift(v,h,q=>q===undefined?from===s.id:q.toLowerCase()===label),input));
+      for(const c of changed){const e=exact.get(c.s+','+c.r+','+c.c);if(e&&e.now===c.old){exact.delete(c.s+','+c.r+','+c.c);c.now=e.old;await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[c.s,c.r,c.c,e.old])}else exact.delete(c.s+','+c.r+','+c.c)}
+      for(const e of exact.values()){const r=await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3 AND input=$5 RETURNING 1',[e.s,e.r,e.c,e.old,e.now]);if(r.rows[0])changed.push({s:e.s,r:e.r,c:e.c,old:e.now,now:e.old})}
+      inverse={shifts,struct:{sheet:sid,dim,before:after,after:before},refs:changed};
+    }else if(x?.inverse.before){
       const{scope,before,after}=x.inverse,s=scope?find(scope):null,meta=s?s.meta:d.meta;
       if('protect' in after&&!owner)throw new Reject('Only the owner can change protected ranges');
       const now=patchMeta(meta,after).before;
@@ -248,6 +269,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
 
   }else if(op.type==='axis.insert'||op.type==='axis.delete'){
     const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,shifts:Shift[]=[];
+    const state=()=>structuredClone({runs:axis.runs,meta:s.meta,names:d.meta.names??{}}),before=state();
     if(op.type==='axis.insert'){
       let at=indexOf(axis,op.before);
       if(at<0)throw new Reject('The insertion point was deleted');
@@ -281,8 +303,8 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     }
     await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(s.meta)]);
     const label=s.name.toLowerCase();
-    await rewrite(t,doc,(input,sid)=>shifts.reduce((x,sh)=>shift(x,sh,q=>q===undefined?sid===s.id:q.toLowerCase()===label),input));
-    inverse={shifts};
+    const refs=await rewrite(t,doc,(input,sid)=>shifts.reduce((x,sh)=>shift(x,sh,q=>q===undefined?sid===s.id:q.toLowerCase()===label),input));
+    inverse={shifts,struct:{sheet:s.id,dim:op.dim,before,after:state()},refs};
 
   }else if(op.type==='sheet.add'){
     if(sheets.length>=50)throw new Reject('Sheet limit reached');

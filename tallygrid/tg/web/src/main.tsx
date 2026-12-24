@@ -11,7 +11,8 @@ import './style.css';
 import {Editor} from './Editor';
 type Doc={id:string,title:string,owner:string,role:string,starred:boolean,trashed_at:string|null,updated_at:string};
 function App(){
-  const[me,setMe]=useState<any>(),[docs,setDocs]=useState<Doc[]>([]),[err,setErr]=useState(''),[view,setView]=useState('recent'),[find,setFind]=useState(''),[isNew,setNew]=useState(false),[sort,setSort]=useState('date'),[grid,setGrid]=useState(false),[sh,setSh]=useState<Doc|null>(null),[notes,setNotes]=useState<any[]>([]),[showNotes,setShow]=useState(false),[owner,setOwner]=useState('');
+  const[me,setMe]=useState<any>(),[docs,setDocs]=useState<Doc[]>([]),[err,setErr]=useState(''),[view,setView]=useState('recent'),[find,setFind]=useState(''),[isNew,setNew]=useState(false),[sort,setSort]=useState('date'),[grid,setGrid]=useState(false),[sh,setSh]=useState<Doc|null>(null),[notes,setNotes]=useState<any[]>([]),[showNotes,setShow]=useState(false),[owner,setOwner]=useState(''),[canRegister,setCanRegister]=useState(false);
+  useEffect(()=>{if(me===null)api('/registration').then(x=>setCanRegister(x.open)).catch(()=>{})},[me]);
   const reset=location.hash.startsWith('#reset=')?location.hash.slice(7):'';
   const load=async()=>{setMe(await api('/me'));setDocs(await api('/documents'));setNotes(await api('/notifications'))};
   useEffect(()=>{load().catch(()=>setMe(null))},[]);
@@ -22,7 +23,7 @@ function App(){
   if(!me)return <form onSubmit={(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();run(api(isNew?'/register':'/login','POST',Object.fromEntries(new FormData(e.currentTarget))))}}>
     <h1>Tallygrid</h1>{isNew&&<input name="name" placeholder="Name" required/>}<input name="email" type="email" placeholder="Email" required/>
     <input name="password" type="password" placeholder="Password (10+ characters)" required/><button className="primary">{isNew?'Create account':'Sign in'}</button>
-    <button type="button" onClick={()=>setNew(!isNew)}>{isNew?'I have an account':'Create an account'}</button><button type="button" onClick={e=>{const v=new FormData(e.currentTarget.form!).get('email');api('/forgot','POST',{email:v}).then(()=>setErr('Ask your Tallygrid administrator for a password reset link.')).catch(x=>setErr(x.message))}}>Forgot password</button><p role="alert">{err}</p></form>;
+    {(canRegister||isNew)&&<button type="button" onClick={()=>setNew(!isNew)}>{isNew?'I have an account':'Create an account'}</button>}<button type="button" onClick={e=>{const v=new FormData(e.currentTarget.form!).get('email');api('/forgot','POST',{email:v}).then(()=>setErr('Ask your Tallygrid administrator for a password reset link.')).catch(x=>setErr(x.message))}}>Forgot password</button><p role="alert">{err}</p></form>;
   const shown=docs.filter(d=>(view==='trash'?d.trashed_at:!d.trashed_at)&&(view!=='owned'||d.role==='owner')&&(view!=='shared'||d.role!=='owner')&&(view!=='starred'||d.starred)&&(!owner||d.owner===owner)&&d.title.toLowerCase().includes(find.toLowerCase()));
   if(sort==='name')shown.sort((a,b)=>a.title.localeCompare(b.title));
   const patch=(d:Doc,b:object)=>run(api('/documents/'+d.id,'PATCH',b));

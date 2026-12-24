@@ -10,6 +10,8 @@ All on one Linux machine with Chromium and PostgreSQL 16, through its network ad
 ## Accounts and administration
 | Feature | Status | Evidence / gaps |
 |---|---|---|
+| Administrator can close and reopen registration | Verified | e2e/restore.py. While closed, nobody can be added: there is no administrator "create user" yet |
+| Administrator creates a user (one-hour set-password link) | Verified | e2e/admin_undo.py, one Linux machine |
 | Register, login | Verified | L, T |
 | Logout, password reset (link issued by administrator or server log) | Tested | U; no mail server |
 | Display name, account deletion | Implemented | |
@@ -37,12 +39,13 @@ All on one Linux machine with Chromium and PostgreSQL 16, through its network ad
 | Live edits, presence, remote cursor | Verified | L, V |
 | Same-cell conflict reported | Verified | L, V |
 | Selection, remote cursor and presence | Verified | L, V; remote range highlight not asserted |
+| Edits queued before a restore are rejected | Verified | server/restore.test.ts, e2e/restore.py |
 | Duplicate delivery ignored | Tested | U |
 | Data from the Phase 3 database kept after upgrade | Tested | database seeded by the original server, opened by this one: cells, sheets and revision identical (4 cells, 2 sheets) |
 | Offline queue, reconnect, server restart | Verified | L, V |
-| Undo/redo of your own changes | Verified | F, V, U; not structure or sheet operations |
+| Undo/redo of your own changes | Verified | F, V, U; also row/column insert and delete (server/structure.test.ts; rows in e2e/admin_undo.py, columns not tested); not sheet operations |
 | Remote edit within 300 ms | Verified on one machine | e2e/latency.py: median 24 ms, p95 32 ms, max 59 ms, 40 edits. Real network delay not measured |
-| 100,000 rows | Verified on one machine | e2e/perf.py, 500,000 cells: opens in 2.6 s, jump to last row 40 ms, scroll 16 ms/frame, save 73 ms median. About 54 MB is sent on open |
+| 100,000 rows | Verified on one machine | e2e/perf.py, 500,000 cells: opens in 2.6 s, jump to last row 40 ms, scroll 16 ms/frame, save 73 ms median. Snapshot compression: 54.4 MB to 2.7 MB on the wire (e2e/wire.mjs, repetitive test data); perf.py open time now 2.9 s on localhost. Not measured over Wi-Fi |
 
 ## Grid
 | Feature | Status | Evidence / gaps |

@@ -1,0 +1,30 @@
+import {test,expect} from 'vitest';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync,readdirSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID as id} from 'node:crypto';
+import {apply,Op} from './ops';
+import {createBackup,readBackup,restoreBackup} from './backup';
+
+test('an edit queued before a restore is not replayed over restored data',async()=>{
+  const p=new PGlite();for(const f of readdirSync('migrations').sort())await p.exec(readFileSync('migrations/'+f,'utf8'));
+  const db:any={query:(s:string,v:any[])=>p.query(s,v),tx:(f:any)=>p.transaction(t=>f({query:(s:string,v:any[])=>t.query(s,v)}))};
+  const[doc,user,sheet]=[id(),id(),id()];
+  await p.query("INSERT INTO documents(id,title) VALUES($1,'t')",[doc]);
+  await p.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[sheet,doc]);
+  await p.query("INSERT INTO users(id,email,password_hash,display_name) VALUES($1,'a@x.io','x','n')",[user]);
+  await p.query("INSERT INTO document_members VALUES($1,$2,'owner')",[doc,user]);
+  const op=(input:string,epoch?:string):Op=>({opId:id(),clientId:id(),baseRevision:0,epoch,type:'cells',sheet,cells:[{r:0,c:0,input}]});
+  const read=async()=>(await p.query<any>('SELECT input FROM cells')).rows[0]?.input;
+  await apply(db,doc,user,op('saved'));
+  const dir=mkdtempSync(join(tmpdir(),'tg-')),name=await createBackup(db,dir);
+  const queued=op('stale','');
+  await restoreBackup(db,readBackup(dir,name));
+  expect(await apply(db,doc,user,queued)).toMatchObject({type:'reject'});
+  expect(await apply(db,doc,user,op('older client'))).toMatchObject({type:'reject'});
+  expect(await read()).toBe('saved');
+  const epoch=(await p.query<any>('SELECT epoch FROM server_state')).rows[0].epoch;
+  expect(await apply(db,doc,user,op('fresh',epoch))).toMatchObject({type:'op'});
+  expect(await read()).toBe('fresh');
+});

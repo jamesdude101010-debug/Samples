@@ -24,7 +24,9 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
   const trusted=(q:FastifyRequest)=>okOrigin(q.headers.origin!,q.headers.host,configured,options.allowedHosts);
   let paused=false;
   await app.register(cookie);
-  await app.register(websocket,{options:{maxPayload:4_000_000}});
+  await app.register(websocket,{options:{maxPayload:4_000_000,
+    // Large snapshots shrink many times over. Fast level and a size floor keep everyday edits uncompressed.
+    perMessageDeflate:{threshold:64*1024,serverNoContextTakeover:true,clientNoContextTakeover:true,zlibDeflateOptions:{level:1}}}});
   await app.register(rate,{max:1200,timeWindow:'1 minute',allowList:q=>!q.url.startsWith('/api')});
   app.addHook('onSend',async(_q,r)=>{
     r.header('x-content-type-options','nosniff').header('x-frame-options','SAMEORIGIN').header('referrer-policy','same-origin');
@@ -52,7 +54,10 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
     r.setCookie('sid',t,{httpOnly:true,sameSite:'strict',secure:!!options.https,path:'/',maxAge:604800});
   };
   const strict={config:{rateLimit:{max:10,timeWindow:'1 minute'}}};
+  const registrationOpen=async()=>(await db.query('SELECT registration FROM server_state')).rows[0].registration as boolean;
+  app.get('/api/registration',async()=>({open:await registrationOpen()}));
   app.post('/api/register',strict,async(q,r)=>{
+    if(!await registrationOpen())throw new Fail(403,'Registration is closed. Ask your Tallygrid administrator.');
     const b=z.object({email,password:z.string().min(10).max(200),name:z.string().trim().min(1).max(80)}).parse(q.body);
     const id=randomUUID();
     const res=await db.query('INSERT INTO users(id,email,password_hash,display_name) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id',[id,b.email,await hash(b.password),b.name]);
@@ -192,6 +197,7 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
   const sweep=async(id:string)=>{for(const p of rooms.get(id)??[])if(!await allowed(id,p))p.socket.close(4403,'Access removed')};
   const snapshot=async(id:string)=>({type:'snapshot',
     revision:Number((await db.query('SELECT revision FROM documents WHERE id=$1',[id])).rows[0].revision),
+    epoch:(await db.query('SELECT epoch FROM server_state')).rows[0].epoch,
     ...await contents(db,id)});
   const tell=(id:string,msg:object)=>{for(const p of rooms.get(id)??[])p.socket.send(JSON.stringify(msg))};
   app.addHook('onResponse',async q=>{if(q.method!=='GET')for(const id of rooms.keys())await sweep(id)});

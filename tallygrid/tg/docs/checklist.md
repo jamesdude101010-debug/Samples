@@ -66,7 +66,8 @@ All on one Linux machine with Chromium and PostgreSQL 16, through its network ad
 | Move rows/columns (header right-click or Edit > Move), with undo | Verified | server/move.test.ts, e2e/move.py, one Linux machine. No drag to move |
 | Insert/delete cells with shift (Insert > Cells, Edit > Delete), with undo | Verified | server/shift.test.ts, e2e/move.py, one Linux machine. Refused across merges; conditional formats, validation and comments stay at their address |
 | Drag-move ranges, grouping | Not started | |
-| Paint format, custom number formats | Not started | |
+| Paint format (single use, mouse) | Verified | e2e/paint.py, one Linux machine. No double-click lock |
+| Custom number formats | Not started | |
 
 ## Formulas and data
 | Feature | Status | Evidence / gaps |

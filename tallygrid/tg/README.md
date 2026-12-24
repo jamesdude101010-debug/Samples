@@ -25,6 +25,9 @@ and builds the application (this step downloads packages).
 | Show the LAN address | `scripts\tallygrid.ps1 ip` |
 | Start when Windows starts | `scripts\tallygrid.ps1 autostart` (administrator) |
 | Server log | `scripts\tallygrid.ps1 logs` |
+| Find out what is wrong | `scripts\tallygrid.ps1 doctor` |
+
+The server restarts itself after a crash (the pause grows to 30 seconds if it keeps failing). `data\server.log` records each restart.
 
 Keep the PC from sleeping. Give it a fixed address (a DHCP reservation in your router) so the link does not change.
 

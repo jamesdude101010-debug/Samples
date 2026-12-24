@@ -13,8 +13,8 @@ Status words are those of `checklist.md`. Verified means a browser test exercise
 | data_data_cleanup.png | Data menu | Submenu | Data clean-up | Suggestions, remove duplicates, trim | Verified: duplicates and trim; no suggestions |
 | data_menu.png | Data menu | Menu | Open Data | Sort, filter, protect, names, validation, split | Verified for those; analyse, group-by, filter views, slicer, named functions, randomise, column stats, extraction, connectors not started |
 | data_sort_sheet.png | Data menu | Submenu | Sort sheet | A-Z and Z-A by column | Verified |
-| edit_delete.png | Edit menu | Submenu | Delete | Values, row, column, notes, shift cells | Verified: rows/columns; Implemented: values, notes; Not started: shift up/left |
-| edit_menu.png | Edit menu | Menu | Open Edit | Undo, redo, clipboard, move, delete, find | Verified except Move (not started) |
+| edit_delete.png | Edit menu | Submenu | Delete | Values, row, column, notes, shift cells | Verified: rows, columns, shift up/left; Implemented: values, notes |
+| edit_menu.png | Edit menu | Menu | Open Edit | Undo, redo, clipboard, move, delete, find | Verified, including Move rows/columns (no drag to move) |
 | edit_paste_special.png | Edit menu | Submenu | Paste special | Values, format, formula, transposed, others | Verified: values, transposed; Implemented: format, formula; Not started: conditional format only, validation only, column width, all except borders |
 | extension_menu.png | Extensions | Menu | Add-ons, macros, Apps Script | Scripting platform | Not started (no menu shown) |
 | file_download.png | File menu | Submenu | Download | xlsx, ods, pdf, html, csv, tsv | Verified: xlsx, html, csv, tsv; Implemented: PDF through the print dialog; Not started: ods |
@@ -45,12 +45,12 @@ Status words are those of `checklist.md`. Verified means a browser test exercise
 | group_by__button.png | Editor | Toolbar | Group-by drop-down | Group-by and filter views | Not started |
 | help_menu.png | Help menu | Menu | Open Help | Search, function list, shortcuts, online help | Verified: menu search; Implemented: function list, shortcuts; no online pages (offline product) |
 | home.png | Home | Document list | Home screen | Templates, search, owner filter, date groups, grid/list | Implemented; Not started: template gallery, folders |
-| insert_cells.png | Insert menu | Submenu | Insert cells | Shift right or down | Not started |
+| insert_cells.png | Insert menu | Submenu | Insert cells | Shift right or down | Verified: shift right and down |
 | insert_columns.png | Insert menu | Submenu | Insert columns | Left or right | Verified |
 | insert_functions.png | Insert menu | Submenu | Function | Function categories | Implemented (about 170 functions; no engineering, database or web categories) |
 | insert_menu.png | Insert menu | Menu | Open Insert | Cells, rows, chart, pivot, image, drawing, function, link, tick box, drop-down, emoji, comment, note | Verified: rows, columns, sheet, chart, link, tick box, drop-down, comment, note; Not started: pivot, image, drawing, emoji, smart chips, tables |
 | insert_rows.png | Insert menu | Submenu | Insert rows | Above or below | Verified |
-| main_sheet.png | Editor | Grid and chrome | Blank sheet | Title, menus, toolbar, formula bar, grid, tabs | Verified; no paint-format button |
+| main_sheet.png | Editor | Grid and chrome | Blank sheet | Title, menus, toolbar, formula bar, grid, tabs | Verified, including paint format |
 | rotation_button.png | Editor | Toolbar | Rotation drop-down | Quick rotation | Implemented |
 | sort_by_color.png | Filter | Submenu | Sort by colour | Sort on fill or text colour | Not started |
 | tools_calculations_controls.png | Tools menu | Submenu | Calculation controls | Automatic or manual | Not started |
@@ -64,3 +64,13 @@ Status words are those of `checklist.md`. Verified means a browser test exercise
 | view_show.png | View menu | Submenu | Show | Formula bar, gridlines, formulae, protected ranges | Verified except protected ranges (Implemented) |
 | view_zoom.png | View menu | Submenu | Zoom | 50 to 200 percent | Verified |
 | wrap_button.png | Editor | Toolbar | Wrap drop-down | Overflow, wrap, clip | Implemented |
+
+## Review of 24 December 2026
+All 57 images were viewed, as reduced tiles. Three outdated rows above were corrected from the code and tests.
+Visual spacing and typography were not compared side by side with the running application.
+
+Suggested order for the remaining gaps, by everyday usefulness:
+1. Custom number, date and currency formats (format_numbers.png).
+2. Sort by colour (sort_by_color.png), and data-validation and custom-formula filter conditions (filter_by_condition2.png).
+3. Remaining paste-special choices (edit_paste_special.png), time zone (file_settting_general.png), row and column grouping (view_group.png).
+4. Lower: filter and group-by views, slicers, named functions, pivot tables, images, templates, ODS, calculation settings, spelling, extensions.

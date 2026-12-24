@@ -75,6 +75,10 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
     await db.query('DELETE FROM sessions WHERE token_hash=$1',[sha(q.cookies.sid??'')]);
     r.clearCookie('sid',{path:'/'});return{};
   });
+  // Healthy means the database answers, not merely that the web server does.
+  app.get('/api/health',async(_q,r)=>{
+    try{await db.query('SELECT 1');return{ok:true}}catch{return r.code(503).send({ok:false,error:'The database is not answering'})}
+  });
   app.get('/api/me',user);
 
   const pw=z.string().min(10).max(200);

@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState,ReactNode} from 'react';
 import {Check,ChevronRight} from 'lucide-react';
 export type Item='-'|{label:string,run?:()=>void,off?:boolean,sub?:Item[],check?:boolean,hint?:string,icon?:ReactNode};
+/** The clicked item disappears with its menu. Give the grid the keyboard unless the action focused something else. */
+const refocus=()=>setTimeout(()=>{if(document.activeElement===document.body)document.querySelector<HTMLElement>('.gridview')?.focus({preventScroll:true})});
 export function List({items,close}:{items:Item[],close:()=>void}){
   const[open,setOpen]=useState(-1);
   return <div className="menu" role="menu">{items.map((it,i)=>it==='-'?<hr key={i}/>:
     <div key={it.label} className="mi" onMouseEnter={()=>setOpen(i)}>
-      <button role="menuitem" disabled={it.off} aria-haspopup={!!it.sub} aria-checked={it.check} onClick={()=>{if(it.sub){setOpen(i);return}close();it.run?.()}}>
+      <button role="menuitem" disabled={it.off} aria-haspopup={!!it.sub} aria-checked={it.check} onClick={()=>{if(it.sub){setOpen(i);return}close();it.run?.();refocus()}}>
         <span className="ic">{it.check?<Check size={14}/>:it.icon}</span><span>{it.label}</span>{it.hint&&<kbd>{it.hint}</kbd>}{it.sub&&<ChevronRight size={14}/>}</button>
       {it.sub&&open===i&&!it.off&&<List items={it.sub} close={close}/>}
     </div>)}</div>;

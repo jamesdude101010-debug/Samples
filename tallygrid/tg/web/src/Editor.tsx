@@ -325,8 +325,25 @@ export function Editor({id}:{id:string}){
     }
     if(write(list))setSel([...dest]);
   };
+  /* ---------- paint format ---------- */
+  const[painter,setPainter]=useState<any[][]|null>(null);
+  const togglePainter=()=>{
+    if(painter){setPainter(null);return}
+    if(tooBig())return;
+    setPainter(Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j).style??{})));focus();
+  };
+  /** Copy the picked-up formatting onto the new selection. Notes and links belong to their cell, so they stay. */
+  const paint=()=>{
+    const h=painter!.length,w=painter![0].length,single=r1===r2&&c1===c2;
+    const dest:Range=single?[r1,c1,Math.min(rows-1,r1+h-1),Math.min(cols-1,c1+w-1)]:box;
+    const list=targets(dest).map(({r:y,c:z})=>{
+      const{note:_n,link:_l,...style}=painter![(y-dest[0])%h][(z-dest[1])%w],{note,link}=get(y,z).style??{};
+      return{r:y,c:z,style:{...style,...(note!==undefined&&{note}),...(link!==undefined&&{link})},clear:true};
+    });
+    if(write(list)){setSel([...dest]);setPainter(null)}
+  };
   useEffect(()=>{
-    const up=()=>{const d=drag.current;drag.current=null;if(d?.k==='fill'&&d.box&&fillTo){doFill(d.box,fillTo)}setFillTo(null)};
+    const up=()=>{const d=drag.current;drag.current=null;if(d?.k==='fill'&&d.box&&fillTo){doFill(d.box,fillTo)}else if(painter&&(d?.k==='select'||d?.k==='rows'||d?.k==='cols'))paint();setFillTo(null)};
     addEventListener('mouseup',up);return()=>removeEventListener('mouseup',up);
   });
 
@@ -495,6 +512,7 @@ export function Editor({id}:{id:string}){
   /* ---------- keyboard ---------- */
   const key=(e:React.KeyboardEvent)=>{
     if(edit!==null||(e.target as HTMLElement).tagName==='INPUT')return;
+    if(e.key==='Escape'&&painter){setPainter(null);return}
     const d=({ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],Enter:[e.shiftKey?-1:1,0]} as Record<string,number[]>)[e.key];
     const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),styleKey=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[k],stop=()=>e.preventDefault();
     if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
@@ -617,7 +635,7 @@ export function Editor({id}:{id:string}){
         {tool('Version history',I.History,()=>setPanel({k:'versions'}),panel?.k==='versions',off)}{tool('Comments',I.MessageSquare,()=>setPanel(panel?.k==='comments'?null:{k:'comments'}),panel?.k==='comments',!role)}
         {role==='owner'&&<button className="primary share" onClick={()=>setPanel({k:'share'})}><I.Users size={15}/> Share</button>}</span></header>
     <div className="tools" role="toolbar">
-      {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}
+      {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}{tool('Paint format',I.PaintRoller,togglePainter,!!painter)}
       <select aria-label="Zoom" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[.5,.75,.9,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select><i/>
       {tool('Format as currency',I.DollarSign,()=>format({format:'currency'}))}{tool('Format as percent',I.Percent,()=>format({format:'percent'}))}{tool('Decrease decimal places',I.ArrowLeftToLine,()=>decimals(-1))}{tool('Increase decimal places',I.ArrowRightToLine,()=>decimals(1))}
       <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select><i/>

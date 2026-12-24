@@ -34,7 +34,7 @@ The dependency and unit-test baseline is clean on Windows. PostgreSQL 18.4, the 
 | npm ci | PASS | Windows | Clean lockfile installation |
 | npm audit | PASS | Windows | 0 vulnerabilities |
 | npm run typecheck | PASS | Windows | TypeScript 7 no errors |
-| npm test | PASS | Windows | 106/106 Vitest tests |
+| npm test | PASS | Windows | 111/111 Vitest tests |
 | npm run build:web | PASS | Windows | 2267 modules transformed |
 | XLSX round trip | PASS | Windows | Formula, merge and fill color regression test |
 | Host server health | PASS | Windows | HTTP 200 at localhost:8000 |

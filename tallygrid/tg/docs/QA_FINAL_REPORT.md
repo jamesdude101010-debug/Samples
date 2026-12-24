@@ -20,11 +20,13 @@ Date: 24 December 2026
 | npm audit | PASS | 0 vulnerabilities |
 | npm outdated | PASS | No outdated direct packages reported |
 | npm run typecheck | PASS | No TypeScript errors |
-| npm test | PASS | 106/106 Vitest tests |
+| npm test | PASS | 111/111 Vitest tests |
 | npm run build:web | PASS | 2267 modules transformed |
 | XLSX focused round trip | PASS | ExcelJS values, formulas, merges and custom formats |
 | Browser feature suite | PASS | 27/27 checks on disposable PostgreSQL |
 | Custom number-format browser workflow | PASS | Pattern application, decimal adjustment, reload persistence and date-pattern rejection |
+| Edge browser smoke | PASS | Login, document editing and format-menu rendering |
+| XLSX import browser workflow | PASS | Invalid, corrupt, oversized, repeated, formula, style, merge and custom-format cases |
 | One-PC collaboration simulation | PASS | Live edits, sharing, presence, reconnect, refresh, export and revocation |
 | Localhost and LAN-IP health | PASS | HTTP 200 |
 | Supervisor crash recovery | PASS | Killed server process; supervisor restarted it and health recovered |

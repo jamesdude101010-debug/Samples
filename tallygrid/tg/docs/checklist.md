@@ -5,7 +5,7 @@ Statuses: **Not started**, **In progress**, **Implemented** (built, not exercise
 
 Evidence keys: `F` e2e/features.py, `L` e2e/lan.py, `V` e2e/live.py, `T` e2e/two_users.py, `U` vitest (server/, shared/).
 Last run 2026-12-24:
-- Windows Vitest: 106/106 passed.
+- Windows Vitest: 111/111 passed.
 - Clean `npm ci`: passed, zero npm vulnerabilities.
 - Typecheck and production build: passed.
 - Existing browser scripts were run safely against a disposable PostgreSQL database; 27/27 feature checks passed.
@@ -71,7 +71,7 @@ Last run 2026-12-24:
 | Insert/delete cells with shift (Insert > Cells, Edit > Delete), with undo | Verified | server/shift.test.ts, e2e/move.py, one Linux machine. Refused across merges; conditional formats, validation and comments stay at their address |
 | Drag-move ranges, grouping | Not started | |
 | Paint format (single use, mouse) | Verified | e2e/paint.py, one Linux machine. No double-click lock |
-| Custom number formats | Not started | |
+| Custom number formats | Verified | Chrome custom-format workflow, unit tests, XLSX round trip and reload persistence |
 
 ## Formulas and data
 | Feature | Status | Evidence / gaps |

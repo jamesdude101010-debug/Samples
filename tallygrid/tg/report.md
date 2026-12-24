@@ -30,7 +30,7 @@ Final verdict: **READY FOR NEXT DEVELOPMENT PHASE**
 | `npm audit` | PASS | 0 vulnerabilities |
 | `npm outdated` | PASS | No outdated direct packages found |
 | `npm run typecheck` | PASS | No TypeScript errors |
-| `npm test` | PASS | 106 tests passed |
+| `npm test` | PASS | 111 tests passed |
 | `npm run build:web` | PASS | 2267 modules transformed |
 | XLSX round trip | PASS | Value, formula, merge, and fill-color regression coverage |
 | Host server health | PASS | HTTP 200 from `http://localhost:8000/api/health` |
@@ -38,6 +38,8 @@ Final verdict: **READY FOR NEXT DEVELOPMENT PHASE**
 | Windows browser login page | PASS | Rendered in Chrome and Edge |
 | Browser feature suite | PASS | 27/27 checks passed against a disposable PostgreSQL database |
 | Custom format browser workflow | PASS | Pattern application, decimal adjustment, date rejection and reload persistence |
+| Edge browser smoke | PASS | Login, document editing and format-menu rendering |
+| XLSX import browser workflow | PASS | Valid, invalid, corrupt, oversized, repeated, formula, style, merge and custom-format cases |
 | One-PC LAN simulation | PASS | Two isolated browser sessions passed live edit, share, permission, reconnect, export, and refresh checks |
 | Supervisor crash recovery | PASS | Killed server process; supervisor restarted it and health returned |
 | PostgreSQL network isolation | PASS | Listening only on `127.0.0.1:5432` and `::1:5432` |

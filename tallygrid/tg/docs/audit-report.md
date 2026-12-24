@@ -5,7 +5,7 @@
 - PowerShell 5.1.26100.10248 verified. PowerShell 7 is not installed.
 - Chrome 159.0.8154.113 and Edge 159.0.4402.78 found.
 - Clean `npm ci`: passed, 232 packages, zero npm vulnerabilities.
-- Vitest: 106/106 passed with Windows-safe 120-second test and 60-second hook limits.
+- Vitest: 111/111 passed with Windows-safe 120-second test and 60-second hook limits.
 - TypeScript typecheck: passed.
 - Production build: passed, 2267 modules transformed.
 - `xlsx-js-style@1.2.0` and its SheetJS 0.18.5 parser were removed.

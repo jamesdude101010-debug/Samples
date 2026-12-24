@@ -7,3 +7,67 @@ Verification: Windows typecheck and production build passed; Vitest 111/111 pass
 ## Isolated XLSX import
 Implementation: COMPLETED (parsing in a throwaway Web Worker, 60 s limit). Files: web/src/xlsx.worker.ts, safeXlsx.ts, safeXlsx.test.ts, panels.tsx.
 Verification: Windows typecheck, production build and full Vitest suite passed. Chrome completed valid, invalid, corrupt, oversized, repeated, formula, style, merge, custom-format and multiple-sheet XLSX import checks against disposable PostgreSQL. Edge completed login, document editing and format-menu smoke. Worker success, failure, timeout and transfer-failure lifecycle tests pass.
+
+## Undo/redo of sheet operations (2026-12-24)
+Status: Implemented but not fully verified. Covers add, duplicate, delete, rename, reorder (server/ops.ts, web/src/sync.ts). No migration.
+Evidence: server/sheets.test.ts (add, delete, rename, move; duplicate not tested); `npm test` 112 passed, typecheck, build, `npm audit` 0, on Linux. Browser and Windows: not run.
+Limits: undo is refused if someone else typed in a sheet being removed. Sheet colour and hide are unchanged by this work.
+
+## Sort by fill or text colour (2026-12-24)
+Status: Implemented but not fully verified. Swatches in the filter column menu (server/ops.ts, web/src/panels.tsx); matching rows move to the top. Filtering by colour already existed. Filter views: not implemented.
+Evidence: server/colorsort.test.ts (fill colour only), `npm test`, typecheck, build on Linux. Browser and Windows: not run.
+
+## Drag to move a range (2026-12-24)
+Status: Implemented but not fully verified. Drag the round handle at the top left of the selection. Values, styles and references to moved cells follow; undoable.
+Limits: refused over merges, protected, named, validated, rule-formatted, charted or commented cells; 10,000 cells at most; same sheet only. Another user's edit still in transit may land at the old location.
+Evidence: server/rangemove.test.ts (overlapping move, formula, undo), `npm test`, typecheck, build on Linux. Mouse drag in a browser and Windows: not run.
+
+## Templates (2026-12-24)
+Status: Implemented but not fully verified. Home page "From a template…": budget, monthly expenses, project tracker, task list, invoice, inventory, attendance, financial report. Files: server/templates.ts, server/app.ts, web/src/main.tsx. No migration.
+Limits: default column widths; task list "Done" cells are TRUE/FALSE text, not tick boxes. No user-made templates.
+Evidence: server/templates.test.ts, server/app.test.ts, `npm test`, typecheck, build on Linux. Browser and Windows: not run.
+
+## Folders (2026-12-24)
+Status: Implemented but not fully verified. Private per-user folders: create, rename, delete, move a spreadsheet. Sharing and ownership unchanged.
+Database: migrations/009_folders.sql (new table `folders`, new column `document_members.folder_id`); backup/restore includes folders. Rollback: restore the backup taken before upgrading.
+Limits: no nested folders, no folder trash; deleting a folder keeps its spreadsheets.
+Evidence: server/app.test.ts, server/folders.test.ts, `npm test`, typecheck, build on Linux (PGlite). Real PostgreSQL, browser and Windows: not run.
+
+## Pivot tables, first version (2026-12-24)
+Status: Implemented but not fully verified. Insert > Pivot table: one row field, optional column field, one value (Sum, Count, Average, Min, Max), one equals-filter. Written to a new sheet as formulas (shared/pivot.ts, web/src/PivotDialog.tsx). No migration.
+Refresh: figures follow edits inside the source range. New categories or added rows need a new pivot table.
+Limits: 200 row and 50 column groups; blank categories left out; not an editable pivot object.
+Evidence: shared/pivot.test.ts, `npm test`, typecheck, build on Linux. Dialog, large-data speed and Windows: not run.
+
+## Pictures, first version (2026-12-24)
+Status: Implemented but not fully verified. Insert > Image (PNG, JPEG, WebP): move, resize, delete, undo. Shrunk in the browser and stored in sheet data, so it is saved and backed up with the sheet. No migration.
+Limits: 8 per sheet; placed by position, not anchored to cells; included in XLSX export only (not import, not CSV); no drawings; each picture adds to version and undo storage; animated images become still.
+Evidence: server/images.test.ts (data validation, undo), `npm test`, typecheck, build on Linux. Browser and Windows: not run.
+
+## Browser checks (headless Chromium on Linux, throwaway PGlite database)
+Passed: colour sort by fill; sheet delete undo/redo; custom number format incl. reload; drag move incl. undo (5 runs); pivot table creation; picture insert incl. reload; template creation and moving into a folder.
+Fixed: a fast drag could drop one cell short (release arrived before the re-render); web/src/Editor.tsx. The fill handle uses the older pattern and was not tested for this.
+Not run: Windows, Chrome/Edge, real PostgreSQL, XLSX round-trip, two-user collaboration.
+
+## Chart axis titles (2026-12-24)
+Status: Verified for column charts in headless Chromium on Linux (entry and reload); bar and line charts not viewed. Optional horizontal and vertical titles in the chart editor. Files: web/src/Chart.tsx, panels.tsx, server/ops.ts. No migration. Screenshot: docs/screens/chart-axis-titles.png. Windows: not run.
+
+## Pictures in XLSX export (2026-12-24)
+Exported pictures keep size and approximate position; WebP is converted to PNG. Import of pictures is not supported; hidden rows/columns are not accounted for in placement.
+Evidence: web/src/pictures-export.test.ts; headless Chromium download contains the picture and custom number format. Not opened in Excel. Windows: see WINDOWS_TEST_TRACKER.md.
+
+## Filter views (2026-12-24)
+Data > Filter views: save the current filter under a name, apply it, delete it (20 per sheet). No migration.
+Limits: views and the applied filter are shared by everyone on the sheet (not private per user); saving with an existing name replaces that view.
+Evidence: headless Chromium on Linux (save, remove filter, reload, apply); `npm test`, typecheck, build. Delete was not tested.
+
+## Selection tools (2026-12-24), Data > Tools
+Fill down (Ctrl+D), fill right (Ctrl+R), insert date (Ctrl+;), insert time (Ctrl+Shift+;), change case, convert text to numbers, number the rows, reverse row order, shuffle rows, column statistics, word count, download selection as CSV.
+Files: shared/tools.ts, web/src/Editor.tsx. No migration. Limits: 20,000 cells; reverse and shuffle rearrange only the selected columns; "Number the rows" overwrites the first selected column.
+Evidence: shared/tools.test.ts; all twelve exercised in headless Chromium on Linux.
+
+## Compared with the Google Sheets screenshots (2026-12-24)
+Added: View > Group (rows/columns, collapse, ungroup); Insert > Drawing (freehand, saved as a picture); Insert > Pre-built tables; Insert > Emoji; real tick boxes in the Task list template. No migration.
+Limits: group controls are buttons above the grid, not header brackets; collapsing hides for everyone and overlapping groups share hidden state; drawings cannot be re-edited; emoji list is 20 items. Sheet grouping is not built.
+Still open from the screenshots: spelling, calculation settings, time zone, custom-formula filters, smart chips, themes, extensions.
+Evidence: headless Chromium on Linux (group, emoji, table, drawing, tick box); `npm test`, typecheck, build.

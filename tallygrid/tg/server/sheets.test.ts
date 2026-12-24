@@ -1,0 +1,38 @@
+import {test,expect} from 'vitest';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {randomUUID as id} from 'node:crypto';
+import {apply} from './ops';
+
+test('sheet operations can be undone and redone',async()=>{
+  const p=new PGlite();for(const f of readdirSync('migrations').sort())await p.exec(readFileSync('migrations/'+f,'utf8'));
+  const db:any={tx:(f:any)=>p.transaction(t=>f({query:(s:string,v:any[])=>t.query(s,v)}))};
+  const[doc,user,sheet]=[id(),id(),id()];
+  await p.query("INSERT INTO documents(id,title) VALUES($1,'t')",[doc]);
+  await p.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[sheet,doc]);
+  await p.query("INSERT INTO users(id,email,password_hash,display_name) VALUES($1,'a@x.io','x','n')",[user]);
+  await p.query("INSERT INTO document_members VALUES($1,$2,'owner')",[doc,user]);
+  const send=async(body:any)=>{const opId=id();const out=await apply(db,doc,user,{opId,clientId:id(),baseRevision:999,sheet,...body});return{opId,out}};
+  const names=async()=>(await p.query<any>('SELECT name FROM sheets WHERE NOT deleted ORDER BY position')).rows.map(r=>r.name);
+  await send({type:'cells',cells:[{r:0,c:0,input:'7'}]});
+  const add=await send({type:'sheet.add',name:'Two'});
+  const ren=await send({type:'sheet.rename',name:'Data'});
+  const del=await send({type:'sheet.delete'});
+  expect(await names()).toEqual(['Two']);
+  const back=await send({type:'undo',target:del.opId});
+  expect(await names()).toEqual(['Data','Two']);
+  expect((await p.query<any>('SELECT input FROM cells')).rows[0].input).toBe('7');
+  await send({type:'undo',target:back.opId,redo:true});
+  expect(await names()).toEqual(['Two']);
+  await send({type:'undo',target:(await send({type:'sheet.add',name:'Three'})).opId});
+  expect(await names()).toEqual(['Two']);
+  const extra=await send({type:'sheet.add',name:'Three'});
+  const mv=await send({type:'sheet.move',sheet:(await p.query<any>("SELECT id FROM sheets WHERE name='Three'")).rows[0].id,to:0});
+  expect(await names()).toEqual(['Three','Two']);
+  await send({type:'undo',target:mv.opId});
+  expect(await names()).toEqual(['Two','Three']);
+  await send({type:'undo',target:extra.opId});
+  await send({type:'undo',target:add.opId});
+  expect(await names()).toEqual(['Two']);
+  expect(ren.opId).toBeTruthy();
+});

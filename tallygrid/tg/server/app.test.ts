@@ -2,12 +2,12 @@ import {test,expect,beforeAll} from 'vitest';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {build,DB} from './app';
-let mail='';
+let mail='',pg:PGlite;
 let app:Awaited<ReturnType<typeof build>>,a='',b='',doc='';
 const call=(method:any,url:string,sid='',payload?:object,headers={})=>app.inject({method,url,payload,headers,cookies:{sid}});
 const reg=async(n:string)=>(await call('POST','/api/register','',{email:n+'@x.io',password:'long-password-1',name:n})).cookies[0].value;
 beforeAll(async()=>{
-  const p=new PGlite();for(const f of readdirSync('migrations').sort())await p.exec(readFileSync('migrations/'+f,'utf8'));
+  const p=pg=new PGlite();for(const f of readdirSync('migrations').sort())await p.exec(readFileSync('migrations/'+f,'utf8'));
   const db:DB={query:(s,v)=>p.query(s,v as any[]) as any,tx:f=>p.transaction(t=>f({query:(s,v)=>t.query(s,v as any[]) as any})) as any};
   app=await build(db,undefined,async(_,l)=>{mail=l});a=await reg('ann');b=await reg('bob');
   doc=(await call('POST','/api/documents',a)).json().id;
@@ -43,4 +43,24 @@ test('reset works once and ends old sessions',async()=>{
   expect((await call('POST','/api/reset','',body)).statusCode).toBe(200);
   expect((await call('GET','/api/me',a)).statusCode).toBe(401);
   expect((await call('POST','/api/reset','',body)).statusCode).toBe(400);
+});
+
+test('a template creates an editable spreadsheet with its cells',async()=>{
+  const c=await reg('cara');
+  const made=(await call('POST','/api/documents',c,{template:'invoice'})).json();
+  expect(made).toHaveProperty('id');
+  const got=await pg.query<any>('SELECT c.input FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1',[made.id]);
+  expect(got.rows.map(r=>r.input)).toContain('=SUM(D2:D4)');
+});
+
+test('folders are private to their owner and deleting one keeps the spreadsheet',async()=>{
+  const x=await reg('dan'),y=await reg('eve');
+  const sheet=(await call('POST','/api/documents',x)).json().id,folder=(await call('POST','/api/folders',x,{name:'Work'})).json().id;
+  expect((await call('PUT',`/api/documents/${sheet}/folder`,y,{folder})).statusCode).toBe(404);
+  expect((await call('PATCH','/api/folders/'+folder,y,{name:'z'})).statusCode).toBe(404);
+  expect((await call('GET','/api/folders',y)).json()).toEqual([]);
+  await call('PUT',`/api/documents/${sheet}/folder`,x,{folder});
+  expect((await call('GET','/api/documents',x)).json()[0].folder_id).toBe(folder);
+  await call('DELETE','/api/folders/'+folder,x);
+  expect((await call('GET','/api/documents',x)).json()[0]).toMatchObject({id:sheet,folder_id:null});
 });

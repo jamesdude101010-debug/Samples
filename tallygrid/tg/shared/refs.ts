@@ -79,3 +79,10 @@ export const shiftCells=(input:string,k:Block,affects:(sheet:string|undefined)=>
   else{if(s>=start)s=Math.max(start,s-n);if(e>=start)e=e>=start+n?e-n:start-1;if(s>e)return'#REF!'}
   return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
 }));
+
+/** Re-point references that lie wholly inside a moved block (0-based r1,c1,r2,c2). */
+export const moveBlock=(input:string,[r1,c1,r2,c2]:number[],dr:number,dc:number,affects:(sheet:string|undefined)=>boolean)=>map(input,x=>{
+  const inside=(p:P)=>p.r!==null&&p.c!==null&&p.r>=r1&&p.r<=r2&&p.c>=c1&&p.c<=c2,to=(p:P)=>({...p,r:p.r!+dr,c:p.c!+dc});
+  const hit=affects(x.sheet===undefined?undefined:sheetName(x.sheet))&&inside(x.a)&&(!x.b||inside(x.b));
+  return join(hit?{...x,a:to(x.a),b:x.b&&to(x.b)}:x);
+});

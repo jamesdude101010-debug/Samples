@@ -35,7 +35,9 @@ Last run 2026-12-24:
 | Ownership transfer, permanent delete | Tested | U |
 | Make a copy, star, bin, restore | Verified | F |
 | Home search, sort, filters, grid/list, date groups | Implemented | |
-| Folders, templates, link sharing, email invitations | Not started | |
+| Templates (built in) | Implemented | unit tested, not browser tested |
+| Folders (private, one level) | Implemented | tested with PGlite, not browser tested |
+| Link sharing, email invitations | Not started | |
 
 ## Collaboration and persistence
 | Feature | Status | Evidence / gaps |
@@ -69,7 +71,8 @@ Last run 2026-12-24:
 | Context menus, menu search | Verified | F |
 | Move rows/columns (header right-click or Edit > Move), with undo | Verified | server/move.test.ts, e2e/move.py, one Linux machine. No drag to move |
 | Insert/delete cells with shift (Insert > Cells, Edit > Delete), with undo | Verified | server/shift.test.ts, e2e/move.py, one Linux machine. Refused across merges; conditional formats, validation and comments stay at their address |
-| Drag-move ranges, grouping | Not started | |
+| Drag-move ranges | Implemented | unit tested, mouse drag not browser tested; limits in FEATURE_PROGRESS.md |
+| Sheet grouping | Not started | |
 | Paint format (single use, mouse) | Verified | e2e/paint.py, one Linux machine. No double-click lock |
 | Custom number formats | Verified | Chrome custom-format workflow, unit tests, XLSX round trip and reload persistence |
 
@@ -81,12 +84,15 @@ Last run 2026-12-24:
 | Recalculation | In progress | lazy with dependency priming; no incremental dependency graph; no manual mode |
 | Sort (single and multi), filter by values and condition | Verified | F, U; browser test covers ascending |
 | Filter by colour | Implemented | |
-| Sort by colour, filter views, slicers | Not started | |
+| Sort and filter by colour | Implemented | unit tested (sort by fill), not browser tested |
+| Filter views (shared) | Implemented | browser checked on Linux |
+| Slicers | Not started | |
 | Validation list and tick box; conditional format; alternating colours | Verified | F; validation is not enforced by the server |
 | Colour scale | Implemented | |
 | Remove duplicates, trim, split text | Verified | F |
 | Protected ranges | Tested | U (server enforcement), F (create) |
-| Pivot tables, column stats, named functions, data connectors | Not started | |
+| Pivot tables (basic) | Implemented | unit tested, not browser tested |
+| Column stats, named functions, data connectors | Not started | |
 
 ## Charts, comments, versions, files
 | Feature | Status | Evidence / gaps |
@@ -126,7 +132,7 @@ Last run 2026-12-24:
 | No eval for formulas | Tested | own parser in shared/formula.ts |
 
 ## Known limitations
-- Row/column insert and delete and sheet operations cannot be undone.
+- Sheet add, delete, rename and reorder can be undone (unit tested, not browser tested).
 - Data validation is applied by the client only.
 - Edits still queued in a browser can be re-applied after a backup restore.
 - Every open sends the whole spreadsheet; automatic versions copy the whole document.
@@ -138,3 +144,5 @@ Last run 2026-12-24:
 - `npm audit` reports issues in packages pulled in by exceljs. The affected unzip code is server-side; this app uses exceljs only in the browser.
 
 Update: custom number patterns are **Implemented** (unit tested; not browser tested). Date patterns are not supported.
+| Pictures | Implemented | unit tested, not browser tested |
+| Row/column groups, drawing, pre-built tables, emoji | Implemented | browser checked on Linux |

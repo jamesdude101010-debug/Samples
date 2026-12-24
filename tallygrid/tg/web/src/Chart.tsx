@@ -1,6 +1,6 @@
 import type {Ctx} from './ctx';
 import type {Range} from '../../shared/meta';
-export type ChartSpec={id:string,type:'column'|'bar'|'line'|'pie',range:Range,title:string,x:number,y:number,w:number,h:number,legend:boolean};
+export type ChartSpec={id:string,type:'column'|'bar'|'line'|'pie',range:Range,title:string,xTitle?:string,yTitle?:string,x:number,y:number,w:number,h:number,legend:boolean};
 const COLORS=['#5B2A86','#0F7C78','#B4540A','#2F6FB0','#8A8F2C','#A8326B'];
 export function chartData(ctx:Ctx,range:Range){
   const x=ctx.fromIds(range);if(!x)return null;
@@ -18,7 +18,7 @@ export function ChartView({spec,data}:{spec:ChartSpec,data:ReturnType<typeof cha
   const W=spec.w,H=spec.h-28;
   if(!data||!data.series.length||!data.cats.length)return <><h4>{spec.title}</h4><p>No data in the selected range.</p></>;
   const{cats,series}=data,all=series.flatMap(s=>s.data),max=Math.max(0,...all),min=Math.min(0,...all),span=max-min||1;
-  const L=44,B=spec.legend?40:22,pw=W-L-10,ph=H-B-8,n=cats.length;
+  const axes=spec.type!=='pie',L=44+(axes&&spec.yTitle?14:0),B=(spec.legend?40:22)+(axes&&spec.xTitle?14:0),pw=W-L-10,ph=H-B-8,n=cats.length;
   const y=(v:number)=>8+ph-(v-min)/span*ph,fmt=(v:number)=>Intl.NumberFormat('en',{notation:'compact'}).format(v);
   let body;
   if(spec.type==='pie'){
@@ -38,5 +38,7 @@ export function ChartView({spec,data}:{spec:ChartSpec,data:ReturnType<typeof cha
   }
   const keys=spec.type==='pie'?cats.slice(0,8):series.map(s=>s.name);
   return <><h4>{spec.title}</h4><svg width={W} height={H} role="img" aria-label={spec.title||'Chart'}>{body}
+    {axes&&spec.xTitle&&<text x={L+pw/2} y={H-(spec.legend?24:6)} textAnchor="middle">{spec.xTitle}</text>}
+    {axes&&spec.yTitle&&<text transform={`translate(11,${8+ph/2}) rotate(-90)`} textAnchor="middle">{spec.yTitle}</text>}
     {spec.legend&&keys.map((k,i)=><g key={i} transform={`translate(${L+i*Math.min(90,pw/keys.length)},${H-10})`}><rect width="9" height="9" y="-8" fill={COLORS[i%6]}/><text x="13">{k.slice(0,11)}</text></g>)}</svg></>;
 }

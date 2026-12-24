@@ -55,9 +55,11 @@ export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){
   const[hidden,setHidden]=useState(new Set<string>(cur.hide??[])),[search,setSearch]=useState(''),[op,setOp]=useState<string>(cur.op??''),[v,setV]=useState(cur.v??''),[v2,setV2]=useState(cur.v2??'');
   const apply=(c:object|null)=>{const cols={...f.cols};if(c)cols[colId]=c;else delete cols[colId];ctx.patch({filter:{...f,cols}});close()};
   const sort=(asc:boolean)=>{const b:Range=[x[0]+1,x[1],x[2],x[3]];ctx.send({type:'sort',sheet:ctx.sheet.id,range:ctx.toIds(b),keys:[{c:+colId,asc}]});close()};
+  const sortColor=(k:'bg'|'color',v:string)=>{ctx.send({type:'sort',sheet:ctx.sheet.id,range:ctx.toIds([x[0]+1,x[1],x[2],x[3]]),keys:[{c:+colId,asc:true,[k]:v}]});close()};
   const arity=CONDITIONS.find(c=>c[0]===op)?.[2]??0,shown=values.filter(s=>s.toLowerCase().includes(search.toLowerCase()));
   return <div className="filtermenu">
     <button disabled={!ctx.can} onClick={()=>sort(true)}>Sort A to Z</button><button disabled={!ctx.can} onClick={()=>sort(false)}>Sort Z to A</button>
+    {(['bg','color'] as const).map(k=>colors(k).length>0&&<p key={'s'+k}>Sort by {k==='bg'?'fill':'text'} colour {colors(k).map(c=><button key={c} className="swatch" style={{background:c}} aria-label={'Sort '+c+' to top'} disabled={!ctx.can} onClick={()=>sortColor(k,c)}/>)}</p>)}
     {(['bg','color'] as const).map(k=>colors(k).length>0&&<p key={k}>Filter by {k==='bg'?'fill':'text'} colour {colors(k).map(c=><button key={c} className="swatch" style={{background:c}} aria-label={c} disabled={!ctx.can} onClick={()=>apply({[k]:c})}/>)}</p>)}
     <details><summary>Filter by condition</summary>
       <select aria-label="Condition" value={op} onChange={e=>setOp(e.target.value)}><option value="">None</option>{CONDITIONS.filter(c=>c[0]!=='formula').map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select>
@@ -128,13 +130,14 @@ export function ProtectPanel({ctx,close}:{ctx:Ctx,close:()=>void}){
 }
 export function ChartPanel({ctx,chart,close}:{ctx:Ctx,chart:string,close:()=>void}){
   const list:any[]=ctx.sheet.meta.charts??[],x=list.find(c=>c.id===chart);
-  const at=x&&ctx.fromIds(x.range),[range,setRange]=useState(at?ctx.a1(at):''),[title,setTitle]=useState(x?.title??'');
+  const at=x&&ctx.fromIds(x.range),[range,setRange]=useState(at?ctx.a1(at):''),[title,setTitle]=useState(x?.title??''),[axis,setAxis]=useState({xTitle:x?.xTitle??'',yTitle:x?.yTitle??''});
   if(!x)return null;
   const set=(p:object)=>ctx.patch({charts:list.map(c=>c.id===chart?{...c,...p}:c)});
   return <Side title="Chart editor" close={close}>
     <label>Chart type<select aria-label="Chart type" disabled={!ctx.can} value={x.type} onChange={e=>set({type:e.target.value})}><option value="column">Column chart</option><option value="bar">Bar chart</option><option value="line">Line chart</option><option value="pie">Pie chart</option></select></label>
     <label>Data range<input aria-label="Data range" value={range} onChange={e=>setRange(e.target.value)} onBlur={()=>{const r=ctx.parseA1(range);if(r)set({range:ctx.toIds(r)})}}/></label>
     <label>Title<input aria-label="Chart title" value={title} onChange={e=>setTitle(e.target.value)} onBlur={()=>title!==x.title&&set({title})}/></label>
+    {x.type!=='pie'&&([['xTitle','Horizontal axis title'],['yTitle','Vertical axis title']] as const).map(([k,l])=><label key={k}>{l}<input aria-label={l} maxLength={60} disabled={!ctx.can} value={axis[k]} onChange={e=>setAxis({...axis,[k]:e.target.value})} onBlur={()=>axis[k]!==(x[k]??'')&&set({[k]:axis[k]})}/></label>)}
     <label className="check"><input type="checkbox" disabled={!ctx.can} checked={x.legend} onChange={e=>set({legend:e.target.checked})}/>Show legend</label>
     <footer><button disabled={!ctx.can} onClick={()=>{ctx.patch({charts:list.filter(c=>c.id!==chart)});close()}}>Delete chart</button><button className="primary" onClick={close}>Done</button></footer></Side>;
 }
@@ -221,4 +224,4 @@ export function SettingsDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
     <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>{ctx.send({type:'doc.meta',patch:{locale,currency:cur}});close()}}>Save settings</button></footer></Dialog>;
 }
 export {matches};
-export const SHORTCUTS:[string,string][]=[['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];
+export const SHORTCUTS:[string,string][]=[['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];

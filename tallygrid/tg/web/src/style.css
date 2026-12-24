@@ -62,3 +62,4 @@ button.link{border:0;background:none;color:#5B2A86;padding:0 4px;text-align:left
 .admin nav{display:flex;gap:6px;flex-wrap:wrap}.admin table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}.admin th,.admin td{border-bottom:1px solid #DDD9E3;text-align:left;padding:6px 10px}.admin td button{margin:2px}
 .home.admin{display:block}.home.admin>header{justify-content:flex-start}
 .gridview .olink{position:absolute;right:2px;top:1px;background:#fff;border:1px solid #DDD9E3;border-radius:3px;padding:0 2px;line-height:1;color:#5B2A86;opacity:0}.gridview .cell:hover .olink,.gridview .cell.on .olink,.gridview .olink:focus{opacity:1}
+.cell .mover{position:absolute;left:-5px;top:-5px;width:10px;height:10px;background:#fff;border:2px solid #0F7C78;border-radius:50%;cursor:move;pointer-events:auto;z-index:6}

@@ -4,7 +4,7 @@ import {mkdirSync,readdirSync,statSync,writeFileSync,readFileSync,renameSync,unl
 import {join} from 'node:path';
 import type {DB} from './app';
 // Parents before children. Sign-in sessions and reset links are deliberately left out.
-const TABLES=['users','documents','document_members','sheets','rows','columns','cells','operations','comments','notifications','versions','audit_logs'];
+const TABLES=['users','folders','documents','document_members','sheets','rows','columns','cells','operations','comments','notifications','versions','audit_logs'];
 const NAME=/^tallygrid-[\w-]+\.json\.gz$/;
 export async function createBackup(db:DB,dir:string,label='manual'){
   mkdirSync(dir,{recursive:true});

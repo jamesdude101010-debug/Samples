@@ -1,3 +1,5 @@
+import {TEMPLATES,templateCells} from './templates';
+import {writeCells} from './ops';
 import Fastify, {FastifyRequest} from 'fastify';
 import cookie from '@fastify/cookie';
 import rate from '@fastify/rate-limit';
@@ -128,16 +130,41 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
   };
   app.get('/api/documents',async q=>{
     const u=await user(q);
-    return(await db.query(`SELECT d.id,d.title,d.updated_at,d.trashed_at,m.role,m.starred,o.display_name AS owner FROM document_members m
+    return(await db.query(`SELECT d.id,d.title,d.updated_at,d.trashed_at,m.role,m.starred,m.folder_id,o.display_name AS owner FROM document_members m
       JOIN documents d ON d.id=m.document_id JOIN document_members om ON om.document_id=d.id AND om.role='owner' JOIN users o ON o.id=om.user_id
       WHERE m.user_id=$1 AND (d.trashed_at IS NULL OR m.role='owner') ORDER BY d.updated_at DESC`,[u.id])).rows;
   });
+  const folderName=(q:FastifyRequest)=>String((q.body as any)?.name??'').trim().slice(0,100);
+  const uuidOr=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)?v:null;
+  app.get('/api/folders',async q=>(await db.query('SELECT id,name FROM folders WHERE owner_id=$1 ORDER BY name',[(await user(q)).id])).rows);
+  app.post('/api/folders',async(q,r)=>{
+    const u=await user(q),name=folderName(q),id=randomUUID();if(!name)return r.code(400).send({error:'Enter a folder name'});
+    await db.query('INSERT INTO folders(id,owner_id,name) VALUES($1,$2,$3)',[id,u.id,name]);return{id,name};
+  });
+  app.patch('/api/folders/:id',async(q,r)=>{
+    const u=await user(q),id=uuidOr((q.params as any).id),name=folderName(q);if(!name)return r.code(400).send({error:'Enter a folder name'});
+    const done=(await db.query('UPDATE folders SET name=$3 WHERE id=$1 AND owner_id=$2 RETURNING id',[id,u.id,name])).rows[0];
+    return done?{ok:true}:r.code(404).send({error:'Folder not found'});
+  });
+  // Spreadsheets in a deleted folder are kept; the foreign key only clears their folder.
+  app.delete('/api/folders/:id',async(q,r)=>{
+    const u=await user(q),done=(await db.query('DELETE FROM folders WHERE id=$1 AND owner_id=$2 RETURNING id',[uuidOr((q.params as any).id),u.id])).rows[0];
+    return done?{ok:true}:r.code(404).send({error:'Folder not found'});
+  });
+  app.put('/api/documents/:id/folder',async(q,r)=>{
+    const u=await user(q),raw=(q.body as any)?.folder,folder=uuidOr(raw);
+    const done=raw!==null&&!folder?null:(await db.query('UPDATE document_members SET folder_id=$3::uuid WHERE document_id=$1 AND user_id=$2 AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM folders WHERE id=$3::uuid AND owner_id=$2)) RETURNING document_id',[uuidOr((q.params as any).id),u.id,folder])).rows[0];
+    return done?{ok:true}:r.code(404).send({error:'Spreadsheet or folder not found'});
+  });
   app.post('/api/documents',async q=>{
     const u=await user(q),id=randomUUID();
+    const key=(q.body as any)?.template,tpl=typeof key==='string'&&Object.hasOwn(TEMPLATES,key)?TEMPLATES[key]:undefined,sheet=randomUUID();
     await db.tx(async t=>{
-      await t.query("INSERT INTO documents(id,title) VALUES($1,'Untitled spreadsheet')",[id]);
+      await t.query("INSERT INTO documents(id,title) VALUES($1,$2)",[id,tpl?.name??'Untitled spreadsheet']);
       await t.query("INSERT INTO document_members(document_id,user_id,role) VALUES($1,$2,'owner')",[id,u.id]);
-      await t.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[randomUUID(),id]);
+      await t.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[sheet,id]);
+      if(tpl)await writeCells(t,sheet,templateCells(tpl),0,u.id);
+      if(tpl?.checkbox)await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[sheet,{valid:[{range:tpl.checkbox,kind:'checkbox',strict:true}]}]);
     });
     return{id};
   });

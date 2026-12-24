@@ -71,3 +71,10 @@ Added: View > Group (rows/columns, collapse, ungroup); Insert > Drawing (freehan
 Limits: group controls are buttons above the grid, not header brackets; collapsing hides for everyone and overlapping groups share hidden state; drawings cannot be re-edited; emoji list is 20 items. Sheet grouping is not built.
 Still open from the screenshots: spelling, calculation settings, time zone, custom-formula filters, smart chips, themes, extensions.
 Evidence: headless Chromium on Linux (group, emoji, table, drawing, tick box); `npm test`, typecheck, build.
+
+## Windows QA verification (25 December 2026)
+Clean install, 124-test Vitest suite, typecheck, production build and npm audit pass on Windows 10 build 26300 with PostgreSQL 18.4.
+
+Chrome 159 browser verification passed for disposable registration/login, basic formula-bar editing, creation of all eight template types, and folder create/rename/open/move/delete behavior. Deleting a folder preserved its spreadsheet under All.
+
+Localhost and LAN-IP HTTP access returned 200. Edge was installed but not browser-tested in this pass. The remaining feature matrix items are recorded as NOT RUN rather than inferred from Linux or unit-test evidence.

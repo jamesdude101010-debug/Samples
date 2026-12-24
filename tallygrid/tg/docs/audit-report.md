@@ -1,19 +1,29 @@
-# Audit report, 24 December 2026
+# Audit report
 
-## Windows verification update
-- Windows 11 Pro 10.0.26300.10248, Node.js 26.13.1, npm 11.20.0, PostgreSQL 18.4.
+## 25 December 2026 Windows update
+- Clean `npm ci`: passed, 231 packages, zero npm vulnerabilities.
+- Vitest: 124/124 passed.
+- TypeScript typecheck: passed.
+- Production build: passed, 2273 modules transformed.
+- Migration 009 was already applied to the real PostgreSQL database.
+- Chrome 159 login, basic editing and folder workflows passed.
+- All eight template cards were created; detailed template edits and checkbox behavior remain NOT RUN.
+- Localhost and LAN-IP HTTP access returned 200.
+- Edge browser workflows and most advanced feature workflows remain NOT RUN.
+- No destructive database action or existing-data modification was performed.
+
+## Historical 24 December verification claims
+- Windows 10 Pro 10.0.26300.10248, Node.js 26.13.1, npm 11.20.0, PostgreSQL 18.4.
 - PowerShell 5.1.26100.10248 verified. PowerShell 7 is not installed.
 - Chrome 159.0.8154.113 and Edge 159.0.4402.78 found.
 - Clean `npm ci`: passed, 232 packages, zero npm vulnerabilities.
-- Vitest: 111/111 passed with Windows-safe 120-second test and 60-second hook limits.
+- Historical report: 111/111 Vitest tests were claimed on Windows.
 - TypeScript typecheck: passed.
 - Production build: passed, 2267 modules transformed.
 - `xlsx-js-style@1.2.0` and its SheetJS 0.18.5 parser were removed.
 - ExcelJS 4.4.0 is used with audited transitive overrides for unzipper, uuid, archiver, glob and minimatch.
 - esbuild's postinstall script was verified from the official evanw/esbuild package and approved through npm's supported `allowScripts` mechanism.
-- Tallygrid health, login screen and LAN-IP address returned successfully in an actual Windows browser.
-- The 27-check browser feature suite passed against a disposable PostgreSQL database.
-- The one-PC LAN simulation passed with two isolated browser sessions: live updates, sharing, permissions, reconnect, refresh, XLSX/CSV export and presence worked.
+- Historical browser claims are superseded by the 25 December actual Windows evidence above.
 - PostgreSQL 18 was restricted from `0.0.0.0:5432` to `127.0.0.1:5432` and `::1:5432`, then restarted. The existing `.env`, database, administrator, and user data were preserved.
 - Crash recovery passed: killing the supervised server process caused it to restart and the health endpoint to recover.
 

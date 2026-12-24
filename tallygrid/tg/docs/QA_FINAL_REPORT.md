@@ -1,5 +1,76 @@
 # Tallygrid Independent QA Final Report
 
+## Windows verification update — 25 December 2026
+
+This is the actual Windows pass completed in this session. Earlier Windows-labelled statements in this file and elsewhere should not be treated as new evidence until the corresponding browser procedure is repeated.
+
+### Executive summary
+
+The clean install, automated suite, typecheck, production build, npm audit, PostgreSQL connection, migration state, Windows start/stop scripts and host/LAN HTTP health checks pass. Chrome login, disposable-account creation, basic A1/A2 editing, all eight template-card creations and folder create/rename/open/delete/move workflows pass. No reproducible application defect was found in the exercised scope.
+
+Because the browser pass was limited to the workflows above, most remaining feature areas remain NOT RUN. This report does not claim that they pass on Windows.
+
+### Environment
+
+- Windows 10 Pro, build 26300
+- Node.js 26.13.1
+- npm 11.20.0
+- PostgreSQL 18.4
+- Chrome 159.0.8154.113
+- Edge 159.0.4402.78 installed; not browser-tested
+- Project commit `63688f2`
+- Real database: `tallygrid`
+- Migration 009 was already applied
+- Disposable browser account: `windows-qa-20261225@example.test`
+
+### Build results
+
+| Check | Result | Evidence |
+|---|---|---|
+| `npm ci` | PASS | 231 packages installed; 0 audit vulnerabilities; first retry was needed after stopping the running app because a native module was locked |
+| `npm run typecheck` | PASS | Exit code 0 |
+| `npm test` | PASS | 23 files, 124 tests |
+| `npm run build:web` | PASS | 2273 modules transformed |
+| `npm audit` | PASS | 0 vulnerabilities |
+| `restart.bat`/supervisor | PASS | Stopped and restarted successfully |
+| Localhost | PASS | HTTP 200 |
+| LAN IP `192.168.100.251:8000` | PASS | HTTP 200 |
+
+### Browser and feature results
+
+- PASS: Chrome login and disposable account creation.
+- PASS: New untitled spreadsheet and A1/A2 formula-bar editing; save status returned to Saved.
+- PASS: All eight built-in template selections created named documents.
+- PASS: Folder create, rename, move, open and delete. Deleting the folder kept the Budget document unfiled.
+- PASS: Page reload/persistence for folder state was observed after each successful state change.
+- NOT RUN: Undo/redo sheet operations, text/fill sorting, drag-move, filter views, pivots, images, drawings, Data Tools, grouping, charts, XLSX import/export and second-session collaboration.
+
+### Security and data integrity
+
+- No database reset or destructive migration was performed.
+- `.env` was not modified.
+- Migration 009 was verified already applied.
+- PostgreSQL was only reachable on localhost for this pass.
+- A disposable browser account and disposable documents were used.
+- No real spreadsheet or existing account was moved, deleted or overwritten.
+
+### Windows totals
+
+- Passed: 5
+- Failed: 0
+- Partially tested: 3
+- Not run: 22
+- Blocked: 0
+
+### Remaining limitations
+
+- Edge workflows not executed.
+- Excel desktop workbook verification not executed.
+- No Excel-compatible XLSX, image, chart, pivot or drawing browser assertions were added.
+- No two-session collaboration test was run.
+- No backup/restore was run.
+- No code defect was fixed because no reproducible defect was found in the Windows scope exercised.
+
 Date: 24 December 2026
 
 ## A. Environment

@@ -146,3 +146,11 @@ Last run 2026-12-24:
 Update: custom number patterns are **Implemented** (unit tested; not browser tested). Date patterns are not supported.
 | Pictures | Implemented | unit tested, not browser tested |
 | Row/column groups, drawing, pre-built tables, emoji | Implemented | browser checked on Linux |
+
+## Windows 25 December 2026 update
+- Windows 10 build 26300, Node.js 26.13.1, npm 11.20.0, PostgreSQL 18.4.
+- Chrome 159.0.8154.113: registration/login, spreadsheet creation/editing and all eight template card creations passed.
+- Folders: create, rename, move, open and delete passed. Folder deletion kept spreadsheets.
+- Edge 159.0.4402.78 is installed but was not browser-tested.
+- Vitest 124/124, typecheck, build and npm audit passed.
+- Two-session collaboration, XLSX, charts, pivots, images, drawings, Data Tools, sorting, filter views, grouping and drag-move remain NOT RUN on Windows.

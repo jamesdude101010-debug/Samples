@@ -25,3 +25,16 @@ Date: 24 December 2026
 - Regression test: Added unit coverage for sanitized parser errors and worker lifecycle failures.
 - Browser verification: Invalid and corrupt workbook imports showed "This file is not a readable XLSX workbook." and left existing data unchanged.
 - Status: FIXED
+
+## Windows QA — 25 December 2026
+
+No reproducible application defect was found in the Windows scope exercised:
+
+- Chrome login and document creation passed.
+- Basic formula-bar editing passed.
+- All eight template selections created named documents.
+- Folder create, rename, move, open and delete passed.
+- Folder deletion preserved the contained spreadsheet.
+- No real database data or credentials were modified.
+
+The result is not evidence of correctness for the NOT RUN workflows in `WINDOWS_TEST_TRACKER.md`.

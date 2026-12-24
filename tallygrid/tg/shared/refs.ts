@@ -24,13 +24,28 @@ export const offset=(input:string,dr:number,dc:number)=>map(input,x=>{
   const o=(p:P):P=>({...p,r:p.r===null||p.ar?p.r:p.r+dr,c:p.c===null||p.ac?p.c:p.c+dc});
   return join({sheet:x.sheet,a:o(x.a),b:x.b&&o(x.b)});
 });
-export type Shift={dim:'r'|'c',at:number,n:1|-1};
+export type Move={at:number,len:number,to:number};
+export type Shift={dim:'r'|'c'}&({at:number,n:1|-1}|Move);
+/** Where an index lands after a move. */
+export const moved=(i:number,{at,len,to}:Move)=>{if(i>=at&&i<at+len)return to+i-at;const j=i<at?i:i-len;return j>=to?j+len:j};
+/** A range keeps the entries it held. Reordering inside it leaves it alone; moving part of it out shrinks it. */
+export const movedSpan=(s:number,e:number,m:Move):[number,number]=>{
+  const{at,len,to}=m,end=at+len-1;
+  if(at>=s&&end<=e&&to>=s&&to+len-1<=e)return[s,e];
+  if(s>=at&&e<=end)return[moved(s,m),moved(e,m)];
+  return[moved(s>=at&&s<=end?end+1:s,m),moved(e>=at&&e<=end?at-1:e,m)];
+};
 /** Structure change: keep references pointing at the same cells. `affects` says which sheet prefixes point at the changed sheet. */
-export const shift=(input:string,{dim,at,n}:Shift,affects:(sheet:string|undefined)=>boolean=s=>s===undefined)=>map(input,x=>{
-  const{a,b}=x;
+export const shift=(input:string,h:Shift,affects:(sheet:string|undefined)=>boolean=s=>s===undefined)=>map(input,x=>{
+  const{a,b}=x,{dim}=h;
   if(!affects(x.sheet===undefined?undefined:sheetName(x.sheet)))return join(x);
   if(a[dim]===null)return join(x);
   const move=(p:P,v:number):P=>({...p,[dim]:v});
+  if('len' in h){
+    if(!b)return join({sheet:x.sheet,a:move(a,moved(a[dim]!,h))});
+    const[s,e]=movedSpan(a[dim]!,b[dim]!,h);return join({sheet:x.sheet,a:move(a,s),b:move(b,e)});
+  }
+  const{at,n}=h;
   if(!b){const v=a[dim]!;return n<0&&v===at?'#REF!':join({sheet:x.sheet,a:move(a,v>=at?v+n:v)})}
   let s=a[dim]!,e=b[dim]!;
   if(n>0){if(s>=at)s++;if(e>=at)e++}else{if(s>at)s--;if(e>=at)e--;if(s>e)return'#REF!'}

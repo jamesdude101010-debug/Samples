@@ -210,6 +210,14 @@ export function Editor({id}:{id:string}){
     const[a,b]=dim==='r'?[r1,r2]:[c1,c2],list=ids(dim,a,b);
     send(del?{type:'axis.delete',sheet:sheet!.id,dim,ids:list}:{type:'axis.insert',sheet:sheet!.id,dim,before:list[after?list.length-1:0],count:list.length,after});
   };
+  const shiftBy=(dim:'r'|'c',d:-1|1)=>{
+    const[a,b]=dim==='r'?[r1,r2]:[c1,c2],axis=dim==='r'?sheet!.layout.rows:sheet!.layout.cols,to=d<0?a-1:b+1;
+    if(to<0||to>=(dim==='r'?rows:cols))return;
+    send({type:'axis.move',sheet:sheet!.id,dim,ids:ids(dim,a,b),before:idAt(axis,to),after:d>0});
+    setSel(dim==='r'?[r+d,c,sel[2]+d,sel[3]]:[r,c+d,sel[2],sel[3]+d]);
+  };
+  const moveItems=(dim:'r'|'c')=>(dim==='r'?[['Move up',-1],['Move down',1]] as const:[['Move left',-1],['Move right',1]] as const)
+    .map(([label,d])=>({label:`${label.replace('Move',dim==='r'?'Move row':'Move column')}`,off:!can||(d<0?(dim==='r'?r1:c1)===0:(dim==='r'?r2>=rows-1:c2>=cols-1)),run:()=>shiftBy(dim,d)}));
   const hide=(dim:'r'|'c',hidden:boolean)=>{
     const[a,b]=dim==='r'?[r1,r2]:[c1,c2];
     if(hidden){patch({[dim==='r'?'hiddenR':'hiddenC']:Object.fromEntries(ids(dim,a,b).map(i=>[i,true]))});return}
@@ -450,7 +458,7 @@ export function Editor({id}:{id:string}){
       {label:'Rename',off,run:rename},{label:'Move to bin',off:role!=='owner',run:()=>{if(confirm('Move this spreadsheet to the bin?'))api('/documents/'+id,'PATCH',{trashed:true}).then(()=>goto('')).catch(e=>setNote(e.message))}},'-',
       {label:'Version history',off,sub:[{label:'Name current version',run:()=>{const name=prompt('Version name')?.trim();if(name)api(`/documents/${id}/versions`,'POST',{name}).then(()=>setNote('Version saved.')).catch(e=>setNote(e.message))}},{label:'See version history',run:()=>setPanel({k:'versions'})}]},'-',
       {label:'Details',run:()=>setPanel({k:'details'})},{label:'Settings',off,run:()=>setPanel({k:'settings'})},'-',{label:'Print',hint:'Ctrl+P',run:print}]],
-    ['Edit',[{label:'Undo',hint:'Ctrl+Z',off,run:()=>doc.history()},{label:'Redo',hint:'Ctrl+Y',off,run:()=>doc.history(true)},'-',{label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',{label:'Delete',off,sub:deleteMenu},'-',{label:'Find and replace',hint:'Ctrl+H',run:()=>setPanel({k:'find'})}]],
+    ['Edit',[{label:'Undo',hint:'Ctrl+Z',off,run:()=>doc.history()},{label:'Redo',hint:'Ctrl+Y',off,run:()=>doc.history(true)},'-',{label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',{label:'Move',off,sub:[...moveItems('r'),...moveItems('c')]},{label:'Delete',off,sub:deleteMenu},'-',{label:'Find and replace',hint:'Ctrl+H',run:()=>setPanel({k:'find'})}]],
     ['View',[{label:'Show',sub:[{label:'Formula bar',check:bar,run:()=>setBar(!bar)},{label:'Gridlines',check:lines,run:()=>setLines(!lines)},{label:'Formulae',hint:'Ctrl+`',check:formulas,run:()=>setFormulas(!formulas)},{label:'Protected ranges',check:showProtect,run:()=>setShowProtect(!showProtect)}]},{label:'Freeze',off,sub:freezeMenu},
       {label:'Hide and unhide',off,sub:[{label:`Hide ${rowsLabel}`,run:()=>hide('r',true)},{label:`Hide ${colsLabel}`,run:()=>hide('c',true)},{label:'Unhide all rows',off:!Object.keys(meta.hiddenR??{}).length,run:()=>hide('r',false)},{label:'Unhide all columns',off:!Object.keys(meta.hiddenC??{}).length,run:()=>hide('c',false)}]},
       {label:'Comments',sub:[{label:'Show markers',check:showComments,run:()=>setShowComments(!showComments)},{label:'Show all comments',run:()=>setPanel({k:'comments'})}]},'-',
@@ -469,7 +477,7 @@ export function Editor({id}:{id:string}){
     {label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',
     ...(head!=='c'?insertRows:[]),...(head!=='r'?insertCols:[]),
     ...(head!=='c'?[{label:`Delete ${rowsLabel}`,off,run:()=>structure('r',true)}]:[]),...(head!=='r'?[{label:`Delete ${colsLabel}`,off,run:()=>structure('c',true)}]:[]),
-    ...(head?[{label:`Hide ${head==='r'?rowsLabel:colsLabel}`,off,run:()=>hide(head,true)},...(hasHidden?[{label:`Unhide all ${head==='r'?'rows':'columns'}`,off,run:()=>hide(head,false)}]:[]),
+    ...(head?[...moveItems(head),{label:`Hide ${head==='r'?rowsLabel:colsLabel}`,off,run:()=>hide(head,true)},...(hasHidden?[{label:`Unhide all ${head==='r'?'rows':'columns'}`,off,run:()=>hide(head,false)}]:[]),
       {label:`Resize ${head==='r'?rowsLabel:colsLabel}…`,off,run:()=>{const v=Number(prompt('Size in pixels',head==='r'?'24':'100'));if(v>=(head==='r'?16:20))resize(head,head==='r'?r1:c1,Math.min(head==='r'?600:1000,Math.round(v)))}},
       ...(head==='c'?[{label:'Fit to data',off,run:()=>autofit('c',c1)},sortMenu('Sort sheet',sortSheet,off)]:[])]:[{label:'Clear contents',off,run:clearValues}]),'-',
     {label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Merge cells',off:off||single,sub:mergeMenu},{label:'Comment',off:role==='viewer',run:()=>setPanel({k:'comments'})},{label:'Note',off,run:addNote},{label:'Link',off,run:addLink},{label:'Data validation',off,run:()=>setPanel({k:'valid'})}];

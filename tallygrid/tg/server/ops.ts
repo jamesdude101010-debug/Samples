@@ -1,8 +1,8 @@
 import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import type {DB,Q} from './app';
-import {indexOf,idAt,insert,remove,size} from '../shared/axis';
-import {shift,Shift,renameSheet,offset,colName} from '../shared/refs';
+import {indexOf,idAt,insert,remove,size,move} from '../shared/axis';
+import {shift,Shift,renameSheet,offset,colName,moved,movedSpan} from '../shared/refs';
 import {evaluator,compare,Err,Area} from '../shared/formula';
 import {FORMATS} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
@@ -46,6 +46,7 @@ export const Op=z.discriminatedUnion('type',[
   z.object({...base,type:z.literal('cells'),sheet,cells:z.array(z.object({r:int,c:int,input:z.string().max(5000).regex(/^[^\u0000]*$/).optional(),style:style.optional(),clear:z.boolean().optional()})).min(1).max(5000)}),
   z.object({...base,type:z.literal('undo'),target:z.string().uuid(),redo:z.boolean().optional()}),
   z.object({...base,type:z.literal('axis.insert'),sheet,dim:z.enum(['r','c']),before:int,count:z.number().int().min(1).max(1000),after:z.boolean().optional()}),
+  z.object({...base,type:z.literal('axis.move'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000),before:int,after:z.boolean().optional()}),
   z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000)}),
   z.object({...base,type:z.literal('meta'),sheet,patch:sheetPatch}),
   z.object({...base,type:z.literal('doc.meta'),patch:docPatch}),
@@ -226,7 +227,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       axis.runs=before.runs;
       await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(metaMoved?before.meta:s.meta)]);
       if(namesMoved)await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names:before.names})]);
-      const shifts:Shift[]=[...done as Shift[]].reverse().map(h=>({...h,n:h.n===1?-1:1})),label=s.name.toLowerCase();
+      const shifts:Shift[]=[...done as Shift[]].reverse().map((h):Shift=>'len' in h?{dim:h.dim,at:h.to,len:h.len,to:h.at}:{...h,n:h.n===1?-1:1}),label=s.name.toLowerCase();
       const exact=new Map((refs as Ref[]).map(f=>[f.s+','+f.r+','+f.c,f]));
       // A formula nobody has touched since gets its exact old text back; others are shifted.
       const changed=await rewrite(t,doc,(input,from)=>shifts.reduce((v,h)=>shift(v,h,q=>q===undefined?from===s.id:q.toLowerCase()===label),input));
@@ -267,6 +268,33 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       }
     }
 
+  }else if(op.type==='axis.move'){
+    const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,j=op.dim==='r'?0:1;
+    const at=indexOf(axis,op.ids[0]),len=op.ids.length,target=indexOf(axis,op.before);
+    if(at<0||target<0||op.ids.some((id,i)=>indexOf(axis,id)!==at+i))throw new Reject('Those rows or columns have changed. Try again.');
+    const gap=target+(op.after?1:0);
+    if(gap>=at&&gap<=at+len)throw new Reject('They are already there');
+    const m={at,len,to:gap>at?gap-len:gap},state=()=>structuredClone({runs:axis.runs,meta:s.meta,names:d.meta.names??{}}),before=state();
+    // Ranges are held by id, so read every end as a position before the order changes.
+    const spans:{r:number[],s:number,e:number}[]=[];
+    const note=(r:number[])=>{const a=indexOf(axis,r[j]),b=indexOf(axis,r[j+2]);if(a>=0&&b>=0)spans.push({r,s:a,e:b});return[a,b]};
+    for(const r of Object.values<number[]>(s.meta.merges??{})){
+      const[a,b]=note(r);
+      if(a===b)continue;
+      const whole=a>=at&&b<at+len,apart=b<at||a>=at+len;
+      if(!whole&&!(apart&&moved(b,m)-moved(a,m)===b-a))throw new Reject('Moving these would split merged cells. Unmerge them first.');
+    }
+    for(const p of s.meta.protect??[]){const[a,b]=note(p.range),[x,y]=movedSpan(a,b,m);if(!owner&&((a<at+len&&b>=at)||x!==a||y!==b))throw new Reject('That range is protected. Only the owner can move it.')}
+    for(const key of['cond','valid','charts'])for(const x of s.meta[key]??[])note(x.range);
+    for(const key of['filter','bands'])if(s.meta[key])note(s.meta[key].range);
+    for(const v of Object.values<any>(d.meta.names??{}))if(v.sheet===s.id)note(v.range);
+    move(axis,at,len,m.to);
+    for(const x of spans){const[a,b]=movedSpan(x.s,x.e,m);x.r[j]=idAt(axis,a);x.r[j+2]=idAt(axis,b)}
+    await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify(d.meta)]);
+    await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(s.meta)]);
+    const shifts:Shift[]=[{dim:op.dim,...m}],label=s.name.toLowerCase();
+    const refs=await rewrite(t,doc,(input,sid)=>shift(input,shifts[0],q=>q===undefined?sid===s.id:q.toLowerCase()===label));
+    inverse={shifts,struct:{sheet:s.id,dim:op.dim,before,after:state()},refs};
   }else if(op.type==='axis.insert'||op.type==='axis.delete'){
     const s=find(op.sheet),axis=op.dim==='r'?s.layout.rows:s.layout.cols,shifts:Shift[]=[];
     const state=()=>structuredClone({runs:axis.runs,meta:s.meta,names:d.meta.names??{}}),before=state();

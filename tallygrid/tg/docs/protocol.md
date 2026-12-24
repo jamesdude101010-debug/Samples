@@ -35,6 +35,7 @@ Cells, rows and columns are addressed by stable integer IDs; order is stored as 
 | `doc.meta` | patch | names, locale, currency, timeZone (accepted; the client has no control for it) |
 | `sort` | sheet, range, keys[{c,asc}] | performed by the server |
 | `sheet.add` / `duplicate` / `move` / `rename` / `delete` | | duplicate names get a number; delete is soft |
+| `axis.move` | sheet, dim, ids (contiguous), before, after | references and ranges follow; refused if it would split a merge |
 | `restore` | version | saves a "Before restore" version first |
 
 Comments, sharing, rename, star, trash, versions, copy and notifications use HTTP under `/api`.

@@ -187,7 +187,7 @@ public sealed class MainViewModel : ObservableObject
                 break;
             case CommandId.HideCategories: CategoriesVisible = !CategoriesVisible; break;
             case CommandId.Exit: _dialogs.RequestExit(); break;
-            case CommandId.About: _dialogs.ShowMessage("About SwiftFetch", "SwiftFetch — engine phase 1 build. Not affiliated with Tonec / Internet Download Manager."); break;
+            case CommandId.About: _dialogs.ShowMessage("About Velorin", "Velorin — engine phase 1 build. Not affiliated with Tonec / Internet Download Manager."); break;
             case CommandId.Options: _dialogs.ShowOptions(); break;
             case CommandId.Scheduler: _dialogs.ShowScheduler(); break;
             case CommandId.AddBatch:
@@ -210,9 +210,9 @@ public sealed class MainViewModel : ObservableObject
             case CommandId.HomePage: OpenBrowser("https://example.invalid/swiftfetch"); break;
             case CommandId.ContactSupport: OpenBrowser("mailto:support@swiftfetch.local"); break;
             case CommandId.CheckForUpdates: _dialogs.CheckForUpdates(); break;
-            case CommandId.TellFriend: OpenBrowser("mailto:?subject=SwiftFetch&body=Try%20SwiftFetch"); break;
+            case CommandId.TellFriend: OpenBrowser("mailto:?subject=Velorin&body=Try%20Velorin"); break;
             case CommandId.ArrangeFiles: Rebuild(); break;
-            case CommandId.Toolbar: _dialogs.ShowMessage("Toolbar", "Toolbar layout is controlled by the SwiftFetch main window."); break;
+            case CommandId.Toolbar: _dialogs.ShowMessage("Toolbar", "Toolbar layout is controlled by the Velorin main window."); break;
             case CommandId.TrayIcon: _dialogs.ToggleTray(true); break;
             case CommandId.CustomizeUrlList: _dialogs.ShowMessage("URL List", "The download URL list uses the main downloads table."); break;
             case CommandId.DarkMode:
@@ -220,7 +220,7 @@ public sealed class MainViewModel : ObservableObject
                 _dialogs.ToggleDarkMode(Settings.DarkMode);
                 break;
             case CommandId.Font: _dialogs.ShowMessage("Font", "Desktop font settings are managed by Windows display scaling."); break;
-            case CommandId.Language: _dialogs.ShowMessage("Language", "SwiftFetch uses the system language."); break;
+            case CommandId.Language: _dialogs.ShowMessage("Language", "Velorin uses the system language."); break;
         }
     }
 

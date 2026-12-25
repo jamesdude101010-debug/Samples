@@ -31,7 +31,7 @@ server.Fallback = target =>
     return r;
 };
 server.Start();
-Console.WriteLine($"SwiftFetch test server listening on {server.BaseUri}  (Ctrl+C to stop)");
+Console.WriteLine($"Velorin test server listening on {server.BaseUri}  (Ctrl+C to stop)");
 Console.WriteLine($"  example: {server.BaseUri}gen/50000000?seed=3");
 var stop = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.TrySetResult(); };

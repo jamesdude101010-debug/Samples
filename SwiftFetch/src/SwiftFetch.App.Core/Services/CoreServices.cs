@@ -203,7 +203,7 @@ public sealed class GrabberService : IDisposable
     {
         _engine = engine;
         _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("SwiftFetch/1.0");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Velorin/1.0");
         foreach (var project in projects ?? Array.Empty<GrabberProject>())
         {
             _projects[project.Id] = project;

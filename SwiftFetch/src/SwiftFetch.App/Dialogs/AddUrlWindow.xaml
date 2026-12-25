@@ -12,7 +12,7 @@
         <StackPanel Grid.Row="0" Grid.Column="0">
             <TextBlock Text="Address"/>
             <ComboBox x:Name="AddressBox" IsEditable="True" Margin="0,4,0,0" Height="26" automation:AutomationProperties.AutomationId="AddressBox"/>
-            <TextBlock x:Name="ErrorText" Visibility="Collapsed" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Margin="0,4,0,0" automation:AutomationProperties.AutomationId="AddUrlError"/>
+            <TextBlock x:Name="ErrorText" Visibility="Collapsed" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,4,0,0" automation:AutomationProperties.AutomationId="AddUrlError"/>
         </StackPanel>
 
         <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Margin="16,18,0,0" Width="88">

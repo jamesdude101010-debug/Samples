@@ -481,9 +481,9 @@ internal sealed class Scenario
         }
         // About (modal message box, closed through Win32)
         Ui.Invoke(MenuItemFor(CommandId.About), "Help > About");
-        bool shown = await Ui.WaitFor(() => Win32.WindowExists("About SwiftFetch"), 10);
+        bool shown = await Ui.WaitFor(() => Win32.WindowExists("About Velorin"), 10);
         _r.Check("Help > About opens", shown);
-        if (shown) { Shot("about"); Win32.CloseByTitle("About SwiftFetch"); await Ui.Settle(300); }
+        if (shown) { Shot("about"); Win32.CloseByTitle("About Velorin"); await Ui.Settle(300); }
 
         // category tree
         var tree = _win.TreeControl;

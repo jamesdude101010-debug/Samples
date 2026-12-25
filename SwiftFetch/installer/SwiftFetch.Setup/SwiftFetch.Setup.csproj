@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>SwiftFetch-Setup</AssemblyName>
+    <AssemblyName>Velorin-Setup</AssemblyName>
     <RootNamespace>SwiftFetch.Setup</RootNamespace>
+    <ApplicationIcon>..\..\branding\velorin.ico</ApplicationIcon>
+    <Product>Velorin</Product>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(SwiftFetchPayload)" LogicalName="SwiftFetchPayload.zip" Condition="'$(SwiftFetchPayload)' != ''" />

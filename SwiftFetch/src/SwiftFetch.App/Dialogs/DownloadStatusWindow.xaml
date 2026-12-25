@@ -47,7 +47,7 @@
                     <CheckBox x:Name="ShowCompleteBox" Grid.Row="1" Content="Show download complete dialog" Margin="0,8,0,0" Checked="Completion_Changed" Unchecked="Completion_Changed"/>
                     <TextBlock Grid.Row="2" Margin="0,6,0,6" Text="These settings are unavailable when &quot;Show download complete dialog&quot; is turned on"/>
                     <CheckBox x:Name="HangUpBox" Grid.Row="3" Content="Hang up modem when done" IsEnabled="False" ToolTip="Dial-up / VPN hang-up is not supported"/>
-                    <CheckBox x:Name="ExitBox" Grid.Row="4" Content="Exit SwiftFetch when done" Margin="0,3,0,0"/>
+                    <CheckBox x:Name="ExitBox" Grid.Row="4" Content="Exit Velorin when done" Margin="0,3,0,0"/>
                     <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,3,0,0">
                         <CheckBox x:Name="PowerBox" Content="Turn off computer when done" VerticalAlignment="Center" Checked="Completion_Changed" Unchecked="Completion_Changed"/>
                         <ComboBox x:Name="PowerAction" Width="110" Margin="12,0,0,0" SelectedIndex="0">
@@ -70,7 +70,7 @@
 
         <StackPanel x:Name="Details" Grid.Row="3" Margin="0,8,0,0">
             <TextBlock Text="Start positions and download progress by connections" HorizontalAlignment="Center"/>
-            <Canvas x:Name="SegmentBar" Height="14" Margin="0,4,0,8" ClipToBounds="True" Background="#E8EDF7" SizeChanged="SegmentBar_SizeChanged"/>
+            <Canvas x:Name="SegmentBar" Height="14" Margin="0,4,0,8" ClipToBounds="True" Background="{DynamicResource ChromeBrush}" SizeChanged="SegmentBar_SizeChanged"/>
             <ListView x:Name="ConnectionList" Height="140">
                 <ListView.View>
                     <GridView>

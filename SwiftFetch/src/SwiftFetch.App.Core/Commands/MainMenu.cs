@@ -26,13 +26,13 @@ public sealed record ToolbarButtonDef(string Label, string FullLabel, CommandId 
 
 /// <summary>
 /// Menu and toolbar structure transcribed from the reference screenshots D1–D6 (IDM 6.43). Product-name words are replaced
-/// ("IDM tray icon" → "SwiftFetch tray icon"). The reference "Registration" menu (licensing) is intentionally not recreated.
+/// ("IDM tray icon" → "Velorin tray icon"). The reference "Registration" menu (licensing) is intentionally not recreated.
 /// Items inside the Export / Import / Start queue / Stop queue / Speed Limiter / Arrange files / Toolbar / tray / Font / Language
 /// sub-menus were not captured and are filled by their owning features (UNVERIFIED contents).
 /// </summary>
 public static class MainMenu
 {
-    public const string Product = "SwiftFetch";
+    public const string Product = "Velorin";
 
     private static MenuItemDef Sub(string label, CommandId c) => new(label, c, Children: Array.Empty<MenuItemDef>());
     private static MenuItemDef I(string label, CommandId c, string? shortcut = null) => new(label, c, shortcut);

@@ -4,7 +4,7 @@
         Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="16">
         <TextBlock x:Name="Message" TextWrapping="Wrap" FontSize="14"/>
-        <TextBlock x:Name="Detail" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource MutedTextBrush}"/>
+        <TextBlock x:Name="Detail" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource MutedTextBrush}"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="ListButton" AutomationProperties.AutomationId="RemoveListButton" Content="Remove from list" Padding="12,3" Click="List_Click"/>
             <Button x:Name="FilesButton" AutomationProperties.AutomationId="RemoveFilesButton" Content="Remove and delete files" Padding="12,3" Margin="8,0,0,0" Click="Files_Click"/>

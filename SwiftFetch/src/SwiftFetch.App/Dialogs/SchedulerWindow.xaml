@@ -9,7 +9,7 @@
         <DataTemplate>
           <StackPanel Margin="4">
             <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
-            <TextBlock Foreground="Gray" Text="{Binding StartTime, StringFormat={}{0:hh\\:mm}}"/>
+            <TextBlock Foreground="{DynamicResource MutedTextBrush}" Text="{Binding StartTime, StringFormat={}{0:hh\\:mm}}"/>
           </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>

@@ -1,54 +1,59 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
-      SwiftFetch light theme (original palette).
+      Velorin light theme (original palette).
       DESIGN RULE: never override SystemColors and never add implicit styles for TextBlock/Button/ComboBox/etc.
       The default Aero2 templates hard-code light backgrounds; mixing them with recoloured system brushes made controls unreadable
       (the "dark theme" of the previous build). Only our own named styles below are customised.
     -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#2563EB"/>
-    <SolidColorBrush x:Key="ChromeBrush" Color="#F3F5F9"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#4F46E5"/>
+    <SolidColorBrush x:Key="ChromeBrush" Color="#F5F5F8"/>
     <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="BorderBrushSoft" Color="#D4D9E3"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#1B2333"/>
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#6B7487"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#18181F"/>
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#63636F"/>
     <SolidColorBrush x:Key="ErrorBrush" Color="#B42318"/>
-    <SolidColorBrush x:Key="RowAltBrush" Color="#F7F9FC"/>
-    <SolidColorBrush x:Key="SelectionBrush" Color="#D6E4FF"/>
-    <SolidColorBrush x:Key="HoverBrush" Color="#E8EFFD"/>
-    <SolidColorBrush x:Key="PressedBrush" Color="#D2E0FB"/>
+    <SolidColorBrush x:Key="RowAltBrush" Color="#FAFAFC"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#E0E7FF"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#EEF2FF"/>
+    <SolidColorBrush x:Key="PressedBrush" Color="#DDE3FD"/>
 
-    <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
-    <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Every window uses this explicitly (implicit styles do not reach derived Window classes). -->
     <Style x:Key="AppWindowStyle" TargetType="{x:Type Window}">
-        <Setter Property="Background" Value="{StaticResource ChromeBrush}"/>
-        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ChromeBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
     <!-- Zebra rows for the download list. -->
     <Style x:Key="ListRowStyle" TargetType="{x:Type ListViewItem}">
-        <Setter Property="Height" Value="22"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Style.Triggers>
-            <Trigger Property="ItemsControl.AlternationIndex" Value="1"><Setter Property="Background" Value="{StaticResource RowAltBrush}"/></Trigger>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{StaticResource SelectionBrush}"/>
-                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListViewItem}">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Margin="4,1">
+                        <GridViewRowPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Flat toolbar button with rounded hover (icon above caption). -->
     <Style x:Key="ToolbarButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="6,4"/>
@@ -60,8 +65,8 @@
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource PressedBrush}"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -71,9 +76,10 @@
 
     <!-- Small flat glyph button (pane close etc.). -->
     <Style x:Key="GlyphButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource ToolbarButtonStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Padding" Value="4,2"/>
         <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
         <Setter Property="FontSize" Value="10"/>
-        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
     </Style>
 </ResourceDictionary>

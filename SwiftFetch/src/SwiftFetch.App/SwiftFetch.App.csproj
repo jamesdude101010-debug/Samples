@@ -2,11 +2,13 @@
   <!-- Windows-only. NOT part of SwiftFetch.sln (which must build on any OS); use SwiftFetch.Windows.sln. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <AssemblyName>SwiftFetch</AssemblyName>
+    <AssemblyName>Velorin</AssemblyName>
     <RootNamespace>SwiftFetch.App</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>..\..\branding\velorin.ico</ApplicationIcon>
+    <Product>Velorin</Product>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SwiftFetch.Engine\SwiftFetch.Engine.csproj" />

@@ -16,13 +16,13 @@ function connectNative() {
   nativePort = api.runtime.connectNative("com.swiftfetch.host");
   nativePort.onMessage.addListener((reply) => {
     if (!reply || reply.v !== 1 || typeof reply.id !== "string" || typeof reply.type !== "string")
-      console.warn("Rejected invalid SwiftFetch native-host reply.");
+      console.warn("Rejected invalid Velorin native-host reply.");
     if (reply && pendingDownloads.has(reply.id)) {
       const browserDownloadId = pendingDownloads.get(reply.id);
       pendingDownloads.delete(reply.id);
       if (reply.type === "download.added" && reply.ok)
         api.downloads.cancel(browserDownloadId).catch((error) =>
-          console.warn("SwiftFetch accepted the download but the browser download could not be canceled:", error));
+          console.warn("Velorin accepted the download but the browser download could not be canceled:", error));
     }
   });
   nativePort.onDisconnect.addListener(() => {
@@ -58,7 +58,7 @@ api.runtime.onStartup.addListener(connectNative);
 
 api.contextMenus.create({
   id: "swiftfetch-download",
-  title: "Download with SwiftFetch",
+  title: "Download with Velorin",
   contexts: ["link", "video", "audio", "image"]
 });
 

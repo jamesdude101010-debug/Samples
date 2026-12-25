@@ -35,7 +35,7 @@ public sealed class EngineOptions
     public TimeSpan CheckpointInterval { get; set; } = TimeSpan.FromSeconds(2);
 
     public int MaxRedirects { get; set; } = 20;
-    public string UserAgent { get; set; } = "SwiftFetch/0.1 (+https://example.invalid/swiftfetch)";
+    public string UserAgent { get; set; } = "Velorin/0.1 (+https://example.invalid/swiftfetch)";
     public IWebProxy? Proxy { get; set; }
     public bool UseSystemProxy { get; set; } = true;
     /// <summary>TEST ONLY: accept self-signed certificates.</summary>

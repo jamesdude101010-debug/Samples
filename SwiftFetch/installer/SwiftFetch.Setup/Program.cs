@@ -27,11 +27,11 @@ internal sealed class SetupForm : Form
     private readonly Button _launch = new();
     private readonly ProgressBar _progress = new();
     private readonly string _installDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "SwiftFetch");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Velorin");
 
     public SetupForm()
     {
-        Text = "SwiftFetch Setup";
+        Text = "Velorin Setup";
         Width = 560;
         Height = 350;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -74,7 +74,7 @@ internal sealed class SetupForm : Form
         _launch.Text = "Launch";
         _launch.Width = 100;
         _launch.Enabled = false;
-        _launch.Click += (_, _) => Process.Start(new ProcessStartInfo(Path.Combine(_installDirectory, "SwiftFetch.exe")) { UseShellExecute = true });
+        _launch.Click += (_, _) => Process.Start(new ProcessStartInfo(Path.Combine(_installDirectory, "Velorin.exe")) { UseShellExecute = true });
         buttons.Controls.Add(_install);
         buttons.Controls.Add(_launch);
         layout.Controls.Add(buttons, 0, 6);
@@ -94,13 +94,13 @@ internal sealed class SetupForm : Form
         var edgeId = _edgeId.Text.Trim();
         if (!ValidOptionalId(chromeId) || !ValidOptionalId(edgeId))
         {
-            MessageBox.Show(this, "Chrome and Edge extension IDs must be blank or exactly 32 characters using letters a through p.", "SwiftFetch Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, "Chrome and Edge extension IDs must be blank or exactly 32 characters using letters a through p.", "Velorin Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         _install.Enabled = false;
         _progress.Visible = true;
-        _status.Text = "Installing SwiftFetch...";
+        _status.Text = "Installing Velorin...";
         try
         {
             await Task.Run(() => Install(chromeId, edgeId));
@@ -110,7 +110,7 @@ internal sealed class SetupForm : Form
         catch (Exception ex)
         {
             _status.Text = "Installation failed.";
-            MessageBox.Show(this, ex.Message, "SwiftFetch Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, "Velorin Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -122,8 +122,8 @@ internal sealed class SetupForm : Form
     private void Install(string chromeId, string edgeId)
     {
         var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("SwiftFetchPayload.zip")
-            ?? throw new InvalidOperationException("The setup package does not contain its SwiftFetch payload.");
-        var temp = Path.Combine(Path.GetTempPath(), "SwiftFetch-Setup-" + Guid.NewGuid().ToString("N"));
+            ?? throw new InvalidOperationException("The setup package does not contain its Velorin payload.");
+        var temp = Path.Combine(Path.GetTempPath(), "Velorin-Setup-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(temp);
@@ -131,8 +131,8 @@ internal sealed class SetupForm : Form
             using (var archive = new ZipArchive(payload, ZipArchiveMode.Read))
                 archive.ExtractToDirectory(temp);
             Directory.CreateDirectory(_installDirectory);
-            CopyFile(Path.Combine(temp, "app", "SwiftFetch.exe"), "SwiftFetch.exe");
-            CopyFile(Path.Combine(temp, "native-host", "SwiftFetch.NativeHost.exe"), "SwiftFetch.NativeHost.exe");
+            CopyFile(Path.Combine(temp, "app", "Velorin.exe"), "Velorin.exe");
+            CopyFile(Path.Combine(temp, "native-host", "Velorin.NativeHost.exe"), "Velorin.NativeHost.exe");
             CopyFile(Path.Combine(temp, "uninstall.ps1"), "uninstall.ps1");
             var extensions = Path.Combine(_installDirectory, "Extensions");
             Directory.CreateDirectory(extensions);
@@ -166,8 +166,8 @@ internal sealed class SetupForm : Form
         WriteManifest(manifestPath, new
         {
             name = "com.swiftfetch.host",
-            description = "SwiftFetch native messaging host",
-            path = Path.Combine(_installDirectory, "SwiftFetch.NativeHost.exe"),
+            description = "Velorin native messaging host",
+            path = Path.Combine(_installDirectory, "Velorin.NativeHost.exe"),
             type = "stdio",
             allowed_origins = origins
         });
@@ -184,8 +184,8 @@ internal sealed class SetupForm : Form
         WriteManifest(manifestPath, new
         {
             name = "com.swiftfetch.host",
-            description = "SwiftFetch native messaging host",
-            path = Path.Combine(_installDirectory, "SwiftFetch.NativeHost.exe"),
+            description = "Velorin native messaging host",
+            path = Path.Combine(_installDirectory, "Velorin.NativeHost.exe"),
             type = "stdio",
             allowed_extensions = new[] { "swiftfetch@example.com" }
         });
@@ -203,8 +203,8 @@ internal sealed class SetupForm : Form
         Directory.CreateDirectory(startMenu);
         var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Windows Script Host is unavailable.");
         dynamic shell = Activator.CreateInstance(shellType) ?? throw new InvalidOperationException("Could not create a Start menu shortcut.");
-        dynamic shortcut = shell.CreateShortcut(Path.Combine(startMenu, "SwiftFetch.lnk"));
-        shortcut.TargetPath = Path.Combine(_installDirectory, "SwiftFetch.exe");
+        dynamic shortcut = shell.CreateShortcut(Path.Combine(startMenu, "Velorin.lnk"));
+        shortcut.TargetPath = Path.Combine(_installDirectory, "Velorin.exe");
         shortcut.WorkingDirectory = _installDirectory;
         shortcut.Save();
     }

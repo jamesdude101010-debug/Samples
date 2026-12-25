@@ -110,7 +110,7 @@ public static class Program
 
     private static void StartApplicationIfInstalled()
     {
-        var appPath = Path.Combine(AppContext.BaseDirectory, "SwiftFetch.exe");
+        var appPath = Path.Combine(AppContext.BaseDirectory, "Velorin.exe");
         if (!File.Exists(appPath)) return;
         Process.Start(new ProcessStartInfo(appPath) { UseShellExecute = true });
     }

@@ -20,14 +20,14 @@ export function connectNative() {
 }
 
 function onNativeMessage(reply) {
-  if (!validateReply(reply)) console.warn("Rejected invalid SwiftFetch native-host reply.");
+  if (!validateReply(reply)) console.warn("Rejected invalid Velorin native-host reply.");
   if (reply && pendingDownloads.has(reply.id)) {
     const browserDownloadId = pendingDownloads.get(reply.id);
     pendingDownloads.delete(reply.id);
     if (reply.type === "download.added" && reply.ok)
       chrome.downloads.cancel(browserDownloadId, () => {
         if (chrome.runtime.lastError)
-          console.warn("SwiftFetch accepted the download but the browser download could not be canceled:", chrome.runtime.lastError.message);
+          console.warn("Velorin accepted the download but the browser download could not be canceled:", chrome.runtime.lastError.message);
       });
   }
 }
@@ -51,7 +51,7 @@ chrome.runtime.onStartup.addListener(connectNative);
 
 chrome.contextMenus?.create({
   id: "swiftfetch-download",
-  title: "Download with SwiftFetch",
+  title: "Download with Velorin",
   contexts: ["link", "video", "audio", "image"]
 });
 

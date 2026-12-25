@@ -34,7 +34,7 @@ internal sealed class Report
     public void Write(string dir, string environment)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("# SwiftFetch UI smoke test report").AppendLine();
+        sb.AppendLine("# Velorin UI smoke test report").AppendLine();
         sb.AppendLine($"- Run: {DateTime.Now:yyyy-MM-dd HH:mm:ss}").AppendLine($"- Environment: {environment}");
         sb.AppendLine($"- Result: **{Total - Failures} passed, {Failures} failed** of {Total} checks").AppendLine();
         sb.AppendLine("| # | Section | Check | Result | Detail |").AppendLine("|---|---|---|---|---|");

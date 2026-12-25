@@ -3,7 +3,7 @@
        drives it through UI-automation peers (the same path as a user's click) and saves screenshots + a report. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>SwiftFetch.App.UiSmoke</RootNamespace>
     <AssemblyName>SwiftFetch.UiSmoke</AssemblyName>

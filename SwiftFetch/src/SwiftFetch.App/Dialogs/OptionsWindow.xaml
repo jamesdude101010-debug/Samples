@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         xmlns:settings="clr-namespace:SwiftFetch.App.Core.Settings;assembly=SwiftFetch.App.Core"
-        Title="SwiftFetch Configuration" Width="760" Height="650" MinWidth="700" MinHeight="580"
+        Title="Velorin Configuration" Width="760" Height="650" MinWidth="700" MinHeight="580"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize">
   <DockPanel Margin="10">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
@@ -13,7 +13,7 @@
     <TabControl x:Name="OptionsTabs" automation:AutomationProperties.AutomationId="OptionsTabs">
       <TabItem Header="General"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="12">
         <TextBlock FontWeight="SemiBold" Margin="0,0,0,8">Browser / System Integration</TextBlock>
-        <CheckBox IsChecked="{Binding LaunchOnStartup}">Launch SwiftFetch on Windows startup</CheckBox>
+        <CheckBox IsChecked="{Binding LaunchOnStartup}">Launch Velorin on Windows startup</CheckBox>
         <CheckBox Margin="0,8,0,0" IsChecked="{Binding AutoStartClipboardUrls}">Automatically start eligible URLs copied to the clipboard</CheckBox>
         <GroupBox Header="Capture downloads from the following browsers" Margin="0,14,0,0">
           <ListBox x:Name="Browsers" Height="150" DisplayMemberPath="."/>
@@ -28,7 +28,7 @@
         <TextBlock Margin="0,12,0,5">Excluded addresses (one wildcard pattern per line):</TextBlock>
         <TextBox x:Name="ExcludedAddressesBox" Height="100" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                  Text="{Binding ExcludedAddressesText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" automation:AutomationProperties.AutomationId="ExcludedAddressesBox"/>
-        <TextBlock Margin="0,5,0,0" Foreground="Gray">Examples: https://example.com/private/*</TextBlock>
+        <TextBlock Margin="0,5,0,0" Foreground="{DynamicResource MutedTextBrush}">Examples: https://example.com/private/*</TextBlock>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Save to"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="12">
         <TextBlock FontWeight="SemiBold" Margin="0,0,0,8">Categories, file types, folders</TextBlock>
@@ -40,7 +40,7 @@
         <TextBlock Margin="0,16,0,0">Temporary directory</TextBlock>
         <DockPanel Margin="0,5,0,8"><Button DockPanel.Dock="Right" Width="90" Margin="8,0,0,0" Click="BrowseTemporaryDirectory_Click">Browse...</Button>
           <TextBox Text="{Binding TemporaryDirectory, UpdateSourceTrigger=PropertyChanged}"/></DockPanel>
-        <TextBlock TextWrapping="Wrap" Foreground="Gray">The temporary directory stores partial file data while downloads are in progress. Choose a different physical drive for faster assembly when available.</TextBlock>
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}">The temporary directory stores partial file data while downloads are in progress. Choose a different physical drive for faster assembly when available.</TextBlock>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Downloads"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="12">
         <CheckBox IsChecked="{Binding ShowStartDownloadDialog}">Show the Download File Info dialog when adding a URL</CheckBox>
@@ -60,7 +60,7 @@
         <TextBlock Margin="0,14,0,5">User-Agent for manually added downloads</TextBlock>
         <TextBox Text="{Binding UserAgentForManualDownloads, UpdateSourceTrigger=PropertyChanged}"/>
         <TextBlock Margin="0,14,0,5" FontWeight="SemiBold">Virus checking</TextBlock>
-        <TextBlock TextWrapping="Wrap" Foreground="Gray">Automatic antivirus launching is not configured. Use your system antivirus to scan completed downloads.</TextBlock>
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}">Automatic antivirus launching is not configured. Use your system antivirus to scan completed downloads.</TextBlock>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Connection"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="12">
         <TextBlock FontWeight="SemiBold" Margin="0,0,0,8">Connections and limits</TextBlock>
@@ -109,7 +109,7 @@
           <CheckBox Margin="15,0,0,0" IsChecked="{Binding Proxy.ForHttps}">HTTPS</CheckBox>
           <CheckBox Margin="15,0,0,0" IsChecked="{Binding Proxy.ForFtp}">FTP</CheckBox></StackPanel>
         <CheckBox Margin="0,14,0,0" IsChecked="{Binding Proxy.FtpPassiveMode}">Use FTP in PASV mode</CheckBox>
-        <TextBlock Margin="0,8,0,0" Foreground="Gray" TextWrapping="Wrap">Proxy changes take effect after restarting SwiftFetch. PAC scripts, SOCKS, FTP, and per-protocol proxy selection are not supported by the download engine.</TextBlock>
+        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap">Proxy changes take effect after restarting Velorin. PAC scripts, SOCKS, FTP, and per-protocol proxy selection are not supported by the download engine.</TextBlock>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Sites Logins"><DockPanel Margin="12">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -138,10 +138,10 @@
           <StackPanel Orientation="Horizontal" Margin="0,8,0,0"><TextBlock Width="170" VerticalAlignment="Center">Seconds between redials</TextBlock>
             <TextBox Width="75" Text="{Binding DialUp.RedialSeconds, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
         </StackPanel></GroupBox>
-        <TextBlock Margin="0,8,0,0" Foreground="Gray">SwiftFetch does not currently initiate or hang up Windows RAS connections.</TextBlock>
+        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedTextBrush}">Velorin does not currently initiate or hang up Windows RAS connections.</TextBlock>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Sounds"><StackPanel Margin="12">
-        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">Configure sound files for SwiftFetch events.</TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">Configure sound files for Velorin events.</TextBlock>
         <CheckBox IsChecked="{Binding SoundDownloadComplete.Enabled}">Download complete</CheckBox>
         <TextBox Margin="20,3,0,8" Text="{Binding SoundDownloadComplete.File, UpdateSourceTrigger=PropertyChanged}"/>
         <CheckBox IsChecked="{Binding SoundDownloadFailed.Enabled}">Download failed</CheckBox>

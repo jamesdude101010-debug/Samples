@@ -11,7 +11,7 @@ public static class Program
     {
         var outDir = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "ui-smoke-results", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(outDir);
-        Console.WriteLine($"SwiftFetch UI smoke test — results in {outDir}");
+        Console.WriteLine($"Velorin UI smoke test — results in {outDir}");
         var report = new Report();
         var scenario = new Scenario(report, outDir);
 

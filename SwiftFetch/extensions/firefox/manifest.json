@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
-  "name": "SwiftFetch",
-  "description": "Send browser downloads and detected media to SwiftFetch.",
+  "name": "Velorin",
+  "description": "Send browser downloads and detected media to Velorin.",
   "version": "1.0.0",
   "browser_specific_settings": {
     "gecko": {
@@ -17,11 +17,25 @@
     "<all_urls>"
   ],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
   "browser_action": {
-    "default_title": "SwiftFetch",
-    "default_popup": "popup.html"
+    "default_title": "Velorin",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
   },
-  "web_accessible_resources": []
+  "web_accessible_resources": [],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

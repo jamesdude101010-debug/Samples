@@ -36,7 +36,7 @@ public sealed class AppHost
 
     public static AppHost Create(string? dataDirectory = null, string? downloadsDirectory = null)
     {
-        var data = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwiftFetch");
+        var data = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Velorin");
         Directory.CreateDirectory(data);
         var store = new SqliteDownloadStore(Path.Combine(data, "swiftfetch.db"));
         var svc = new AppSettingsService(new Backend(store));

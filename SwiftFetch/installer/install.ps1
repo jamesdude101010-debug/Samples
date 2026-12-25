@@ -1,15 +1,15 @@
 param(
-  [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\SwiftFetch"),
+  [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\Velorin"),
   [string]$ChromeExtensionId = "",
   [string]$EdgeExtensionId = "",
   [switch]$RegisterFirefox
 )
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force $InstallDir | Out-Null
-Copy-Item (Join-Path $PSScriptRoot "..\src\SwiftFetch.App\bin\Release\net8.0-windows\*") $InstallDir -Recurse -Force
-Copy-Item (Join-Path $PSScriptRoot "..\src\SwiftFetch.NativeHost\bin\Release\net8.0-windows\*") $InstallDir -Recurse -Force
+Copy-Item (Join-Path $PSScriptRoot "..\src\SwiftFetch.App\bin\Release\net10.0-windows\*") $InstallDir -Recurse -Force
+Copy-Item (Join-Path $PSScriptRoot "..\src\SwiftFetch.NativeHost\bin\Release\net10.0-windows\*") $InstallDir -Recurse -Force
 
-$hostPath = Join-Path $InstallDir "SwiftFetch.NativeHost.exe"
+$hostPath = Join-Path $InstallDir "Velorin.NativeHost.exe"
 $hostPathJson = $hostPath.Replace("\", "\\")
 $templateChrome = Get-Content (Join-Path $PSScriptRoot "native-messaging\com.swiftfetch.chrome.json") -Raw
 $templateEdge = Get-Content (Join-Path $PSScriptRoot "native-messaging\com.swiftfetch.edge.json") -Raw
@@ -33,11 +33,11 @@ if ($RegisterFirefox) {
   New-Item -Path "HKCU:\Software\Mozilla\NativeMessagingHosts\com.swiftfetch.host" -Force | New-ItemProperty -Name "(default)" -Value $firefoxManifestPath -PropertyType String -Force | Out-Null
 }
 
-$startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\SwiftFetch.lnk"
+$startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\Velorin.lnk"
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($startup)
-$shortcut.TargetPath = Join-Path $InstallDir "SwiftFetch.exe"
+$shortcut.TargetPath = Join-Path $InstallDir "Velorin.exe"
 $shortcut.Arguments = "--background"
 $shortcut.Save()
 
-Write-Host "SwiftFetch installed to $InstallDir"
+Write-Host "Velorin installed to $InstallDir"

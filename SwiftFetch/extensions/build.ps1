@@ -12,5 +12,5 @@ foreach ($browser in @("chrome","edge","firefox")) {
     Copy-Item (Join-Path $root "extensions\$browser\manifest.json") $dest
     Copy-Item (Join-Path $root "extensions\shared\*") $dest -Recurse -Force
   }
-  Compress-Archive -Path (Join-Path $dest "*") -DestinationPath (Join-Path $out "SwiftFetch-$browser.zip") -Force
+  Compress-Archive -Path (Join-Path $dest "*") -DestinationPath (Join-Path $out "Velorin-$browser.zip") -Force
 }

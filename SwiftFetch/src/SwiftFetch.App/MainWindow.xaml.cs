@@ -22,7 +22,7 @@ namespace SwiftFetch.App;
 /// Thin view. Menu, toolbar and list columns are generated from the tested models in SwiftFetch.App.Core
 /// (<see cref="MainMenu"/>, <see cref="ListColumns"/>); enabling/disabling and command execution live in <see cref="MainViewModel"/>.
 /// Commands that are not implemented are shown disabled (grey, with an explanatory tooltip) — never clickable-but-dead.
-/// Icons are original (Segoe MDL2 glyphs), colours are the SwiftFetch palette.
+/// Icons are original (Segoe MDL2 glyphs), colours are the Velorin palette.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -215,13 +215,13 @@ public partial class MainWindow : Window
     {
         if (_vm.Selection.Count != 1) return;
         var path = _vm.Selection[0].Job.Snapshot().FinalPath;
-        if (path == null || !System.IO.File.Exists(path)) { MessageBox.Show(this, "The file no longer exists.", "SwiftFetch"); return; }
+        if (path == null || !System.IO.File.Exists(path)) { MessageBox.Show(this, "The file no longer exists.", "Velorin"); return; }
         try
         {
             if (folder) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
             else Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
-        catch (Exception ex) { Log.Error("Open failed", ex); MessageBox.Show(this, ex.Message, "SwiftFetch"); }
+        catch (Exception ex) { Log.Error("Open failed", ex); MessageBox.Show(this, ex.Message, "Velorin"); }
     }
 
     private void ExpandFirstNode()
@@ -267,7 +267,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Error($"Command {c} failed", ex);
-            MessageBox.Show(this, ex.Message, "SwiftFetch", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, "Velorin", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         RefreshCommandStates();
     }

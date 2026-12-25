@@ -10,7 +10,7 @@
         <BooleanToVisibilityConverter x:Key="B2V"/>
         <Style x:Key="LabelStyle" TargetType="{x:Type TextBlock}">
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
         </Style>
         <Style x:Key="ProbeBarStyle" TargetType="{x:Type ProgressBar}">
             <Setter Property="Visibility" Value="Collapsed"/>
@@ -19,10 +19,10 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="StatusTextStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Style.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="Failed"><Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Failed"><Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/></DataTrigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
@@ -30,7 +30,7 @@
     <StackPanel Margin="18,14,18,16">
         <TextBlock Text="Address" Style="{StaticResource LabelStyle}"/>
         <TextBox Text="{Binding Url, Mode=OneWay}" IsReadOnly="True" Margin="0,3,0,0" Height="24" VerticalContentAlignment="Center"
-                 Background="{StaticResource ChromeBrush}" automation:AutomationProperties.AutomationId="UrlBox"/>
+                 Background="{DynamicResource ChromeBrush}" automation:AutomationProperties.AutomationId="UrlBox"/>
         <TextBlock Text="{Binding StatusText}" Style="{StaticResource StatusTextStyle}" Margin="0,8,0,0" automation:AutomationProperties.AutomationId="ProbeStatus"/>
         <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0" Style="{StaticResource ProbeBarStyle}"/>
 
@@ -46,7 +46,7 @@
         </Grid>
 
         <Border Visibility="{Binding UseAuthorization, Converter={StaticResource B2V}}" Margin="0,12,0,0" Padding="10,8"
-                Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="4">
+                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" CornerRadius="4">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <TextBlock Text="Login" Style="{StaticResource LabelStyle}" Margin="0,0,8,0"/>
@@ -80,8 +80,8 @@
                        ToolTip="{Binding TargetPreview}" automation:AutomationProperties.AutomationId="TargetPreview"/>
 
             <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2">
-                <TextBlock Text="{Binding ValidationError}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" Margin="0,6,0,0" automation:AutomationProperties.AutomationId="ValidationText"/>
-                <TextBlock Text="{Binding DuplicateWarning}" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                <TextBlock Text="{Binding ValidationError}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,6,0,0" automation:AutomationProperties.AutomationId="ValidationText"/>
+                <TextBlock Text="{Binding DuplicateWarning}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
             </StackPanel>
         </Grid>
 

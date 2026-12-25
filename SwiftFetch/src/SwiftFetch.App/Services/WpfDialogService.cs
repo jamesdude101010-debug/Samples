@@ -104,7 +104,7 @@ public sealed class WpfDialogService : IDialogService
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export SwiftFetch Downloads",
+            Title = "Export Velorin Downloads",
             Filter = "JSON download list (*.json)|*.json",
             FileName = "swiftfetch-downloads.json"
         };
@@ -127,7 +127,7 @@ public sealed class WpfDialogService : IDialogService
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Import SwiftFetch Downloads",
+            Title = "Import Velorin Downloads",
             Filter = "JSON download list (*.json)|*.json"
         };
         return Task.FromResult(dialog.ShowDialog(Owner) == true
@@ -142,17 +142,17 @@ public sealed class WpfDialogService : IDialogService
     }
 
     public void ShowHelp(string topic) =>
-        ShowMessage("SwiftFetch Help", topic switch
+        ShowMessage("Velorin Help", topic switch
         {
             "scheduler" => "Use Scheduler to start or stop download queues at configured times.",
             "grabber" => "Site Grabber crawls a start page up to the configured depth and file filters.",
             "tutorials" => "Add a URL, review file information, then start or schedule the download.",
-            _ => "SwiftFetch Help — use the Tasks, File, Downloads, View and Help menus."
+            _ => "Velorin Help — use the Tasks, File, Downloads, View and Help menus."
         });
 
-    public void StartDropTarget() => ShowMessage("Drop Target", "Drag URLs onto the SwiftFetch window to add them.");
+    public void StartDropTarget() => ShowMessage("Drop Target", "Drag URLs onto the Velorin window to add them.");
     public void ToggleTray(bool visible) => ShowMessage("Tray Icon", visible
-        ? "SwiftFetch tray integration is enabled." : "SwiftFetch tray integration is disabled.");
+        ? "Velorin tray integration is enabled." : "Velorin tray integration is disabled.");
     public void ToggleDarkMode(bool enabled) => ShowMessage("Dark Mode", enabled
         ? "Dark mode will be applied at the next application start." : "Light mode will be applied at the next application start.");
     public void CheckForUpdates() => ShowMessage("Check for Updates", "This build does not connect to an update service.");

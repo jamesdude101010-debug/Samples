@@ -30,7 +30,8 @@ Cells, rows and columns are addressed by stable integer IDs; order is stored as 
 | `cells` | sheet, cells[{r,c,input?,style?,clear?}] | up to 5,000 cells, one revision; `clear` replaces the style |
 | `undo` | target, redo? | your own `cells`, `sort`, `meta` or `doc.meta` operation |
 | `axis.insert` | sheet, dim, before, count, after? | rewrites formulas |
-| `axis.delete` | sheet, dim, ids | rewrites formulas; shrinks merges, rules, charts, protections, names |
+| `axis.delete` | sheet, dim, ids (up to 5,000) | deleting rows shortens the sheet (`meta.trimmed`); rewrites formulas; shrinks merges, rules, charts, protections, names |
+| `format` | sheet, range, set? or clear? | formats a range as one layer in `sheets.meta.fmt`; only existing cells are updated; can be undone |
 | `meta` | sheet, patch | colW, rowH, hiddenR, hiddenC, merges, freeze, filter, cond, valid, bands, charts, protect, color, hidden |
 | `doc.meta` | patch | names, locale, currency, timeZone (accepted; the client has no control for it) |
 | `sort` | sheet, range, keys[{c,asc}] | performed by the server |

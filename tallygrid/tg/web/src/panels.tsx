@@ -1,3 +1,4 @@
+import {styler} from '../../shared/fmt';
 import {TIME_ZONES} from '../../shared/format';
 import {importXlsx} from './safeXlsx';
 import {useEffect,useState,ReactNode,useRef} from 'react';
@@ -196,7 +197,7 @@ export function VersionPreview({ctx,version,close}:{ctx:Ctx,version:any,close:()
   const data=version.data,[sid,setSid]=useState<string>(data.sheets.some((s:any)=>s.id===ctx.sheet.id)?ctx.sheet.id:data.sheets[0]?.id),[mark,setMark]=useState(true);
   const s=data.sheets.find((x:any)=>x.id===sid);
   const index=(axis:any)=>{const m=new Map<number,number>();let i=0;for(const[start,n]of axis.runs){for(let k=0;k<Math.min(n,3000-i);k++)m.set(start+k,i+k);i+=n;if(i>=3000)break}return m};
-  const ri=index(s.layout.rows),ci=index(s.layout.cols),cells=new Map<string,any>();let mr=0,mc=0;
+  const look=styler(s.layout,s.meta.fmt),ri=index(s.layout.rows),ci=index(s.layout.cols),cells=new Map<string,any>();let mr=0,mc=0;
   for(const c of data.cells)if(c.sheet_id===sid){const r=ri.get(+c.row_id),k=ci.get(+c.col_id);if(r===undefined||k===undefined||(c.input===''&&!Object.keys(c.style).length))continue;cells.set(r+','+k,c);mr=Math.max(mr,r);mc=Math.max(mc,k)}
   // Cells that differ from the sheet as it is now, including ones added since.
   const now=sid===ctx.sheet.id?ctx.extent():[0,0];mr=Math.min(499,Math.max(mr,now[0]));mc=Math.min(51,Math.max(mc,now[1],5));
@@ -205,7 +206,7 @@ export function VersionPreview({ctx,version,close}:{ctx:Ctx,version:any,close:()
     <label className="check"><input type="checkbox" checked={mark} onChange={e=>setMark(e.target.checked)}/>Highlight changes since this version</label><button onClick={close}>Back to sheet</button></header>
     <div><table><thead><tr><th/>{Array.from({length:mc+1},(_,c)=><th key={c}>{colName(c)}</th>)}</tr></thead>
       <tbody>{Array.from({length:mr+1},(_,r)=><tr key={r}><th>{r+1}</th>{Array.from({length:mc+1},(_,c)=>{const x=cells.get(r+','+c),changed=mark&&sid===ctx.sheet.id&&(x?.input??'')!==ctx.get(r,c).input;
-        return <td key={c} className={changed?'changed':''} title={changed?'Now: '+(ctx.get(r,c).input||'(empty)'):undefined} style={{background:changed?undefined:x?.style.bg}}>{x?.input}</td>})}</tr>)}</tbody></table></div></div>;
+        return <td key={c} className={changed?'changed':''} title={changed?'Now: '+(ctx.get(r,c).input||'(empty)'):undefined} style={{background:changed?undefined:look.style(r,c,x?.style??{}).bg}}>{x?.input}</td>})}</tr>)}</tbody></table></div></div>;
 }
 export type ImportWhere='sheets'|'replaceSheet'|'append'|'cell';
 export function ImportDialog({ctx,run,close}:{ctx:Ctx,run:(data:Imported[],where:ImportWhere)=>Promise<void>,close:()=>void}){

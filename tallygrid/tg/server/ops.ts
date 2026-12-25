@@ -9,6 +9,7 @@ import {shift,Shift,renameSheet,offset,colName,moved,movedSpan,moveBlock,shiftCe
 import {evaluator,compare,Err,Area} from '../shared/formula';
 import {FORMATS,CUSTOM,isPattern} from '../shared/format';
 import {patchMeta,covers,overlaps,Range} from '../shared/meta';
+import {styler,settle,compose,combine,addsSides} from '../shared/fmt';
 
 const int=z.number().int().min(0).max(1e9),sheet=z.string().uuid(),name=z.string().trim().min(1).max(50);
 const base={opId:z.string().uuid(),clientId:z.string().uuid(),baseRevision:int,epoch:z.string().max(64).optional()};
@@ -21,7 +22,7 @@ const style=z.object({
   font:z.enum(['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana']),size:z.number().int().min(6).max(96),
   format:z.union([z.enum(FORMATS),z.string().max(70).refine(s=>s.startsWith(CUSTOM)&&isPattern(s.slice(CUSTOM.length)))]),decimals:z.number().int().min(0).max(10),
   border:z.object({t:side,r:side,b:side,l:side}).partial().strict(),
-  note:z.string().max(2000),link:z.string().max(2000).regex(/^(https?:\/\/|mailto:)/i).or(z.literal('')),
+  own:z.boolean(),note:z.string().max(2000),link:z.string().max(2000).regex(/^(https?:\/\/|mailto:)/i).or(z.literal('')),
 }).partial().strict();
 const range=z.tuple([int,int,int,int]);
 const nullable=<T extends z.ZodType>(t:T)=>t.nullable();
@@ -43,6 +44,8 @@ const sheetPatch=z.object({
   charts:nullable(z.array(z.object({id:z.string().max(40),type:z.enum(['column','stacked','bar','line','area','pie','donut']),range,title:z.string().max(100),xTitle:z.string().max(60).optional(),yTitle:z.string().max(60).optional(),x:z.number().min(0).max(1e7),y:z.number().min(0).max(1e7),w:z.number().min(150).max(2000),h:z.number().min(100).max(2000),legend:z.boolean()})).max(30)),
   protect:nullable(z.array(z.object({range,label:z.string().max(100)})).max(100)),
   color:nullable(color),hidden:nullable(z.boolean()),
+  // Range formatting is written by the 'format' operation; a settings patch can only remove it.
+  fmt:z.null(),
 }).partial().strict();
 const docPatch=z.object({
   names:map(z.object({sheet,range})),
@@ -56,7 +59,8 @@ export const Op=z.discriminatedUnion('type',[
   z.object({...base,type:z.literal('axis.insert'),sheet,dim:z.enum(['r','c']),before:int,count:z.number().int().min(1).max(1000),after:z.boolean().optional()}),
   z.object({...base,type:z.literal('axis.move'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000),before:int,after:z.boolean().optional()}),
   z.object({...base,type:z.literal('cells.shift'),sheet,dim:z.enum(['r','c']),del:z.boolean(),range}),
-  z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000)}),
+  z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(5000)}),
+  z.object({...base,type:z.literal('format'),sheet,range,set:style.omit({own:true,note:true,link:true}).optional(),clear:z.boolean().optional()}),
   z.object({...base,type:z.literal('meta'),sheet,patch:sheetPatch}),
   z.object({...base,type:z.literal('doc.meta'),patch:docPatch}),
   z.object({...base,type:z.literal('rows.add'),sheet}),
@@ -112,6 +116,9 @@ export const writeCells=(t:Q,sheetId:string,list:Write[],revision:number,actor:s
    ON CONFLICT(sheet_id,row_id,col_id) DO UPDATE SET input=excluded.input,style=excluded.style,revision=excluded.revision,actor_id=excluded.actor_id`,
   [sheetId,JSON.stringify(list),revision,actor]);
 
+/** Restyle existing cells. Values, authors and revisions are left as they are. */
+const writeStyles=(t:Q,sheetId:string,list:{r:string,c:string,style:any}[])=>list.length?t.query(
+  'UPDATE cells SET style=x.style FROM jsonb_to_recordset($2::jsonb) AS x(r text,c text,style jsonb) WHERE cells.sheet_id=$1 AND cells.row_id=x.r AND cells.col_id=x.c',[sheetId,JSON.stringify(list)]):null;
 type Swap={key:string,was:{input:string,style:any},now:{input:string,style:any}};
 async function writeSwap(t:Q,list:Swap[],revision:number,actor:string){
   const by=new Map<string,Write[]>();
@@ -159,6 +166,9 @@ function shiftRanges(k:Shifted,meta:any,names:Record<string,any>){
   const one=(x:any)=>{const r=reref(x.range);return r?{...x,range:r}:null};
   const next={...meta},nextNames={...names};
   for(const key of['cond','valid','charts','protect'])if(next[key])next[key]=next[key].map(one).filter(Boolean);
+  // Formatting that reaches the last row or column keeps reaching it.
+  if(next.fmt)next.fmt=next.fmt.flatMap((x:any)=>{const y:any=one(x);if(!y)return[];
+    if(indexOf(k.rows,x.range[2])===size(k.rows)-1)y.range[2]=x.range[2];if(indexOf(k.cols,x.range[3])===size(k.cols)-1)y.range[3]=x.range[3];return[y]});
   for(const key of['filter','bands'])if(next[key]){const x=one(next[key]);if(x)next[key]=x;else delete next[key]}
   for(const[n,v]of Object.entries<any>(names))if(v.sheet===k.sheet){const x=one(v);if(x)nextNames[n]=x;else delete nextNames[n]}
   return{meta:next,names:nextNames};
@@ -171,6 +181,20 @@ async function rewrite(t:Q,doc:string,f:(input:string,sheetId:string)=>string){
   return changed;
 }
 type Ref={s:string,r:string,c:string,old:string,now:string};
+/** Rows the sheet shows now. */
+async function shownRows(t:Q,s:{id:string,layout:{rows:Axis},meta:any}){
+  const used=(await t.query("SELECT DISTINCT row_id FROM cells WHERE sheet_id=$1 AND input<>''",[s.id])).rows;
+  let highest=used.reduce((n:number,x:any)=>Math.max(n,indexOf(s.layout.rows,+x.row_id)),0);
+  for(const m of Object.values<number[]>(s.meta.merges??{}))highest=Math.max(highest,indexOf(s.layout.rows,m[2]));
+  return capacity(s.meta.rowCount,highest,size(s.layout.rows),s.meta.trimmed);
+}
+/** A layer covering a whole row or column of the sheet grows when the sheet does. */
+function stretch(meta:any,j:0|1,was:[number,number],now:[number,number]){
+  if(meta.fmt)meta.fmt=meta.fmt.map((l:any)=>{if(l.range[j]!==was[0]||l.range[j+2]!==was[1])return l;const range=[...l.range];range[j]=now[0];range[j+2]=now[1];return{...l,range}});
+}
+/** The settings without the row count, which is compared and restored on its own. */
+const content=({rowCount:_,trimmed:__,...meta}:any)=>meta;
+const rowState=(m:any)=>({rowCount:m.rowCount,trimmed:m.trimmed});
 const ids=(runs:[number,number][])=>new Set(runs.flatMap(([a,n])=>Array.from({length:n},(_,i)=>a+i)));
 
 async function run(t:Q,doc:string,actor:string,op:Op){
@@ -220,7 +244,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     for(const c of list){
       const prev=old.get(c.r+','+c.c);
       const input=c.input===undefined?prev?.input??'':fix(c.input);
-      const st=c.clear?{...c.style}:{...prev?.style,...c.style};
+      const st=c.clear?{...c.style,...(s.meta.fmt?.length&&{own:true})}:{...prev?.style,...c.style};
       if(c.input!==undefined&&prev&&Number(prev.revision)>op.baseRevision&&prev.actor_id!==actor&&prev.input!==input)replaced??=prev.input;
       // Strict rules hold for paste, fill and direct messages too. Cells left as they were are not re-checked.
       if(input!==(prev?.input??'')){const v=(s.meta.valid??[]).find((x:any)=>covers(s.layout,x.range,c.r,c.c));
@@ -237,9 +261,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const s=find(op.sheet),axis=s.layout.rows;
     const used=(await t.query("SELECT DISTINCT row_id FROM cells WHERE sheet_id=$1 AND (input<>'' OR style::text<>'{}')",[s.id])).rows;
     const highest=used.reduce((n:number,x:any)=>Math.max(n,indexOf(axis,+x.row_id)),-1);
-    const next=capacity(s.meta.rowCount,highest,size(axis))+ROW_BLOCK;
+    const next=(s.meta.trimmed?await shownRows(t,s):capacity(s.meta.rowCount,highest,size(axis)))+ROW_BLOCK;
     if(next>ROW_LIMIT)throw new Reject(`A sheet can have at most ${ROW_LIMIT.toLocaleString('en-US')} rows`);
-    if(next>size(axis))insert(axis,size(axis),next-size(axis));
+    if(next>size(axis)){const was:[number,number]=[idAt(axis,0),idAt(axis,size(axis)-1)];insert(axis,size(axis),next-size(axis));stretch(s.meta,0,was,[was[0],idAt(axis,size(axis)-1)])}
     await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify({...s.meta,rowCount:next})]);
     inverse={rows:{sheet:s.id,was:s.meta.rowCount??null,now:next}};
   }else if(op.type==='range.move'){
@@ -275,8 +299,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const old=new Map<string,any>((await contents(t,doc)).cells.map((x:any)=>[x.sheet_id+','+x.row_id+','+x.col_id,{input:x.input,style:x.style}]));
     const next=new Map(old),blank={input:'',style:{}};
     const key=(r:number,c:number)=>s.id+','+idAt(rows,r)+','+idAt(cols,c);
-    for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)next.set(key(r,c),blank);
-    for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)next.set(key(r+dr,c+dc),old.get(key(r,c))??blank);
+    const look=styler(s.layout,s.meta.fmt);
+    for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)next.set(key(r,c),Object.keys(look.under(r,c)).length?{input:'',style:{own:true}}:blank);
+    for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){const v=old.get(key(r,c))??blank;next.set(key(r+dr,c+dc),look.layered?{input:v.input,style:settle(look.style(r,c,v.style),look.under(r+dr,c+dc))}:v)}
     const label=s.name.toLowerCase();
     for(const[k,v]of next){const sid=k.split(',')[0],input=moveBlock(v.input,[r1,c1,r2,c2],dr,dc,n=>n===undefined?sid===s.id:n.toLowerCase()===label);if(input!==v.input)next.set(k,{...v,input})}
     const swap:Swap[]=[];
@@ -305,7 +330,8 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const value=evaluator({input,names,current:s.name,regex:false,used:n=>byName(n)?[size(byName(n)!.layout.rows)-1,size(byName(n)!.layout.cols)-1]:null});
     const keys=op.keys.map(k=>({c:at(s.layout.cols,k.c),asc:k.asc,bg:k.bg,color:k.color}));
     // A colour key puts matching rows first and keeps the other rows in their order.
-    const miss=(r:number,c:number,prop:'bg'|'color',want:string)=>data.get(s.id+','+idAt(s.layout.rows,r)+','+idAt(s.layout.cols,c))?.style?.[prop]===want?0:1;
+    const look=styler(s.layout,s.meta.fmt);
+    const miss=(r:number,c:number,prop:'bg'|'color',want:string)=>look.style(r,c,data.get(s.id+','+idAt(s.layout.rows,r)+','+idAt(s.layout.cols,c))?.style??{})[prop]===want?0:1;
     for(const k of keys)for(let r=r1;r<=r2;r++)if(/REGEX/i.test(input(r,k.c)))throw new Reject('A sort column using REGEX formulas cannot be sorted');
     // TODAY and NOW follow the spreadsheet's time zone. Nothing below awaits until the order is known.
     setClock(d.meta.timeZone);
@@ -324,8 +350,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       const to=r1+i;if(from===to)return;
       for(let col=c1;col<=c2;col++){
         const ci=idAt(s.layout.cols,col),src=data.get(s.id+','+idAt(s.layout.rows,from)+','+ci),dst=data.get(s.id+','+idAt(s.layout.rows,to)+','+ci);
-        if(!src&&!dst)continue;
-        writes.push({r:String(idAt(s.layout.rows,to)),c:String(ci),input:offset(src?.input??'',to-from,0),style:src?.style??{}});
+        // A blank cell still moves if range formatting makes it look different from its new place.
+        if(!src&&!dst&&canon(look.under(from,col))===canon(look.under(to,col)))continue;
+        writes.push({r:String(idAt(s.layout.rows,to)),c:String(ci),input:offset(src?.input??'',to-from,0),style:look.layered?settle(look.style(from,col,src?.style??{}),look.under(to,col)):src?.style??{}});
         before.push({input:dst?.input??'',style:dst?.style??{}});
       }
     });
@@ -378,6 +405,17 @@ async function run(t:Q,doc:string,actor:string,op:Op){
         for(const[i,s]of[...sheets].sort((a,b)=>rank(a.id)-rank(b.id)).entries())await t.query('UPDATE sheets SET position=$2 WHERE id=$1',[s.id,'a'+String(i).padStart(4,'0')]);
         inverse={sheetOp:{kind:'moved',order:sheets.map(s=>s.id)}};
       }
+    }else if(x?.inverse.format){
+      const{sheet:sid,was,now,cells}=x.inverse.format,s=find(sid);
+      if(canon(s.meta.fmt??null)!==canon(now))throw new Reject('Cannot undo: the formatting has changed since');
+      if(!owner&&s.meta.protect?.length)throw new Reject('This sheet has protected ranges. Only the owner can undo that.');
+      const cur=await readCells(t,s.id,cells);
+      // Cells restyled since are left alone; typed values are never touched.
+      const back=cells.filter((e:any)=>canon(cur.get(e.r+','+e.c)?.style)===canon(e.now));
+      await writeStyles(t,s.id,back.map((e:any)=>({r:e.r,c:e.c,style:e.was})));
+      const meta={...s.meta};if(was===null)delete meta.fmt;else meta.fmt=was;
+      await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(meta)]);
+      inverse={format:{sheet:sid,was:now,now:was,cells:back.map((e:any)=>({r:e.r,c:e.c,was:e.now,now:e.was}))}};
     }else if(x?.inverse.rows){
       const{sheet:sid,was,now}=x.inverse.rows,s=find(sid);
       if((s.meta.rowCount??null)!==now)throw new Reject('Cannot undo: the row count has changed since');
@@ -411,12 +449,14 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       }
     }else if(x?.inverse.struct){
       const{struct:{sheet:sid,dim,before,after},shifts:done,refs}=x.inverse,s=find(sid),axis=dim==='r'?s.layout.rows:s.layout.cols;
-      const names=d.meta.names??{},metaMoved=canon(before.meta)!==canon(after.meta),namesMoved=canon(before.names)!==canon(after.names);
-      if(canon(axis.runs)!==canon(after.runs)||(metaMoved&&canon(s.meta)!==canon(after.meta))||(namesMoved&&canon(names)!==canon(after.names)))throw new Reject('Cannot undo: the sheet has changed since');
+      const names=d.meta.names??{},metaMoved=canon(content(before.meta))!==canon(content(after.meta)),namesMoved=canon(before.names)!==canon(after.names);
+      if(canon(axis.runs)!==canon(after.runs)||(metaMoved&&canon(content(s.meta))!==canon(content(after.meta)))||(namesMoved&&canon(names)!==canon(after.names)))throw new Reject('Cannot undo: the sheet has changed since');
       const kept=ids(before.runs),gone=[...ids(after.runs)].filter(i=>!kept.has(i)).map(String);
       if(gone.length&&(await t.query(`SELECT 1 FROM cells WHERE sheet_id=$1 AND ${dim==='r'?'row_id':'col_id'} IN (SELECT jsonb_array_elements_text($2::jsonb)) AND input<>'' AND revision>$3 AND actor_id IS DISTINCT FROM $4 LIMIT 1`,[s.id,JSON.stringify(gone),x.revision,x.type==='undo'?actor:null])).rows[0])throw new Reject('Cannot undo: something has been typed there since');
       axis.runs=before.runs;
-      await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify(metaMoved?before.meta:s.meta)]);
+      // The row count goes back only if nobody has changed it since.
+      const count=canon(rowState(s.meta))===canon(rowState(after.meta))?rowState(before.meta):rowState(s.meta);
+      await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify({...content(metaMoved?before.meta:s.meta),...count})]);
       if(namesMoved)await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names:before.names})]);
       const shifts:Shift[]=[...done as Shift[]].reverse().map((h):Shift=>'len' in h?{dim:h.dim,at:h.to,len:h.len,to:h.at}:{...h,n:h.n===1?-1:1}),label=s.name.toLowerCase();
       const exact=new Map((refs as Ref[]).map(f=>[f.s+','+f.r+','+f.c,f]));
@@ -480,17 +520,31 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       else next.set(key,{input:fix(x.input,x.sheet_id),style:x.style});
     }
     if(moving.length>100000)throw new Reject('Too many cells would move at once');
+    const block:Shifted={...k,sheet:s.id,rows:structuredClone(rows),cols:structuredClone(cols)};
+    const names=d.meta.names??{},after=shiftRanges(block,s.meta,names);
+    const from=styler(s.layout,s.meta.fmt),onto=styler(s.layout,after.meta.fmt);
+    if(from.layered){
+      // Blank cells near the edge of a formatted range have to carry its look too.
+      const axis=down?rows:cols,j=down?0:1;
+      const edges=(s.meta.fmt as any[]).flatMap(l=>{const a=indexOf(axis,l.range[j]),b=indexOf(axis,l.range[j+2]);return[a,b<limit-1?b+1:0]});
+      const end=Math.min(limit,edges.reduce((a,b)=>Math.max(a,b),0)+n+1),first=down?c1:r1,last=down?c2:r2;
+      if((end-start)*(last-first+1)>100000)throw new Reject('Too many formatted cells would move at once');
+      const stored=new Set(moving.map(([r,c])=>r+','+c));
+      for(let i=start;i<end;i++)for(let lane=first;lane<=last;lane++){
+        const r=down?i:lane,c=down?lane:i;
+        if(!stored.has(r+','+c))moving.push([r,c,{input:'',style:{}}]);
+      }
+    }
     for(const[r,c,v]of moving){
       const i=down?r:c;if(op.del&&i<start+n)continue;
       const j=i+k.sign*n;
       if(j>=limit){if(v.input!==''||v.style?.note||v.style?.link)throw new Reject('That would push data off the sheet. Add rows or columns first.');continue}
-      next.set(s.id+','+idAt(rows,down?j:r)+','+idAt(cols,down?c:j),{input:fix(v.input,s.id),style:v.style});
+      const y=down?j:r,z=down?c:j;
+      next.set(s.id+','+idAt(rows,y)+','+idAt(cols,z),{input:fix(v.input,s.id),style:from.layered||onto.layered?settle(from.style(r,c,v.style),onto.under(y,z)):v.style});
     }
     const blank={input:'',style:{}},swap:Swap[]=[];
     for(const[key,v]of next){const was=old.get(key)??blank;if(canon(was)!==canon(v))swap.push({key,was,now:v})}
     await writeSwap(t,swap,revision,actor);
-    const block:Shifted={...k,sheet:s.id,rows:structuredClone(rows),cols:structuredClone(cols)};
-    const names=d.meta.names??{},after=shiftRanges(block,s.meta,names);
     keepsRules({layout:s.layout,meta:after.meta},swap.filter(e=>e.key.startsWith(s.id+',')).map(e=>{const[,r,c]=e.key.split(',');return{r:+r,c:+c,input:e.now.input,was:e.was.input}}));
     const ranges:{name:boolean,key:string,was:any,now:any}[]=[];
     for(const[name,a,b]of[[false,s.meta,after.meta],[true,names,after.names]]as const)
@@ -526,7 +580,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       if(!whole&&!(apart&&moved(b,m)-moved(a,m)===b-a))throw new Reject('Moving these would split merged cells. Unmerge them first.');
     }
     for(const p of s.meta.protect??[]){const[a,b]=note(p.range),[x,y]=movedSpan(a,b,m);if(!owner&&((a<at+len&&b>=at)||x!==a||y!==b))throw new Reject('That range is protected. Only the owner can move it.')}
-    for(const key of['cond','valid','charts'])for(const x of s.meta[key]??[])note(x.range);
+    for(const key of['cond','valid','charts','fmt'])for(const x of s.meta[key]??[])note(x.range);
     for(const key of['filter','bands'])if(s.meta[key])note(s.meta[key].range);
     for(const v of Object.values<any>(d.meta.names??{}))if(v.sheet===s.id)note(v.range);
     for(const g of s.meta.groups??[])if(g.dim===op.dim)note(g.range);
@@ -545,7 +599,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       if(at<0)throw new Reject('The insertion point was deleted');
       if(op.after)at++;
       if(size(axis)+op.count>(op.dim==='r'?200000:702))throw new Reject('Sheet size limit reached');
-      insert(axis,at,op.count);for(let i=0;i<op.count;i++)shifts.push({dim:op.dim,at,n:1});
+      const j=op.dim==='r'?0:1,was:[number,number]=[idAt(axis,0),idAt(axis,size(axis)-1)];
+      if(op.dim==='r'&&s.meta.trimmed)s.meta.rowCount=await shownRows(t,s)+op.count;
+      insert(axis,at,op.count);stretch(s.meta,j,was,[idAt(axis,0),idAt(axis,size(axis)-1)]);for(let i=0;i<op.count;i++)shifts.push({dim:op.dim,at,n:1});
     }else{
       const j=op.dim==='r'?0:1,doomed=new Set(op.ids);
       if(!owner)for(const p of s.meta.protect??[]){
@@ -561,8 +617,13 @@ async function run(t:Q,doc:string,actor:string,op:Op){
         const out=[...r];out[j]=idAt(axis,lo);out[j+2]=idAt(axis,hi);return out;
       };
       const meta=s.meta;
+      if(op.dim==='r'){
+        // The sheet gets shorter by the rows removed from view.
+        const shown=await shownRows(t,s),cut=[...doomed].filter(id=>{const i=indexOf(axis,id);return i>=0&&i<shown}).length;
+        meta.rowCount=Math.max(1,shown-cut);meta.trimmed=true;
+      }
       for(const[k,v]of Object.entries<any>(meta.merges??{})){const x=trim(v);if(!x||(x[0]===x[2]&&x[1]===x[3]))delete meta.merges[k];else meta.merges[k]=x}
-      for(const key of['cond','valid','charts','protect'])if(meta[key])meta[key]=meta[key].flatMap((x:any)=>{const r=trim(x.range);return r?[{...x,range:r}]:[]});
+      for(const key of['cond','valid','charts','protect','fmt'])if(meta[key])meta[key]=meta[key].flatMap((x:any)=>{const r=trim(x.range);return r?[{...x,range:r}]:[]});
       if(meta.groups)meta.groups=meta.groups.flatMap((g:any)=>{if(g.dim!==op.dim)return[g];const r=trim(g.range);return r?[{...g,range:r}]:[]});
       for(const key of['filter','bands'])if(meta[key]){const r=trim(meta[key].range);if(r)meta[key].range=r;else delete meta[key]}
       for(const[k,v]of Object.entries<any>(d.meta.names??{}))if(v.sheet===s.id){const x=trim(v.range);if(x)v.range=x;else delete d.meta.names[k]}
@@ -577,6 +638,32 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const refs=await rewrite(t,doc,(input,sid)=>shifts.reduce((x,sh)=>shift(x,sh,q=>q===undefined?sid===s.id:q.toLowerCase()===label),input));
     inverse={shifts,struct:{sheet:s.id,dim:op.dim,before,after:state()},refs};
 
+  }else if(op.type==='format'){
+    const s=find(op.sheet),{rows,cols}=s.layout;
+    const area:Range=[indexOf(rows,op.range[0]),indexOf(cols,op.range[1]),indexOf(rows,op.range[2]),indexOf(cols,op.range[3])];
+    if(area.some(v=>v<0)||area[2]<area[0]||area[3]<area[1])throw new Reject('Those cells have changed. Try again.');
+    const set=op.set??{};
+    if(!op.clear&&!Object.keys(set).length)throw new Reject('There is no formatting to apply');
+    if(!owner&&(s.meta.protect??[]).some((p:any)=>overlaps(area,[indexOf(rows,p.range[0]),indexOf(cols,p.range[1]),indexOf(rows,p.range[2]),indexOf(cols,p.range[3])])))throw new Reject('That range is protected. Only the owner can edit it.');
+    // Only cells that already exist are touched; the layer covers the blank ones.
+    const stored=(await t.query("SELECT row_id,col_id,style FROM cells WHERE sheet_id=$1 AND style::text<>'{}'",[s.id])).rows;
+    const changed:{r:string,c:string,was:any,now:any}[]=[];
+    for(const x of stored){
+      const r=indexOf(rows,+x.row_id),c=indexOf(cols,+x.col_id);
+      if(r<area[0]||r>area[2]||c<area[1]||c>area[3])continue;
+      const now=op.clear?Object.fromEntries(Object.entries(x.style).filter(([k])=>k==='note'||k==='link'))
+        :x.style.own?combine(x.style,set):Object.fromEntries(Object.entries(x.style).filter(([k])=>!(k in set)));
+      // A cell with its own border keeps those sides when more are added.
+      if(!op.clear&&!x.style.own&&addsSides(set)&&x.style.border)(now as any).border={...x.style.border,...set.border};
+      if(canon(x.style)!==canon(now))changed.push({r:x.row_id,c:x.col_id,was:x.style,now});
+    }
+    if(changed.length>300000)throw new Reject('Too many formatted cells to change at once. Format a smaller range.');
+    await writeStyles(t,s.id,changed.map(e=>({r:e.r,c:e.c,style:e.now})));
+    const fmt=compose(s.layout,s.meta.fmt??[],op.range,op.clear?{clear:true}:{set});
+    if(fmt.length>500)throw new Reject('This sheet has too many separate formatting ranges. Format the whole sheet or clear some formatting.');
+    const meta={...s.meta};if(fmt.length)meta.fmt=fmt;else delete meta.fmt;
+    await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(meta)]);
+    inverse={format:{sheet:s.id,was:s.meta.fmt??null,now:meta.fmt??null,cells:changed}};
   }else if(op.type==='sheet.add'){
     if(sheets.length>=50)throw new Reject('Sheet limit reached');
     const id=randomUUID();inverse={sheetOp:{kind:'created',id}};

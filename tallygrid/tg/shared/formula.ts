@@ -1,5 +1,5 @@
 /** Formula parser and evaluator. Formulas are parsed to a tree and walked; nothing is ever passed to eval. */
-import {colIndex,sheetName} from './refs';
+import {colIndex,sheetName,colName as columnName,quoteSheet} from './refs';
 import {parseDate,toSerial,fromSerial,formatValue,isoDate,wallClock} from './format';
 export {colName} from './refs';
 export class Err{constructor(public code:string){}}
@@ -246,10 +246,129 @@ const F:Record<string,Fn>={
   UNIQUE:a=>{const seen=new Set<string>();return mat(a[0]).filter(r=>{const k=JSON.stringify(r.map(x=>x instanceof Err?x.code:typeof x==='string'?x.toLowerCase():x));return seen.has(k)?false:!!seen.add(k)})},
   SEQUENCE:a=>{const r=Math.trunc(num(a[0])),c=Math.trunc(tail(a,1,1)),s=tail(a,2,1),d=tail(a,3,1);if(r<1||c<1||r*c>50000)throw new Err('#VALUE!');return Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>s+d*(i*c+j)))},
 };
+
+/* ---------- further Google Sheets functions ---------- */
+/** Registers a function with its argument count checked. */
+const def=(name:string,min:number,max:number,fn:Fn)=>{F[name]=a=>{if(a.length<min||a.length>max)throw new Err('#N/A');return fn(a)}};
+const bad=()=>new Err('#NUM!');
+const whole=(v:Res,min=0)=>{const n=Math.trunc(num(v));if(n<min)throw bad();return n};
+const sorted=(v:Res)=>{const n=nums([v]).sort((x,y)=>x-y);if(!n.length)throw bad();return n};
+const percentile=(v:Res,k:number)=>{const n=sorted(v);if(k<0||k>1)throw bad();const at=k*(n.length-1),i=Math.floor(at);return n[i]+(at-i)*((n[i+1]??n[i])-n[i])};
+/** Number pairs from two ranges of the same size; a pair with a non-number is skipped. */
+const pairs=(ys:Res,xs:Res)=>{const y=flat(ys),x=flat(xs);if(y.length!==x.length)throw na();const out:[number,number][]=[];for(let i=0;i<x.length;i++){const a=x[i],b=y[i];if(a instanceof Err)throw a;if(b instanceof Err)throw b;if(typeof a==='number'&&typeof b==='number')out.push([a,b])}if(out.length<2)throw new Err('#DIV/0!');return out};
+const regress=(ys:Res,xs:Res)=>{const p=pairs(ys,xs),mx=mean(p.map(v=>v[0])),my=mean(p.map(v=>v[1]));let xx=0,yy=0,xy=0;for(const[x,y]of p){xx+=(x-mx)**2;yy+=(y-my)**2;xy+=(x-mx)*(y-my)}if(!xx)throw new Err('#DIV/0!');return{mx,my,xx,yy,xy}};
+const divide=(a:number,b:number)=>{if(!b)throw new Err('#DIV/0!');return a/b};
+const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;
+const choose=(n:number,k:number)=>{if(k>n)throw bad();let out=1;for(let i=1;i<=Math.min(k,n-k);i++){out=out*(n-i+1)/i;if(!Number.isFinite(out))throw bad()}return Math.round(out)};
+/* Money: outgoing amounts are negative, as in Google Sheets. */
+const future=(r:number,n:number,pmt:number,pv:number,type:number)=>r?-(pv*(1+r)**n+pmt*(1+r*type)*((1+r)**n-1)/r):-(pv+pmt*n);
+const payment=(r:number,n:number,pv:number,fv:number,type:number)=>{if(!n)throw bad();return r?-(r*(pv*(1+r)**n+fv))/((1+r*type)*((1+r)**n-1)):-(pv+fv)/n};
+const interest=(a:Res[])=>{const r=num(a[0]),per=num(a[1]),n=num(a[2]),pv=num(a[3]),type=tail(a,5,0)?1:0;if(per<1||per>n)throw bad();
+  const pmt=payment(r,n,pv,tail(a,4,0),type);return{pmt,part:type?(per<2?0:(future(r,per-2,pmt,pv,1)-pmt)*r):future(r,per-1,pmt,pv,0)*r}};
+function root(f:(x:number)=>number,guess:number){
+  let x=guess;
+  for(let i=0;i<100;i++){
+    const y=f(x);if(Math.abs(y)<1e-9)return x;
+    let next=x-y/((f(x+1e-7)-y)/1e-7);
+    if(!Number.isFinite(next))break;
+    if(next<=-1)next=(x-1)/2;
+    if(Math.abs(next-x)<1e-11)return next;
+    x=next;
+  }
+  throw bad();
+}
+const column=(v:Item[]):Mat=>{if(!v.length)throw na();return v.map(x=>[x])};
+const pad=(m:Mat,width:number):Mat=>m.map(r=>Array.from({length:width},(_,i)=>i<r.length?r[i]:new Err('#N/A')));
+const stack=(a:Res[]):Mat=>{const all=a.map(mat),width=Math.max(...all.map(m=>m[0]?.length??0));return all.flatMap(m=>pad(m,width))};
+const chosen=(a:Res[],size:number)=>a.slice(1).flatMap(flat).map(v=>{const i=Math.trunc(num(v)),at=i<0?size+i:i-1;if(!i||at<0||at>=size)throw new Err('#VALUE!');return at});
+const day=(v:Res)=>Math.floor(num(v));
+const many=255;
+
+for(const[name,f]of Object.entries({SIN:Math.sin,COS:Math.cos,TAN:Math.tan,ASIN:Math.asin,ACOS:Math.acos,ATAN:Math.atan,SINH:Math.sinh,COSH:Math.cosh,TANH:Math.tanh}))def(name,1,1,a=>fin(f(num(a[0]))));
+def('ATAN2',2,2,a=>{const x=num(a[0]),y=num(a[1]);if(!x&&!y)throw new Err('#DIV/0!');return Math.atan2(y,x)});
+def('RADIANS',1,1,a=>num(a[0])*Math.PI/180);def('DEGREES',1,1,a=>num(a[0])*180/Math.PI);def('SQRTPI',1,1,a=>fin(Math.sqrt(num(a[0])*Math.PI)));
+def('FACT',1,1,a=>{const n=whole(a[0]);if(n>170)throw bad();let out=1;for(let i=2;i<=n;i++)out*=i;return out});
+def('COMBIN',2,2,a=>choose(whole(a[0]),whole(a[1])));
+def('PERMUT',2,2,a=>{const n=whole(a[0]),k=whole(a[1]);if(k>n)throw bad();let out=1;for(let i=0;i<k;i++){out*=n-i;if(!Number.isFinite(out))throw bad()}return out});
+def('GCD',1,many,a=>nums(a).reduce((x,y)=>{if(y<0)throw bad();return gcd(x,Math.trunc(y))},0));
+def('LCM',1,many,a=>nums(a).reduce((x,y)=>{if(y<0)throw bad();const n=Math.trunc(y);return n&&x?x/gcd(x,n)*n:0},1));
+def('MROUND',2,2,a=>{const v=num(a[0]),m=num(a[1]);if(v*m<0)throw bad();return m?clean(Math.round(v/m)*m):0});
+def('EVEN',1,1,a=>{const x=num(a[0]);return Math.sign(x)*Math.ceil(Math.abs(x)/2)*2});
+def('ODD',1,1,a=>{const x=num(a[0]);return(x<0?-1:1)*(Math.ceil((Math.abs(x)+1)/2)*2-1)});
+
+def('GEOMEAN',1,many,a=>{const n=nums(a);if(!n.length||n.some(x=>x<=0))throw bad();return Math.exp(mean(n.map(Math.log)))});
+def('HARMEAN',1,many,a=>{const n=nums(a);if(!n.length||n.some(x=>x<=0))throw bad();return n.length/sum(n.map(x=>1/x))});
+def('PERCENTILE',2,2,a=>percentile(a[0],num(a[1])));
+def('QUARTILE',2,2,a=>{const q=whole(a[1]);if(q>4)throw bad();return percentile(a[0],q/4)});
+def('AVEDEV',1,many,a=>{const n=nums(a),m=mean(n);return mean(n.map(x=>Math.abs(x-m)))});
+def('DEVSQ',1,many,a=>{const n=nums(a),m=mean(n);return sum(n.map(x=>(x-m)**2))});
+def('CORREL',2,2,a=>{const{xx,yy,xy}=regress(a[0],a[1]);return divide(xy,Math.sqrt(xx*yy))});
+def('RSQ',2,2,a=>{const{xx,yy,xy}=regress(a[0],a[1]);return divide(xy*xy,xx*yy)});
+def('SLOPE',2,2,a=>{const{xx,xy}=regress(a[0],a[1]);return xy/xx});
+def('INTERCEPT',2,2,a=>{const{mx,my,xx,xy}=regress(a[0],a[1]);return my-xy/xx*mx});
+def('FORECAST',3,3,a=>{const{mx,my,xx,xy}=regress(a[1],a[2]);return my+xy/xx*(num(a[0])-mx)});
+def('AVERAGE.WEIGHTED',2,many,a=>{if(a.length%2)throw na();let top=0,weight=0;for(let i=0;i<a.length;i+=2){const v=flat(a[i]),w=flat(a[i+1]);if(v.length!==w.length)throw new Err('#VALUE!');v.forEach((x,j)=>{const k=w[j];if(x instanceof Err)throw x;if(k instanceof Err)throw k;if(typeof x==='number'&&typeof k==='number'){if(k<0)throw bad();top+=x*k;weight+=k}})}return divide(top,weight)});
+def('COUNTUNIQUEIFS',3,many,a=>{const ok=matches(a.slice(1)),v=flat(a[0]);if(v.length!==ok.length)throw new Err('#VALUE!');return new Set(v.filter((x,i)=>ok[i]&&x!=='').map(x=>typeof x+':'+String(x))).size});
+for(const[alias,name]of[['STDEV.S','STDEV'],['STDEV.P','STDEVP'],['VAR.S','VAR'],['VAR.P','VARP'],['MODE.SNGL','MODE']])F[alias]=F[name];
+
+def('PMT',3,5,a=>payment(num(a[0]),num(a[1]),num(a[2]),tail(a,3,0),tail(a,4,0)?1:0));
+def('FV',3,5,a=>future(num(a[0]),num(a[1]),num(a[2]),tail(a,3,0),tail(a,4,0)?1:0));
+def('PV',3,5,a=>{const r=num(a[0]),n=num(a[1]),pmt=num(a[2]),fv=tail(a,3,0),type=tail(a,4,0)?1:0;return r?-(fv+pmt*(1+r*type)*((1+r)**n-1)/r)/(1+r)**n:-(fv+pmt*n)});
+def('NPER',3,5,a=>{const r=num(a[0]),pmt=num(a[1]),pv=num(a[2]),fv=tail(a,3,0),type=tail(a,4,0)?1:0;if(!r)return divide(-(pv+fv),pmt);const k=pmt*(1+r*type);return fin(Math.log((k-fv*r)/(k+pv*r))/Math.log(1+r))});
+def('RATE',3,6,a=>{const n=num(a[0]),pmt=num(a[1]),pv=num(a[2]),fv=tail(a,3,0),type=tail(a,4,0)?1:0;return root(r=>r?pv*(1+r)**n+pmt*(1+r*type)*((1+r)**n-1)/r+fv:pv+pmt*n+fv,tail(a,5,0.1))});
+def('IPMT',4,6,a=>interest(a).part);
+def('PPMT',4,6,a=>{const{pmt,part}=interest(a);return pmt-part});
+def('NPV',2,many,a=>{const r=num(a[0]);return fin(nums(a.slice(1)).reduce((t,v,i)=>t+v/(1+r)**(i+1),0))});
+def('IRR',1,2,a=>{const n=nums([a[0]]);if(!n.some(x=>x>0)||!n.some(x=>x<0))throw bad();return root(r=>n.reduce((t,v,i)=>t+v/(1+r)**i,0),tail(a,1,0.1))});
+
+def('TRUE',0,0,()=>true);def('FALSE',0,0,()=>false);
+def('N',1,1,a=>{const v=scalar(a[0]);return typeof v==='string'?0:Number(v)});
+def('T',1,1,a=>{const v=scalar(a[0]);return typeof v==='string'?v:''});
+def('TYPE',1,1,a=>{if(isMat(a[0])&&(a[0].length>1||a[0][0].length>1))return 64;const v=scalar(a[0]);return typeof v==='number'?1:typeof v==='string'?2:4});
+def('ISNONTEXT',1,1,a=>{const v=scalar(a[0]);return typeof v!=='string'||v===''});
+def('ISEMAIL',1,1,a=>/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(str(a[0])));
+def('ISURL',1,1,a=>/^(https?:\/\/)?[^\s\/.]+(\.[^\s\/.]+)+(\/\S*)?$/i.test(str(a[0])));
+def('CLEAN',1,1,a=>str(a[0]).replace(/[\x00-\x1f]/g,''));
+def('ENCODEURL',1,1,a=>short(encodeURIComponent(str(a[0]))));
+F.UNICHAR=F.CHAR;F.UNICODE=F.CODE;
+const fixed=(n:number,d:number,commas:boolean)=>{if(d>20)throw bad();return places(n,d,Math.round).toLocaleString('en-US',{minimumFractionDigits:Math.max(0,d),maximumFractionDigits:Math.max(0,d),useGrouping:commas})};
+def('FIXED',1,3,a=>fixed(num(a[0]),Math.trunc(tail(a,1,2)),!(a[2]!==undefined&&bool(a[2]))));
+def('DOLLAR',1,2,a=>{const n=num(a[0]);return(n<0?'-$':'$')+fixed(Math.abs(n),Math.trunc(tail(a,1,2)),true)});
+def('ROMAN',1,1,a=>{let n=whole(a[0],1);if(n>3999)throw new Err('#VALUE!');let out='';for(const[v,s]of[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]as const)while(n>=v){out+=s;n-=v}return out});
+def('BASE',2,3,a=>{const n=whole(a[0]),b=whole(a[1],2),len=Math.trunc(tail(a,2,0));if(b>36||len>255)throw bad();return n.toString(b).toUpperCase().padStart(len,'0')});
+def('DECIMAL',2,2,a=>{const s=str(a[0]).trim().toLowerCase(),b=whole(a[1],2);if(b>36)throw bad();let out=0;for(const ch of s){const d=parseInt(ch,b);if(Number.isNaN(d))throw bad();out=out*b+d}return out});
+
+def('ADDRESS',2,5,a=>{const r=whole(a[0],1),c=whole(a[1],1),kind=Math.trunc(tail(a,2,1));if(a[3]!==undefined&&a[3]!==EMPTY&&!bool(a[3]))throw new Err('#VALUE!');if(kind<1||kind>4||c>18278)throw new Err('#VALUE!');
+  const sheet=a[4]===undefined?'':str(a[4]);return(sheet?quoteSheet(sheet)+'!':'')+(kind===1||kind===3?'$':'')+columnName(c-1)+(kind<3?'$':'')+r});
+def('LOOKUP',2,3,a=>{const m=mat(a[1]),key=scalar(a[0]),across=(m[0]?.length??0)>m.length;
+  if(a[2]!==undefined){const i=find(m.flat(),key,1),out=flat(a[2]);if(i<0||i>=out.length)throw na();return out[i]}
+  const i=find(across?m[0]:m.map(r=>r[0]),key,1);if(i<0)throw na();return across?m[m.length-1][i]:m[i][m[i].length-1]});
+
+def('WORKDAY',2,3,a=>{let d=day(a[0]),left=Math.trunc(num(a[1]));if(Math.abs(left)>100000)throw bad();const off=new Set(a[2]===undefined?[]:nums([a[2]]).map(Math.floor)),step=Math.sign(left);
+  while(left){d+=step;const w=fromSerial(d).getUTCDay();if(w&&w<6&&!off.has(d))left-=step}return d});
+def('WEEKNUM',1,2,a=>{const d=day(a[0]),type=Math.trunc(tail(a,1,1));if(type!==1&&type!==2)throw bad();const jan=day(ymd(fromSerial(d).getUTCFullYear(),1,1));return Math.floor((d-jan+(fromSerial(jan).getUTCDay()-(type-1)+7)%7)/7)+1});
+def('ISOWEEKNUM',1,1,a=>{const d=day(a[0]),thursday=d-(fromSerial(d).getUTCDay()+6)%7+3;return Math.floor((thursday-day(ymd(fromSerial(thursday).getUTCFullYear(),1,1)))/7)+1});
+def('YEARFRAC',2,3,a=>{let s=day(a[0]),e=day(a[1]);const basis=Math.trunc(tail(a,2,0));if(s>e)[s,e]=[e,s];
+  if(basis===2)return(e-s)/360;if(basis===3)return(e-s)/365;if(basis!==0&&basis!==4)throw bad();
+  const x=fromSerial(s),y=fromSerial(e),d1=Math.min(30,x.getUTCDate()),d2=basis===4||d1===30?Math.min(30,y.getUTCDate()):y.getUTCDate();
+  return((y.getUTCFullYear()-x.getUTCFullYear())*360+(y.getUTCMonth()-x.getUTCMonth())*30+d2-d1)/360});
+
+def('FLATTEN',1,many,a=>column(a.flatMap(flat)));
+def('TOCOL',1,1,a=>column(flat(a[0])));
+def('TOROW',1,1,a=>[flat(a[0])]);
+def('VSTACK',1,many,a=>stack(a));
+def('HSTACK',1,many,a=>transpose(stack(a.map(x=>transpose(mat(x))))));
+def('CHOOSECOLS',2,many,a=>{const m=mat(a[0]),cols=chosen(a,m[0]?.length??0);return m.map(r=>cols.map(i=>r[i]))});
+def('CHOOSEROWS',2,many,a=>{const m=mat(a[0]);return chosen(a,m.length).map(i=>m[i])});
+def('ARRAY_CONSTRAIN',3,3,a=>{const h=whole(a[1],1),w=whole(a[2],1);return mat(a[0]).slice(0,h).map(r=>r.slice(0,w))});
+def('MMULT',2,2,a=>{const x=mat(a[0]),y=mat(a[1]);if((x[0]?.length??0)!==y.length)throw new Err('#VALUE!');if(x.length*(y[0]?.length??0)*y.length>5e6)throw new Err('#REF!');
+  const n=(v:Item)=>{if(v instanceof Err)throw v;if(typeof v!=='number')throw new Err('#VALUE!');return v};
+  return x.map(r=>y[0].map((_,j)=>r.reduce<number>((t,v,k)=>t+n(v)*n(y[k][j]),0)))});
+
 const LAZY=['IF','IFS','IFERROR','IFNA','SWITCH','CHOOSE','ARRAYFORMULA','ISERROR','ISERR','ISNA','ROW','COLUMN'];
 export const FUNCTION_NAMES=[...Object.keys(F),...LAZY].sort();
-const SPILLS=/\b(FILTER|SORT|UNIQUE|TRANSPOSE|SPLIT|ARRAYFORMULA|SEQUENCE|REGEXEXTRACT|INDEX|XLOOKUP)\s*\(|^=\s*\{|^=[^(]*:/i;
-const DATE_FNS:Record<string,'date'|'datetime'|'time'>={TODAY:'date',DATE:'date',EOMONTH:'date',EDATE:'date',DATEVALUE:'date',NOW:'datetime',TIME:'time'};
+const SPILLS=/\b(FILTER|SORT|UNIQUE|TRANSPOSE|SPLIT|ARRAYFORMULA|SEQUENCE|REGEXEXTRACT|INDEX|XLOOKUP|LOOKUP|FLATTEN|TOCOL|TOROW|VSTACK|HSTACK|CHOOSECOLS|CHOOSEROWS|ARRAY_CONSTRAIN|MMULT)\s*\(|^=\s*\{|^=[^(]*:/i;
+const DATE_FNS:Record<string,'date'|'datetime'|'time'>={TODAY:'date',DATE:'date',EOMONTH:'date',EDATE:'date',DATEVALUE:'date',NOW:'datetime',TIME:'time',WORKDAY:'date'};
 
 export type Book={
   /** Raw input of a cell; `sheet` undefined means the sheet being shown. */
@@ -375,7 +494,7 @@ export function evaluator(source:Book|Book['input'],opts:Omit<Book,'input'>={}){
       case'ROW':case'COLUMN':{const a=args[0];if(a?.t!=='ref')throw new Err('#VALUE!');return(f==='ROW'?a.a.r1:a.a.c1)+1}
     }
     if(!Object.hasOwn(F,f))throw new Err('#NAME?');
-    if(!args.length&&!['PI','RAND','TODAY','NOW','NA'].includes(f))throw new Err('#N/A');
+    if(!args.length&&!['PI','RAND','TODAY','NOW','NA','TRUE','FALSE'].includes(f))throw new Err('#N/A');
     const inner=arrays||f==='FILTER'||f==='SORT'||f==='SUMPRODUCT';
     regexAllowed=book.regex!==false;
     const out=F[f](args.map(a=>run(a,inner)));

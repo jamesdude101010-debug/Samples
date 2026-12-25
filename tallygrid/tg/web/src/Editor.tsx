@@ -12,6 +12,8 @@ import {uuid} from './uuid';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import * as I from 'lucide-react';
 import {useDoc,Cell,Sheet} from './sync';
+import {isSpecial} from './store';
+import {styler} from '../../shared/fmt';
 import {Grid,CellView,HW,HH} from './Grid';
 import {Drop,List,Popup,Item,flatten} from './Menu';
 import {api} from './api';
@@ -34,8 +36,8 @@ const NUMBER_FORMATS:[string,string,string?][]=[['auto','Automatic'],['plain','P
 const FUNCTION_GROUPS:[string,string[]][]=[
   ['Common',['SUM','AVERAGE','COUNT','MAX','MIN']],['Lookup',['VLOOKUP','HLOOKUP','XLOOKUP','INDEX','MATCH','CHOOSE']],['Logical',['IF','IFS','IFERROR','IFNA','AND','OR','NOT','SWITCH']],
   ['Maths',['ROUND','ABS','MOD','POWER','SQRT','SUMIF','SUMIFS','SUMPRODUCT','PRODUCT']],['Statistical',['COUNTA','COUNTIF','COUNTIFS','MEDIAN','STDEV','VAR','LARGE','SMALL','RANK']],
-  ['Text',['CONCATENATE','TEXTJOIN','SPLIT','LEFT','RIGHT','MID','LEN','TRIM','UPPER','LOWER','SUBSTITUTE','REGEXMATCH','REGEXEXTRACT','REGEXREPLACE']],['Date',['TODAY','NOW','DATE','YEAR','MONTH','DAY','EOMONTH','EDATE','DATEDIF','WEEKDAY','NETWORKDAYS']],['Array',['FILTER','SORT','UNIQUE','TRANSPOSE','ARRAYFORMULA','SEQUENCE']]];
-const HINTS:Record<string,string>={SUM:'SUM(value1, [value2, …])',IF:'IF(condition, if_true, [if_false])',VLOOKUP:'VLOOKUP(key, range, column, [is_sorted])',HLOOKUP:'HLOOKUP(key, range, row, [is_sorted])',XLOOKUP:'XLOOKUP(key, lookup_range, result_range, [if_missing], [match_mode], [search_mode])',INDEX:'INDEX(range, [row], [column])',MATCH:'MATCH(key, range, [type])',SUMIF:'SUMIF(range, criterion, [sum_range])',SUMIFS:'SUMIFS(sum_range, range1, criterion1, …)',COUNTIF:'COUNTIF(range, criterion)',COUNTIFS:'COUNTIFS(range1, criterion1, …)',FILTER:'FILTER(range, condition1, …)',SORT:'SORT(range, [column], [ascending], …)',TEXTJOIN:'TEXTJOIN(delimiter, ignore_empty, text1, …)',IFERROR:'IFERROR(value, [if_error])',DATE:'DATE(year, month, day)',EOMONTH:'EOMONTH(start_date, months)',REGEXMATCH:'REGEXMATCH(text, pattern)'};
+  ['Text',['CONCATENATE','TEXTJOIN','SPLIT','LEFT','RIGHT','MID','LEN','TRIM','UPPER','LOWER','SUBSTITUTE','REGEXMATCH','REGEXEXTRACT','REGEXREPLACE']],['Date',['TODAY','NOW','DATE','YEAR','MONTH','DAY','EOMONTH','EDATE','DATEDIF','WEEKDAY','NETWORKDAYS']],['Array',['FILTER','SORT','UNIQUE','TRANSPOSE','ARRAYFORMULA','SEQUENCE','FLATTEN','VSTACK','HSTACK','CHOOSECOLS','CHOOSEROWS','MMULT']],['Financial',['PMT','PV','FV','NPER','RATE','NPV','IRR','IPMT','PPMT']]];
+const HINTS:Record<string,string>={SUM:'SUM(value1, [value2, …])',IF:'IF(condition, if_true, [if_false])',VLOOKUP:'VLOOKUP(key, range, column, [is_sorted])',HLOOKUP:'HLOOKUP(key, range, row, [is_sorted])',XLOOKUP:'XLOOKUP(key, lookup_range, result_range, [if_missing], [match_mode], [search_mode])',INDEX:'INDEX(range, [row], [column])',MATCH:'MATCH(key, range, [type])',SUMIF:'SUMIF(range, criterion, [sum_range])',SUMIFS:'SUMIFS(sum_range, range1, criterion1, …)',COUNTIF:'COUNTIF(range, criterion)',COUNTIFS:'COUNTIFS(range1, criterion1, …)',FILTER:'FILTER(range, condition1, …)',SORT:'SORT(range, [column], [ascending], …)',TEXTJOIN:'TEXTJOIN(delimiter, ignore_empty, text1, …)',IFERROR:'IFERROR(value, [if_error])',DATE:'DATE(year, month, day)',PMT:'PMT(rate, periods, present_value, [future_value], [end_or_beginning])',PV:'PV(rate, periods, payment, [future_value], [end_or_beginning])',FV:'FV(rate, periods, payment, [present_value], [end_or_beginning])',NPV:'NPV(rate, cashflow1, [cashflow2, …])',IRR:'IRR(cashflows, [guess])',WORKDAY:'WORKDAY(start_date, days, [holidays])',LOOKUP:'LOOKUP(key, search_range, [result_range])',EOMONTH:'EOMONTH(start_date, months)',REGEXMATCH:'REGEXMATCH(text, pattern)'};
 const NAMES=[['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],['January','February','March','April','May','June','July','August','September','October','November','December'],['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']];
 /** Continues day and month names, and labels such as "Item 1, Item 3", to position i counted from the first source cell. */
 function series(inputs:string[],i:number):string|null{
@@ -67,7 +69,12 @@ export function Editor({id}:{id:string}){
   const can=(role==='owner'||role==='editor')&&!!sheet;
   const cols=sheet?size(sheet.layout.cols):0;
   const byName=(n?:string)=>n===undefined?sheet:sheets.find(s=>s.name.toLowerCase()===n.toLowerCase());
-  const getOn=(s:Sheet,r:number,c:number)=>doc.raw(s.id,idAt(s.layout.rows,r),idAt(s.layout.cols,c));
+  const looks=new WeakMap<Sheet,ReturnType<typeof styler>>();
+  const getOn=(s:Sheet,r:number,c:number):Cell=>{
+    let look=looks.get(s);if(!look)looks.set(s,look=styler(s.layout,s.meta.fmt));
+    const v=doc.raw(s.id,idAt(s.layout.rows,r),idAt(s.layout.cols,c)),style=look.style(r,c,v.style);
+    return style===v.style?v:{input:v.input,style};
+  };
   const get=(r:number,c:number):Cell=>sheet?getOn(sheet,r,c):{input:'',style:{}};
   const toIds=(x:Range):Range=>[idAt(sheet!.layout.rows,x[0]),idAt(sheet!.layout.cols,x[1]),idAt(sheet!.layout.rows,x[2]),idAt(sheet!.layout.cols,x[3])];
   const idsToRange=(s:Sheet,x:Range):Range|null=>{const out:Range=[indexOf(s.layout.rows,x[0]),indexOf(s.layout.cols,x[1]),indexOf(s.layout.rows,x[2]),indexOf(s.layout.cols,x[3])];return out.some(v=>v<0)?null:out};
@@ -81,11 +88,12 @@ export function Editor({id}:{id:string}){
       const src=doc.index(s.id);
       const positions=(a:Sheet['layout']['rows'])=>{const m=new Map<number,number>();return(i:number)=>{let v=m.get(i);if(v===undefined){v=indexOf(a,i);m.set(i,v)}return v}};
       const ri=positions(s.layout.rows),ci=positions(s.layout.cols);
-      const place=(list:[number,number,Cell][])=>{const out:[number,number,Cell][]=[];for(const[r,c,v]of list){const i=ri(r),j=ci(c);if(i>=0&&j>=0)out.push([i,j,v])}return out};
+      const look=styler(s.layout,s.meta.fmt);
+      const place=(list:[number,number,Cell][])=>{const out:[number,number,Cell][]=[];for(const[r,c,v]of list){const i=ri(r),j=ci(c);if(i>=0&&j>=0){const style=look.style(i,j,v.style);out.push([i,j,style===v.style?v:{input:v.input,style}])}}return out};
       let mr=0,mc=0;for(const id of src.rows)mr=Math.max(mr,ri(id));for(const id of src.cols)mc=Math.max(mc,ci(id));
       let all:[number,number,Cell][]|undefined;
       /** `cells` visits every cell and is built only when something needs it. */
-      return{used:[mr,mc] as [number,number],special:place(src.special),get cells(){return all??=place(src.all())}};
+      return{used:[mr,mc] as [number,number],special:look.tall?place(src.all()).filter(x=>isSpecial(x[2])):place(src.special),get cells(){return all??=place(src.all())}};
     }
     const info=(s:Sheet)=>{let x=data.get(s.id);if(!x)data.set(s.id,x=read(s));return x};
     const make=(shown:Sheet)=>{
@@ -100,7 +108,7 @@ export function Editor({id}:{id:string}){
   const value=calc.value;
   const extent=():[number,number]=>sheet?calc.info(sheet).used:[0,0];
   const mergedTo=sheet?Object.values<any>(sheet.meta.merges??{}).reduce((n:number,m:any)=>Math.max(n,indexOf(sheet.layout.rows,m[2])),0):0;
-  const rows=sheet?capacity(sheet.meta.rowCount,Math.max(extent()[0],mergedTo),size(sheet.layout.rows)):0;
+  const rows=sheet?capacity(sheet.meta.rowCount,Math.max(extent()[0],mergedTo),size(sheet.layout.rows),sheet.meta.trimmed):0;
 
   /* ---------- formatting ---------- */
   const locale=docMeta.locale??'en-US',currency=docMeta.currency??'USD';
@@ -216,7 +224,9 @@ export function Editor({id}:{id:string}){
     if(!can||!sheet)return false;
     if(list.length>20000){setNote('Select 20,000 cells or fewer for this.');return false}
     for(const x of list){if(x.input===undefined)continue;const v=rule(x.r,x.c);if(v?.strict&&!valid(v,x.input)){setNote(`${colName(x.c)+(x.r+1)}: “${x.input}” does not meet the data validation rule.`);return false}}
-    if(list.length){setNote('');doc.writeIds(sheet.id,list.map(x=>({...x,r:idAt(sheet.layout.rows,x.r),c:idAt(sheet.layout.cols,x.c)})),base)}
+    // Where ranges are formatted, a full replacement must not show their formatting through.
+    const layered=!!sheet.meta.fmt?.length;
+    if(list.length){setNote('');doc.writeIds(sheet.id,list.map(x=>({...x,...(layered&&x.clear&&{style:{...x.style,own:true}}),r:idAt(sheet.layout.rows,x.r),c:idAt(sheet.layout.cols,x.c)})),base)}
     return true;
   };
   /** Cells of the selection that are visible. Whole rows or columns stop just past the data. */
@@ -225,11 +235,40 @@ export function Editor({id}:{id:string}){
     for(let y=x[0];y<=lastR&&out.length<=20000;y++)if(rowDim.size(y))for(let z=x[1];z<=lastC;z++)if(colDim.size(z))out.push({r:y,c:z});
     return out;
   };
-  const format=(style:object)=>write(targets().map(x=>({...x,style})));
+  /** Whole rows, whole columns and very large selections are formatted as one range, not cell by cell. */
+  const bulk=(x:Range=box)=>{const n=(x[2]-x[0]+1)*(x[3]-x[1]+1);return n>1&&((x[0]===0&&x[2]===rows-1)||(x[1]===0&&x[3]===cols-1)||n>5000)};
+  const later=useRef<number>(undefined);
+  const formatRange=(change:{set?:object,clear?:boolean},group?:string,[r1,c1,r2,c2]:Range=box)=>{
+    if(!can||!sheet)return;
+    const{rows:ys,cols:xs}=sheet.layout;
+    // A selection of whole columns or rows also covers those added later or not shown yet.
+    const range=[idAt(ys,r1),idAt(xs,c1),idAt(ys,r1===0&&r2===rows-1?size(ys)-1:r2),idAt(xs,c1===0&&c2===cols-1?size(xs)-1:c2)];
+    setNote('');doc.send({type:'format',sheet:sheet.id,range,...change},undefined,group);
+  };
+  const format=(style:object)=>{
+    if(!bulk())return write(targets().map(x=>({...x,style})));
+    // A colour picker reports every shade it passes over; only the last one is sent.
+    clearTimeout(later.current);
+    if('color' in style||'bg' in style)later.current=window.setTimeout(()=>formatRange({set:style}),350);
+    else formatRange({set:style});
+  };
   const toggle=(k:string)=>format({[k]:!get(r,c).style[k]});
   const clearValues=()=>write(targets().filter(x=>get(x.r,x.c).input!=='').map(x=>({...x,input:''})));
-  const clearFormat=()=>write(targets().filter(x=>Object.keys(get(x.r,x.c).style).length).map(x=>({...x,style:{},clear:true})));
-  const borders=(kind:'all'|'outer'|'top'|'bottom'|'left'|'right'|'inner'|'none')=>write(targets().map(({r:y,c:x})=>{
+  const clearFormat=()=>bulk()?formatRange({clear:true}):write(targets().filter(x=>Object.keys(get(x.r,x.c).style).length).map(x=>({...x,style:{},clear:true})));
+  /** Replace the formatting of a large selection with one cell's formatting. */
+  const restyle=(style:Record<string,any>)=>{const{note:_n,link:_l,own:_o,...set}=style,group=uuid();formatRange({clear:true},group);if(Object.keys(set).length)formatRange({set},group)};
+  /** Borders on a large selection: each edge is its own narrow range, undone together. */
+  const rangeBorders=(kind:'all'|'outer'|'top'|'bottom'|'left'|'right'|'inner'|'none')=>{
+    const group=uuid(),add=(border:object,area:Range=box)=>formatRange({set:{border}},group,area);
+    if(kind==='all')return add({t:true,r:true,b:true,l:true});
+    if(kind==='none')return add({});
+    if(kind==='inner'){if(r2>r1)add({b:true},[r1,c1,r2-1,c2]);if(c2>c1)add({r:true},[r1,c1,r2,c2-1]);return}
+    if(kind==='outer'||kind==='top')add({t:true},[r1,c1,r1,c2]);
+    if(kind==='outer'||kind==='bottom')add({b:true},[r2,c1,r2,c2]);
+    if(kind==='outer'||kind==='left')add({l:true},[r1,c1,r2,c1]);
+    if(kind==='outer'||kind==='right')add({r:true},[r1,c2,r2,c2]);
+  };
+  const borders=(kind:'all'|'outer'|'top'|'bottom'|'left'|'right'|'inner'|'none')=>bulk()?rangeBorders(kind):write(targets().map(({r:y,c:x})=>{
     const b={...get(y,x).style.border};
     if(kind==='none')return{r:y,c:x,style:{border:{}}};
     if(kind==='all')Object.assign(b,{t:true,r:true,b:true,l:true});
@@ -244,8 +283,18 @@ export function Editor({id}:{id:string}){
   const send=(body:object)=>{if(can)doc.send(body)};
   const patch=(p:object)=>send({type:'meta',sheet:sheet!.id,patch:p});
   const ids=(dim:'r'|'c',from:number,to:number)=>Array.from({length:Math.min(1000,to-from+1)},(_,i)=>idAt(dim==='r'?sheet!.layout.rows:sheet!.layout.cols,from+i));
+  const picked:Range=[Math.min(sel[0],sel[2]),Math.min(sel[1],sel[3]),Math.max(sel[0],sel[2]),Math.max(sel[1],sel[3])];
+  const wholeCols=picked[0]===0&&picked[2]===rows-1,wholeRows=picked[1]===0&&picked[3]===cols-1;
+  const delSpan=(dim:'r'|'c'):[number,number]=>dim==='r'?(wholeRows?[picked[0],picked[2]]:[r1,r2]):(wholeCols?[picked[1],picked[3]]:[c1,c2]);
+  const delLabel=(dim:'r'|'c')=>{const[a,b]=delSpan(dim),word=dim==='r'?'row':'column',name=(i:number)=>dim==='r'?String(i+1):colName(i);return a===b?`${word} ${name(a)}`:`${word}s ${name(a)}-${name(b)}`};
   const structure=(dim:'r'|'c',del:boolean,after=false)=>{
     const[a,b]=dim==='r'?[r1,r2]:[c1,c2],list=ids(dim,a,b);
+    if(del){
+      const[a,b]=delSpan(dim);
+      if(b-a+1>5000){setNote(`Delete 5,000 ${dim==='r'?'rows':'columns'} or fewer at once.`);return}
+      const axis=dim==='r'?sheet!.layout.rows:sheet!.layout.cols;
+      send({type:'axis.delete',sheet:sheet!.id,dim,ids:Array.from({length:b-a+1},(_,i)=>idAt(axis,a+i))});return;
+    }
     send(del?{type:'axis.delete',sheet:sheet!.id,dim,ids:list}:{type:'axis.insert',sheet:sheet!.id,dim,before:list[after?list.length-1:0],count:list.length,after});
   };
   const shiftBy=(dim:'r'|'c',d:-1|1)=>{
@@ -336,10 +385,11 @@ export function Editor({id}:{id:string}){
     if(own&&mode==='values'){const ev=value;data=own.data.map((row,i)=>row.map((x,j)=>({input:x.input.startsWith('=')?ev(own.r+i,own.c+j):x.input})))}
     if(mode==='transpose')data=data[0].map((_,j)=>data.map(row=>row[j]));
     const h=data.length,w=Math.max(...data.map(x=>x.length));
+    if(own&&mode==='format'&&h===1&&w===1&&bulk()){restyle(data[0][0].style??{});return}
     // A selection that is a whole multiple of the copied block is tiled.
     const th=(r2-r1+1)%h===0?r2-r1+1:h,tw=(c2-c1+1)%w===0?c2-c1+1:w,list:Write[]=[];
     for(let i=0;i<th;i++)for(let j=0;j<tw;j++){
-      const x=data[i%h][j%w]??{input:''},y=r1+i,z=c1+j;if(y>=rows||z>=cols)continue;
+      const x=data[i%h][j%w]??{input:''},y=r1+i,z=c1+j;if(y>=size(sheet!.layout.rows)||z>=cols)continue;
       const input=own&&mode!=='values'&&mode!=='transpose'?offset(x.input,y-own.r-i%h,z-own.c-j%w):x.input;
       if(mode==='format')list.push({r:y,c:z,style:x.style??{},clear:true});
       else list.push({r:y,c:z,input,...(own&&(mode==='all'||mode==='transpose')?{style:x.style??{},clear:true}:{}),...(own&&mode==='noborders'?{style:{...x.style,border:get(y,z).style.border??{}},clear:true}:{})});
@@ -404,6 +454,10 @@ export function Editor({id}:{id:string}){
   const paint=()=>{
     const h=painter!.length,w=painter![0].length,single=r1===r2&&c1===c2;
     const dest:Range=single?[r1,c1,Math.min(rows-1,r1+h-1),Math.min(cols-1,c1+w-1)]:box;
+    if(h===1&&w===1&&bulk(dest)){
+      restyle(painter![0][0]);
+      if(!paintLock.current)setPainter(null);return;
+    }
     const list=targets(dest).map(({r:y,c:z})=>{
       const{note:_n,link:_l,...style}=painter![(y-dest[0])%h][(z-dest[1])%w],{note,link}=get(y,z).style??{};
       return{r:y,c:z,style:{...style,...(note!==undefined&&{note}),...(link!==undefined&&{link})},clear:true};
@@ -440,6 +494,9 @@ export function Editor({id}:{id:string}){
       const d=drag.current;drag.current=null;const to=(d as any)?.end as Range|null|undefined;const dest=to===undefined?fillTo:to;if(d?.k==='fill'&&d.box&&dest){doFill(d.box,dest)}else if(d?.k==='move'&&d.box&&(d as any).target){dropRange(d.box,(d as any).target)}else if(painter&&(d?.k==='select'||d?.k==='rows'||d?.k==='cols'))paint();setFillTo(null)};
     addEventListener('mouseup',up);return()=>removeEventListener('mouseup',up);
   });
+
+  // Deleting rows or columns can leave the selection beyond the new edge.
+  useEffect(()=>{if(rows&&cols&&(sel[0]>=rows||sel[2]>=rows||sel[1]>=cols||sel[3]>=cols))setSel(sel.map((v,i)=>Math.min(v,(i%2?cols:rows)-1)))},[rows,cols,sel]);
 
   /* ---------- editing ---------- */
   const begin=(v:string)=>{if(can){const m=merged(r,c);if(m&&(m[0]!==r||m[1]!==c))setSel([m[0],m[1],m[0],m[1]]);editBase.current=doc.rev.current;const[y,x]=m??[r,c];editAt.current={sheet:sheet!.id,r:idAt(sheet!.layout.rows,y),c:idAt(sheet!.layout.cols,x)};setEdit(v)}};
@@ -546,6 +603,8 @@ export function Editor({id}:{id:string}){
     const list=new Map<string,any>();
     if(replace)for(const[y,x]of calc.info(s).cells)list.set(y+','+x,{r:y,c:x,input:'',style:{},clear:true});
     for(const x of data.cells)list.set((x.r+top)+','+(x.c+left),{r:x.r+top,c:x.c+left,input:x.input,...(x.style||replace?{style:x.style??{},clear:true}:{})});
+    // Replacing a sheet drops its range formatting; otherwise imported styles sit on top of it.
+    if(s.meta.fmt?.length){if(replace)doc.send({type:'meta',sheet:s.id,patch:{fmt:null}});else for(const x of list.values())if(x.clear)x.style={...x.style,own:true}}
     doc.writeIds(s.id,[...list.values()].map(x=>({...x,r:idAt(s.layout.rows,x.r),c:idAt(s.layout.cols,x.c)})));
     if(data.merges.length)doc.send({type:'meta',sheet:s.id,patch:{merges:Object.fromEntries(data.merges.slice(0,200).map(m=>[uuid(),[idAt(s.layout.rows,m[0]),idAt(s.layout.cols,m[1]),idAt(s.layout.rows,m[2]),idAt(s.layout.cols,m[3])]]))}});
     const l=data.layout;
@@ -722,8 +781,17 @@ export function Editor({id}:{id:string}){
     {label:'No columns',off,run:()=>freeze(meta.freeze?.[0]??0,0)},{label:'1 column',off,run:()=>freeze(meta.freeze?.[0]??0,1)},{label:'2 columns',off,run:()=>freeze(meta.freeze?.[0]??0,2)},{label:`Up to column ${colName(c)}`,off:off||c>9,run:()=>freeze(meta.freeze?.[0]??0,c+1)}];
   const hiddenSheets=sheets.filter(s=>s.meta.hidden);
   const hasHidden=Object.keys(meta.hiddenR??{}).length+Object.keys(meta.hiddenC??{}).length>0;
-  const deleteMenu:Item[]=[{label:'Values',hint:'Delete',off,run:clearValues},{label:rowsLabel==='row'?`Row ${r1+1}`:`Rows ${r1+1}-${r2+1}`,off,run:()=>structure('r',true)},{label:colsLabel==='column'?`Column ${colName(c1)}`:`Columns ${colName(c1)}-${colName(c2)}`,off,run:()=>structure('c',true)},{label:'Notes',off,run:()=>write(targets().filter(x=>get(x.r,x.c).style.note).map(x=>({...x,style:{note:''}})))}];
+  const sentence=(t:string)=>t[0].toUpperCase()+t.slice(1);
+  const deleteMenu:Item[]=[{label:'Values',hint:'Delete',off,run:clearValues},{label:sentence(delLabel('r')),off,run:()=>structure('r',true)},{label:sentence(delLabel('c')),off,run:()=>structure('c',true)},{label:'Notes',off,run:()=>write(targets().filter(x=>get(x.r,x.c).style.note).map(x=>({...x,style:{note:''}})))}];
   const sortMenu=(label:string,run:(asc:boolean)=>void,disabled:boolean):Item=>({label,off:disabled,sub:[{label:`By column ${colName(label==='Sort sheet'?c:c1)} (A to Z)`,run:()=>run(true)},{label:`By column ${colName(label==='Sort sheet'?c:c1)} (Z to A)`,run:()=>run(false)},...(label==='Sort range'?[{label:'Advanced sorting options…',run:()=>setPanel({k:'sort'})}]:[])]});
+  const viewItems:Item[]=[
+      {label:'Create new filter view…',run:()=>newView()},
+      ...fv.mine.map(v=>({label:v.name,check:v.id===fv.active?.id,run:()=>fv.show(v.id)})),
+      ...(fv.active?[{label:'Rename this view…',run:()=>{const n=window.prompt('Name for this filter view',fv.active!.name)?.trim().slice(0,60);if(n)fv.update(fv.active!.id,{name:n})}},
+        {label:'Delete this view',run:()=>{if(confirm(`Delete the filter view “${fv.active!.name}”?`))fv.remove(fv.active!.id)}},
+        {label:'Exit view',run:()=>fv.show('')}]:[]),
+      // Views saved for everyone by an earlier version can be copied into your own list.
+      ...((stored.views??[]) as any[]).map(v=>({label:'Copy shared view: '+v.name,run:()=>{fv.create(v.name,v.filter)}}))];
   const menus:[string,Item[]][]=[
     ['File',[{label:'New',sub:[{label:'Spreadsheet',run:newDoc}]},{label:'Open',run:()=>goto('')},{label:'Import',off,run:()=>setPanel({k:'import'})},{label:'Make a copy',run:()=>api(`/documents/${id}/copy`,'POST').then(x=>goto('doc='+x.id)).catch(e=>setNote(e.message))},'-',
       {label:'Share',off:role!=='owner',run:()=>setPanel({k:'share'})},{label:'Download',sub:[{label:'Microsoft Excel (.xlsx)',run:()=>exportAs('xlsx')},{label:'PDF (print to PDF)',run:print},{label:'Web page (.html)',run:()=>exportAs('html')},{label:'Comma-separated values (.csv)',run:()=>exportAs('csv')},{label:'Tab-separated values (.tsv)',run:()=>exportAs('tsv')}]},'-',
@@ -741,21 +809,15 @@ export function Editor({id}:{id:string}){
     ['Format',[{label:'Number',off,sub:numberMenu},{label:'Text',off,sub:[['bold','Bold','Ctrl+B'],['italic','Italic','Ctrl+I'],['underline','Underline','Ctrl+U'],['strike','Strikethrough','Alt+Shift+5']].map(([k,label,hint])=>({label,hint,off,check:!!style[k],run:()=>toggle(k)}))},
       {label:'Alignment',off,sub:alignMenu},{label:'Wrapping',off,sub:wrapMenu},{label:'Rotation',off,sub:rotateMenu},'-',{label:'Font size',off,sub:sizeMenu},{label:'Merge cells',off,sub:mergeMenu},{label:'Borders',off,sub:borderMenu},'-',
       {label:'Conditional formatting',off,run:()=>setPanel({k:'cond'})},{label:'Alternating colours',off,run:()=>setPanel({k:'bands'})},'-',{label:'Clear formatting',hint:'Ctrl+\\',off,run:clearFormat}]],
-    ['Data',[{label:'Tools',sub:toolMenu},...(meta.pivot?[{label:'Refresh pivot table',off,run:refreshPivot}]:[]),'-',sortMenu('Sort sheet',sortSheet,off),sortMenu('Sort range',sortRange,off||single),'-',{label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Filter views',sub:[
-      {label:'Create new filter view…',run:()=>newView()},
-      ...fv.mine.map(v=>({label:v.name,check:v.id===fv.active?.id,run:()=>fv.show(v.id)})),
-      ...(fv.active?[{label:'Rename this view…',run:()=>{const n=window.prompt('Name for this filter view',fv.active!.name)?.trim().slice(0,60);if(n)fv.update(fv.active!.id,{name:n})}},
-        {label:'Delete this view',run:()=>{if(confirm(`Delete the filter view “${fv.active!.name}”?`))fv.remove(fv.active!.id)}},
-        {label:'Exit view',run:()=>fv.show('')}]:[]),
-      // Views saved for everyone by an earlier version can be copied into your own list.
-      ...((stored.views??[]) as any[]).map(v=>({label:'Copy shared view: '+v.name,run:()=>{fv.create(v.name,v.filter)}}))]},'-',{label:'Protect sheets and ranges',run:()=>setPanel({k:'protect'})},{label:'Named ranges',run:()=>setPanel({k:'names'})},'-',
+    ['Data',[{label:'Tools',sub:toolMenu},...(meta.pivot?[{label:'Refresh pivot table',off,run:refreshPivot}]:[]),'-',sortMenu('Sort sheet',sortSheet,off),sortMenu('Sort range',sortRange,off||single),'-',{label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Filter views',sub:viewItems},'-',{label:'Protect sheets and ranges',run:()=>setPanel({k:'protect'})},{label:'Named ranges',run:()=>setPanel({k:'names'})},'-',
       {label:'Data validation',off,run:()=>setPanel({k:'valid'})},{label:'Data clean-up',off,sub:[{label:'Remove duplicates',run:()=>cleanup('dupes')},{label:'Trim whitespace',run:()=>cleanup('trim')}]},{label:'Split text to columns',off,run:()=>cleanup('split')}]],
     ['Help',[{label:'Search the menus',hint:'Alt+/',run:()=>{setSearch('');setPanel({k:'search'})}},{label:'Function list',run:()=>setPanel({k:'functions'})},{label:'Keyboard shortcuts',hint:'Ctrl+/',run:()=>setPanel({k:'shortcuts'})}]],
   ];
   const cellMenu=(head?:'r'|'c'):Item[]=>[
     {label:'Cut',hint:'Ctrl+X',off,run:()=>menuCopy(true)},{label:'Copy',hint:'Ctrl+C',run:()=>menuCopy(false)},{label:'Paste',hint:'Ctrl+V',off,run:()=>menuPaste('all')},{label:'Paste special',off,sub:pasteSpecial},'-',
     ...(head!=='c'?insertRows:[]),...(head!=='r'?insertCols:[]),
-    ...(head!=='c'?[{label:`Delete ${rowsLabel}`,off,run:()=>structure('r',true)}]:[]),...(head!=='r'?[{label:`Delete ${colsLabel}`,off,run:()=>structure('c',true)}]:[]),
+    ...(head!=='c'?[{label:`Delete ${delLabel('r')}`,off,run:()=>structure('r',true)}]:[]),...(head!=='r'?[{label:`Delete ${delLabel('c')}`,off,run:()=>structure('c',true)}]:[]),
+    ...(head?[]:[{label:'Delete cells',off,sub:[{label:'Shift cells up',run:()=>shiftCellsOp('r',true)},{label:'Shift cells left',run:()=>shiftCellsOp('c',true)}]}]),
     ...(head?[...moveItems(head),{label:`Hide ${head==='r'?rowsLabel:colsLabel}`,off,run:()=>hide(head,true)},...(hasHidden?[{label:`Unhide all ${head==='r'?'rows':'columns'}`,off,run:()=>hide(head,false)}]:[]),
       {label:`Resize ${head==='r'?rowsLabel:colsLabel}…`,off,run:()=>{const v=Number(prompt('Size in pixels',head==='r'?'24':'100'));if(v>=(head==='r'?16:20))resize(head,head==='r'?r1:c1,Math.min(head==='r'?600:1000,Math.round(v)))}},
       ...(head==='c'?[{label:'Fit to data',off,run:()=>autofit('c',c1)},sortMenu('Sort sheet',sortSheet,off)]:[])]:[{label:'Clear contents',off,run:clearValues}]),'-',
@@ -777,8 +839,8 @@ export function Editor({id}:{id:string}){
     const align=mod&&e.shiftKey?({l:'left',e:'center',r:'right'} as Record<string,string>)[k]:undefined;
     if(shiftFormat){stop();format({format:shiftFormat})}
     else if(align){stop();format({align})}
-    else if(mod&&e.altKey&&e.code==='Equal'){stop();if(can)structure('r',false)}
-    else if(mod&&e.altKey&&e.code==='Minus'){stop();if(can)structure('r',true)}
+    else if(mod&&e.altKey&&e.code==='Equal'){stop();if(can)structure(wholeCols&&!wholeRows?'c':'r',false)}
+    else if(mod&&e.altKey&&e.code==='Minus'){stop();if(can)structure(wholeCols&&!wholeRows?'c':'r',true)}
     else if(e.altKey&&!mod&&(e.key==='ArrowUp'||e.key==='ArrowDown')){stop();const i=visibleSheets.findIndex(s=>s.id===sheet?.id),next=visibleSheets[i+(e.key==='ArrowDown'?1:-1)];if(next)pickSheet(next.id)}
     else if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
     else if(e.key==='F2'){stop();e.shiftKey?addNote():begin(get(r,c).input)}
@@ -842,7 +904,7 @@ export function Editor({id}:{id:string}){
   const headerEnter=(dim:'r'|'c',i:number,e:React.MouseEvent)=>{const d=drag.current;if(!(e.buttons&1)||!d)return;if(d.k===(dim==='r'?'rows':'cols'))setSel(s=>dim==='r'?[s[0],0,i,cols-1]:[0,s[1],rows-1,i])};
   const context=(e:React.MouseEvent,y:number,x:number,head?:'r'|'c')=>{
     e.preventDefault();commit();
-    const within=head==='r'?y>=r1&&y<=r2&&c1===0&&c2===cols-1:head==='c'?x>=c1&&x<=c2&&r1===0&&r2===rows-1:inside(box,y,x);
+    const within=head==='r'?wholeRows&&y>=picked[0]&&y<=picked[2]:head==='c'?wholeCols&&x>=picked[1]&&x<=picked[3]:inside(box,y,x);
     if(!within)setSel(head==='r'?[y,0,y,cols-1]:head==='c'?[0,x,rows-1,x]:[y,x,y,x]);
     setPop({x:e.clientX,y:e.clientY,cell:true,head});
   };
@@ -933,6 +995,7 @@ export function Editor({id}:{id:string}){
       {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}<button type="button" aria-label="Paint format" title="Paint format (double-click to keep it on)" aria-pressed={!!painter} disabled={off} onClick={togglePainter}
         onDoubleClick={()=>{if(tooBig())return;paintLock.current=true;setPainter(Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j).style??{})));focus()}}><I.PaintRoller size={16}/></button>
       <select aria-label="Zoom" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[.5,.75,.9,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select><i/>
+      <Drop label="Filter view" items={viewItems} disabled={!role} className={'viewbtn'+(fv.active?' on':'')}><I.ListFilterPlus size={16}/><span>{fv.active?fv.active.name:'Filter view'}</span></Drop><i/>
       {tool('Format as currency',I.DollarSign,()=>format({format:'currency'}))}{tool('Format as percent',I.Percent,()=>format({format:'percent'}))}{tool('Decrease decimal places',I.ArrowLeftToLine,()=>decimals(-1))}{tool('Increase decimal places',I.ArrowRightToLine,()=>decimals(1))}
       <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}{style.format?.startsWith('custom:')&&<option value={style.format}>{style.format.slice(7)}</option>}</select><i/>
       <select aria-label="Font" disabled={!can} value={style.font??'IBM Plex Sans'} onChange={e=>format({font:e.target.value})}>{FONTS.map(f=><option key={f}>{f}</option>)}</select>

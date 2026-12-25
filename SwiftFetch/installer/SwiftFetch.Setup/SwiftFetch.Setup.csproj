@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SwiftFetch-Setup</AssemblyName>
+    <RootNamespace>SwiftFetch.Setup</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(SwiftFetchPayload)" LogicalName="SwiftFetchPayload.zip" Condition="'$(SwiftFetchPayload)' != ''" />
+  </ItemGroup>
+</Project>

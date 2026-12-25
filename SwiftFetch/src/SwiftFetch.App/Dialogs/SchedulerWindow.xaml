@@ -1,0 +1,35 @@
+<Window x:Class="SwiftFetch.App.Dialogs.SchedulerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Scheduler" Width="720" Height="460" WindowStartupLocation="CenterOwner">
+  <Grid Margin="12">
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ListBox x:Name="ScheduleList">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Margin="4">
+            <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+            <TextBlock Foreground="Gray" Text="{Binding StartTime, StringFormat={}{0:hh\\:mm}}"/>
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <Grid Grid.Row="1" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="140"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <TextBlock VerticalAlignment="Center" Margin="0,0,6,0">Name</TextBlock>
+      <TextBox x:Name="ScheduleName" Grid.Column="1" Margin="0,0,8,0" Text="Daily"/>
+      <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0">Start</TextBlock>
+      <TextBox x:Name="StartTime" Grid.Column="3" Margin="0,0,8,0" Text="09:00"/>
+      <TextBlock Grid.Column="4" VerticalAlignment="Center" Margin="0,0,6,0">Stop</TextBlock>
+      <TextBox x:Name="StopTime" Grid.Column="5" Margin="0,0,8,0" Text="17:00"/>
+      <TextBlock Grid.Column="6" VerticalAlignment="Center" Margin="0,0,6,0">Queue</TextBlock>
+      <ComboBox x:Name="QueuePicker" Grid.Column="7" DisplayMemberPath="Name" SelectedValuePath="Id"/>
+    </Grid>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Width="110" Height="30" Margin="0,0,8,0" Click="ManageQueues_Click">Manage queues...</Button>
+      <Button Width="90" Height="30" Margin="0,0,8,0" Click="Add_Click">Add</Button>
+      <Button Width="90" Height="30" Margin="0,0,8,0" Click="Remove_Click">Remove</Button>
+      <Button Width="90" Height="30" IsCancel="True">Close</Button>
+    </StackPanel>
+  </Grid>
+</Window>

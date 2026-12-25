@@ -3,8 +3,11 @@ using SwiftFetch.App.Core.Commands;
 using SwiftFetch.App.Core.Formatting;
 using SwiftFetch.App.Core.Rows;
 using SwiftFetch.App.Core.Settings;
+using SwiftFetch.App.Core.Services;
 using SwiftFetch.Engine.Model;
 using SwiftFetch.Storage.Sqlite;
+using System.Net;
+using System.Net.Sockets;
 
 namespace SwiftFetch.Engine.Tests;
 
@@ -195,6 +198,163 @@ public class CaptureFilterTests
         var s = new AppSettings(); s.ExcludedAddresses.Add("https://example.com/private/*");
         Assert.False(CaptureFilter.ShouldAutoStart(new Uri("https://example.com/private/x.zip"), null, s));
         Assert.True(CaptureFilter.ShouldAutoStart(new Uri("https://example.com/public/x.zip"), null, s));
+    }
+}
+
+public class CoreServiceTests
+{
+    [Fact] public void Queue_service_creates_updates_and_removes_extra_queues()
+    {
+        var queues = new QueueService();
+        Assert.Equal(2, queues.Queues.Count);
+        var extra = queues.Add("Night", 3);
+        Assert.Equal("Night", extra.Name); Assert.Equal(3, extra.MaxConcurrent);
+        Assert.True(queues.Update(extra with { MaxConcurrent = 5 }));
+        Assert.Equal(5, queues.Get(extra.Id)!.MaxConcurrent);
+        Assert.True(queues.Remove(extra.Id)); Assert.Null(queues.Get(extra.Id));
+        Assert.False(queues.Remove(1));
+    }
+
+    [Fact] public async Task Engine_start_and_stop_queue_affect_only_members()
+    {
+        await using var env = await Env.CreateAsync();
+        env.Server.AddGenerated("main-queue.zip", 10_000_000, 1);
+        env.Server.AddGenerated("sync-queue.zip", 10_000_000, 2);
+        var main = await env.Engine.AddAsync(new DownloadRequest { Url = env.Server.UrlFor("main-queue.zip").AbsoluteUri, QueueId = 1, SpeedLimitBytesPerSecond = 50_000, StartImmediately = false });
+        var sync = await env.Engine.AddAsync(new DownloadRequest { Url = env.Server.UrlFor("sync-queue.zip").AbsoluteUri, QueueId = 2, StartImmediately = false });
+
+        env.Engine.ResumeQueue(1);
+        var timeout = DateTime.UtcNow.AddSeconds(5);
+        while (!main.IsActive && DateTime.UtcNow < timeout) await Task.Delay(20);
+        Assert.True(main.IsActive, "main queue should start");
+        Assert.Equal(DownloadState.Paused, sync.State);
+        await env.Engine.PauseQueueAsync(1);
+        Assert.Equal(DownloadState.Paused, main.State);
+        Assert.Equal(DownloadState.Paused, sync.State);
+    }
+
+    [Fact] public void Scheduler_starts_once_and_stops_when_the_daily_window_ends()
+    {
+        var scheduler = new SchedulerService();
+        var schedule = new Schedule
+        {
+            Name = "Night",
+            Enabled = true,
+            StartTime = TimeSpan.FromHours(1),
+            StopTime = TimeSpan.FromHours(3),
+            Days = new[] { DayOfWeek.Friday }
+        };
+        scheduler.Add(schedule);
+        int starts = 0, stops = 0;
+        scheduler.Started += _ => starts++;
+        scheduler.Stopped += _ => stops++;
+
+        scheduler.Tick(new DateTimeOffset(2026, 12, 25, 2, 0, 0, TimeSpan.Zero));
+        scheduler.Tick(new DateTimeOffset(2026, 12, 25, 2, 30, 0, TimeSpan.Zero));
+        Assert.Equal(1, starts);
+        Assert.Equal(0, stops);
+        scheduler.Tick(new DateTimeOffset(2026, 12, 25, 3, 0, 0, TimeSpan.Zero));
+        Assert.Equal(1, stops);
+    }
+
+    [Fact] public void Settings_copy_keeps_excluded_address_editor_and_nested_configuration_isolated()
+    {
+        var source = new AppSettings();
+        source.ExcludedAddressesText = "https://one.example/*\r\nhttps://two.example/*";
+        source.Schedules.Add(new Schedule { Name = "Night", Days = new[] { DayOfWeek.Friday } });
+        var copy = new AppSettings();
+        copy.CopyFrom(source);
+
+        Assert.Equal(2, copy.ExcludedAddresses.Count);
+        Assert.Equal(source.ExcludedAddressesText, copy.ExcludedAddressesText);
+        copy.Schedules[0].Days[0] = DayOfWeek.Sunday;
+        Assert.Equal(DayOfWeek.Friday, source.Schedules[0].Days[0]);
+    }
+
+    [Fact] public async Task Grabber_crawls_same_host_pages_and_queues_only_matching_files()
+    {
+        using var portProbe = new TcpListener(IPAddress.Loopback, 0);
+        portProbe.Start();
+        var port = ((IPEndPoint)portProbe.LocalEndpoint).Port;
+        portProbe.Stop();
+        using var listener = new HttpListener();
+        var baseUrl = $"http://127.0.0.1:{port}/";
+        listener.Prefixes.Add(baseUrl);
+        listener.Start();
+        var server = Task.Run(async () =>
+        {
+            try
+            {
+                while (listener.IsListening)
+                {
+                    var context = await listener.GetContextAsync();
+                    var path = context.Request.Url?.AbsolutePath;
+                    if (path == "/")
+                    {
+                        var body = System.Text.Encoding.UTF8.GetBytes("<a href='/nested/'>next</a><a href='/file.zip'>zip</a>");
+                        context.Response.ContentType = "text/html";
+                        context.Response.ContentLength64 = body.Length;
+                        if (context.Request.HttpMethod != "HEAD") await context.Response.OutputStream.WriteAsync(body);
+                    }
+                    else if (path == "/nested/")
+                    {
+                        var body = System.Text.Encoding.UTF8.GetBytes("<a href='/ignored.pdf'>pdf</a>");
+                        context.Response.ContentType = "text/html";
+                        context.Response.ContentLength64 = body.Length;
+                        if (context.Request.HttpMethod != "HEAD") await context.Response.OutputStream.WriteAsync(body);
+                    }
+                    else if (path == "/file.zip")
+                    {
+                        context.Response.ContentLength64 = 3;
+                    }
+                    else
+                    {
+                        context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                    }
+                    context.Response.Close();
+                }
+            }
+            catch (HttpListenerException) { }
+            catch (ObjectDisposedException) { }
+        });
+
+        var engine = new SwiftFetch.Engine.Core.DownloadEngine(new SwiftFetch.Engine.Persistence.InMemoryDownloadStore());
+        await using var _ = engine;
+        using var grabber = new GrabberService(engine);
+        var queued = await grabber.CrawlAndQueueAsync(new GrabberProject
+        {
+            StartUrl = baseUrl,
+            Depth = 1,
+            FileTypes = "*.zip",
+            MaximumFileSize = 3,
+            DestinationDirectory = Path.GetTempPath()
+        });
+        listener.Close();
+        await server;
+
+        Assert.Equal(1, queued);
+        var download = engine.Jobs.Single().Snapshot();
+        Assert.Equal(baseUrl + "file.zip", download.Url);
+        Assert.Equal(1L, download.QueueId);
+        Assert.Equal(DownloadState.Paused, download.State);
+    }
+
+    [Fact] public void Batch_expander_handles_padding_ranges_and_steps()
+    {
+        Assert.Equal(new[] { "file001.jpg", "file003.jpg", "file005.jpg" }, BatchUrlExpander.Expand("file[001-005:2].jpg"));
+        Assert.Equal(new[] { "file5.jpg", "file4.jpg", "file3.jpg" }, BatchUrlExpander.Expand("file[5-3].jpg"));
+        Assert.Equal(new[] { "https://example.com/a.zip" }, BatchUrlExpander.Expand("https://example.com/a.zip"));
+    }
+
+    [Fact] public void Secret_protector_roundtrip_and_scheduler_due_time()
+    {
+        var protector = new LocalSecretProtector();
+        Assert.Equal("private", protector.Unprotect(protector.Protect("private")));
+        var scheduler = new SchedulerService();
+        var schedule = new Schedule { Name = "Night", Enabled = true, StartTime = TimeSpan.FromHours(1), StopTime = TimeSpan.FromHours(3), Days = new[] { DayOfWeek.Friday } };
+        scheduler.Add(schedule);
+        Assert.Null(scheduler.FindDue(new DateTimeOffset(2026, 12, 24, 5, 0, 0, TimeSpan.Zero)));
+        Assert.NotNull(scheduler.FindDue(new DateTimeOffset(2026, 12, 25, 2, 0, 0, TimeSpan.Zero)));
     }
 }
 

@@ -31,10 +31,10 @@ SwiftFetch/
     SwiftFetch.Storage.Sqlite/    DONE  SQLite binding, schema v1, SqliteDownloadStore
     SwiftFetch.TestServer/        DONE  real HTTP/HTTPS fault-injecting server (library + stand-alone exe)
     SwiftFetch.Cli/               DONE  developer front-end: get / list / resume
-    SwiftFetch.App/               TODO  WPF shell (see §4)
-    SwiftFetch.NativeHost/        TODO  native-messaging host (see NATIVE_MESSAGING.md)
-    SwiftFetch.Installer/         TODO  WiX/MSIX packaging
-  extensions/                     TODO  (see §5)
+    SwiftFetch.App/               DONE  WPF shell (see §4)
+    SwiftFetch.NativeHost/        DONE  native-messaging host (see NATIVE_MESSAGING.md)
+    SwiftFetch.Installer/         DONE  per-user PowerShell packaging/registration
+  extensions/                     DONE  Chrome/Edge MV3 sources (see §5)
   tests/SwiftFetch.Engine.Tests/  DONE  87 tests
   docs/  scripts/
 ```

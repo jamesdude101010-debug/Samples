@@ -14,6 +14,7 @@ public sealed class DownloadEngine : IAsyncDisposable
 {
     private readonly object _lock = new();
     private readonly Dictionary<long, DownloadJob> _jobs = new();
+    private readonly Dictionary<long, int> _queueConcurrencyLimits = new();
     private readonly HashSet<string> _reserved;
     private bool _shuttingDown;
 
@@ -39,6 +40,34 @@ public sealed class DownloadEngine : IAsyncDisposable
     public DownloadJob? Get(long id) { lock (_lock) return _jobs.GetValueOrDefault(id); }
 
     public void SetGlobalSpeedLimit(long bytesPerSecond) => GlobalLimiter.BytesPerSecond = bytesPerSecond;
+
+    public void SetQueueConcurrencyLimits(IEnumerable<KeyValuePair<long, int>> limits)
+    {
+        lock (_lock)
+        {
+            _queueConcurrencyLimits.Clear();
+            foreach (var pair in limits.Where(x => x.Value > 0)) _queueConcurrencyLimits[pair.Key] = pair.Value;
+        }
+        Pump();
+    }
+
+    public void ResumeQueue(long queueId)
+    {
+        foreach (var job in Jobs.Where(job => (job.Snapshot().QueueId ?? 1) == queueId)) Resume(job.Id);
+    }
+
+    public Task PauseQueueAsync(long queueId) =>
+        Task.WhenAll(Jobs.Where(job => (job.Snapshot().QueueId ?? 1) == queueId).Select(job => PauseAsync(job.Id)));
+
+    public async Task<bool> MoveToQueueAsync(long id, long queueId)
+    {
+        var job = Get(id);
+        if (job == null) return false;
+        if (job.IsActive || job.State == DownloadState.Queued) await PauseAsync(id).ConfigureAwait(false);
+        job.SetQueueId(queueId);
+        Pump();
+        return true;
+    }
 
     // ------------------------------------------------------------------ startup / shutdown
 
@@ -205,10 +234,21 @@ public sealed class DownloadEngine : IAsyncDisposable
         {
             if (_shuttingDown) return;
             int active = _jobs.Values.Count(j => j.IsActive);
+            var activeByQueue = _jobs.Values.Where(j => j.IsActive)
+                .GroupBy(j => j.Snapshot().QueueId ?? 1)
+                .ToDictionary(group => group.Key, group => group.Count());
             foreach (var q in _jobs.Values.Where(j => j.State == DownloadState.Queued).OrderByDescending(j => j.Priority).ThenBy(j => j.Id))
             {
                 if (active >= Options.MaxConcurrentDownloads) break;
-                if (q.TryBeginRun()) { toStart.Add(q); active++; }
+                var queueId = q.Snapshot().QueueId ?? 1;
+                if (_queueConcurrencyLimits.TryGetValue(queueId, out var queueLimit)
+                    && activeByQueue.GetValueOrDefault(queueId) >= queueLimit) continue;
+                if (q.TryBeginRun())
+                {
+                    toStart.Add(q);
+                    active++;
+                    activeByQueue[queueId] = activeByQueue.GetValueOrDefault(queueId) + 1;
+                }
             }
         }
         foreach (var j in toStart) j.Launch();

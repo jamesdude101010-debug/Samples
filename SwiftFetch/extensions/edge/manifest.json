@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "SwiftFetch",
+  "description": "Send browser downloads and detected media to SwiftFetch.",
+  "version": "1.0.0",
+  "permissions": ["downloads", "contextMenus", "nativeMessaging", "storage"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "action": {"default_popup": "popup.html"},
+  "host_permissions": ["http://*/*", "https://*/*"]
+}

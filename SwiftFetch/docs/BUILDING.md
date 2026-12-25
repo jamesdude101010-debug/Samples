@@ -16,6 +16,11 @@ Windows-specific code paths (NTFS sparse flag, `winsqlite3.dll`, file-locking on
 dotnet build SwiftFetch.Windows.sln -c Release       # includes src\SwiftFetch.App (WPF)
 dotnet run --project src\SwiftFetch.App -c Release
 ```
+**Per-user installer and browser extensions:**
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File installer\build-installer.ps1
+```
+This creates `final\SwiftFetch-Setup.exe` and Chrome, Edge, and Firefox extension ZIPs. The installer is self-contained for Windows x64; native messaging registration for Chrome/Edge requires the extension ID shown by the browser after loading its ZIP.
 **Automated UI test (needs an unlocked interactive session):** `.\scripts\ui-smoke.ps1` — runs the real window through the full scenario and writes `ui-smoke-results\<time>.zip` (report + screenshots). Send me that zip.
 
 Please send me any compiler errors verbatim, and a screenshot of the running main window next to `docs\reference\D1_Main_Window.png`.

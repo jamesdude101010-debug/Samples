@@ -27,7 +27,7 @@ screenshot yet. Screenshots D1–D7 are 1920×1020; the dialogs are 572×651 (Op
 Title "Enter new address to download"; **Address** editable drop-down (focused, blue focus border); group "☐ Use authorization" with **Login** / **Password** boxes (disabled until ticked);
 **OK / Cancel** right-aligned. Validation texts **[?]**. → `AddUrlWindow` (our wording for errors).
 
-## D8 Options ("Internet Download Manager Configuration", 8 tabs in two rows, light system style)
+## D8 Options ("Internet Download Manager Configuration", 9 tabs in two rows, light system style)
 | Tab | Controls observed (defaults as shown) | Model |
 |---|---|---|
 | General | "Advanced browser integration is enabled" + Restart · ☑ Launch on startup · ☐ Auto-start downloading of URLs placed to clipboard · ☑ list "Capture downloads from the following browsers" (Safari, Brave, Chrome, IE, Edge, Edge Legacy, Firefox, …) + Add browser… · Keys… · "Customize IDM menu items in context menu of browsers" Edit… · "…Download panels in browsers" Edit… | `AppSettings` ✔ UI ✘ |

@@ -48,4 +48,18 @@ public interface IDialogService
     Task<string?> PromptFindAsync(string? previous);
     void ShowMessage(string title, string text);
     void RequestExit();
+    void ShowOptions() { }
+    void ShowScheduler() { }
+    Task<string?> PromptBatchAsync(string? previous) => Task.FromResult<string?>(null);
+    Task<string?> PromptClipboardBatchAsync() => Task.FromResult<string?>(null);
+    void ShowGrabber() { }
+    void ShowSpeedLimiter() { }
+    void ExportDownloads() { }
+    Task<string?> PromptImportAsync() => Task.FromResult<string?>(null);
+    void ShowQueueStart(bool start) { }
+    void ShowHelp(string topic) { }
+    void StartDropTarget() { }
+    void ToggleTray(bool visible) { }
+    void ToggleDarkMode(bool enabled) { }
+    void CheckForUpdates() { }
 }

@@ -148,6 +148,20 @@ public class DownloadInfoTests
         Assert.False(o.StartedNow); Assert.Equal(DownloadState.Paused, o.Job!.State); Assert.Equal(0, env.Server.Requests.Count, "nothing requested yet");
     }
 
+    [Fact] public async Task Only_add_to_queue_setting_keeps_start_action_paused()
+    {
+        await using var env = await Env.CreateAsync();
+        env.Server.AddGenerated("queued.bin", 50_000, 1);
+        var settings = new AppSettings { OnlyAddToQueueWithoutStarting = true };
+        var vm = Vm(env, "queued.bin", s: settings);
+        await vm.ProbeAsync();
+        env.Server.ClearLog();
+        var outcome = await vm.StartAsync(true);
+        Assert.False(outcome.StartedNow);
+        Assert.Equal(DownloadState.Paused, outcome.Job!.State);
+        Assert.Equal(0, env.Server.Requests.Count);
+    }
+
     [Fact] public async Task Add_url_command_runs_the_whole_workflow_and_cancel_adds_nothing()
     {
         await using var env = await Env.CreateAsync();

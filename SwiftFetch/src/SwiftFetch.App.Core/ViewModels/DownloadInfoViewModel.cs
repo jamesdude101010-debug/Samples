@@ -43,7 +43,8 @@ public sealed class DownloadInfoViewModel : ObservableObject
         Url = input.Url.Trim();
         _useAuth = !string.IsNullOrEmpty(input.User);
         _user = input.User ?? ""; _password = input.Password ?? "";
-        _connections = Math.Clamp(settings.DefaultMaxConnections, 1, 32);
+        _connections = Uri.TryCreate(Url, UriKind.Absolute, out var uri)
+            ? settings.MaxConnectionsFor(uri) : Math.Clamp(settings.DefaultMaxConnections, 1, 64);
         Categories = new ObservableCollection<Category>(new[] { CategoryService.General }.Concat(cats.Categories));
         _fileName = FileNames.Sanitize(Uri.TryCreate(Url, UriKind.Absolute, out var u) ? FileNames.FromUri(u) : null);
         _category = cats.Classify(_fileName);
@@ -196,6 +197,7 @@ public sealed class DownloadInfoViewModel : ObservableObject
     {
         if (ValidationError is { } v) throw new InvalidOperationException(v);
         CancelProbe();
+        startNow &= !_settings.OnlyAddToQueueWithoutStarting;
         var job = await _engine.AddAsync(new DownloadRequest
         {
             Url = Url,
@@ -204,6 +206,7 @@ public sealed class DownloadInfoViewModel : ObservableObject
             FileName = FileNames.Sanitize(_fileName.Trim()),
             DestinationDirectory = _directory.Trim(),
             MaxConnections = _connections,
+            QueueId = 1,
             Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
             UserAgent = _settings.UserAgentForManualDownloads,
             DuplicatePolicy = DuplicatePolicyFromSettings(),

@@ -130,7 +130,7 @@ public class MainViewModelTests
         Assert.Equal(new[] { "y.mp3" }, vm.Rows.Select(r => r.FileName).ToArray());
         vm.SelectedNode = vm.CategoryTree[1]; Assert.Equal(0, vm.Rows.Count, "Unfinished is empty");
         vm.SelectedNode = vm.CategoryTree[2]; Assert.Equal(3, vm.Rows.Count, "Finished has all three");
-        vm.SelectedNode = vm.CategoryTree[4]; Assert.Equal(0, vm.Rows.Count, "no queue service yet");
+        vm.SelectedNode = vm.CategoryTree[4]; Assert.Equal(3, vm.Rows.Count, "new downloads are assigned to the main queue");
         vm.SelectedNode = vm.CategoryTree[0]; Assert.Equal(3, vm.Rows.Count);
     }
 
@@ -170,8 +170,10 @@ public class MainViewModelTests
     {
         var (env, vm, dlg) = await Make();
         await using var _ = env;
-        foreach (var c in new[] { CommandId.Scheduler, CommandId.Options, CommandId.RunSiteGrabber, CommandId.StartQueue, CommandId.Grabber, CommandId.AddBatch })
-            Assert.False(vm.IsEnabled(c), c + " has no implementation yet and must not be clickable");
+        Assert.True(vm.IsEnabled(CommandId.Options));
+        Assert.True(vm.IsEnabled(CommandId.Scheduler));
+        Assert.True(vm.IsEnabled(CommandId.AddBatch));
+        Assert.True(vm.IsEnabled(CommandId.Grabber));
         Assert.True(vm.CategoriesVisible);
         await vm.ExecuteAsync(CommandId.HideCategories); Assert.False(vm.CategoriesVisible); Assert.Equal("Show categories", vm.HideCategoriesLabel);
         await vm.ExecuteAsync(CommandId.HideCategories); Assert.True(vm.CategoriesVisible);

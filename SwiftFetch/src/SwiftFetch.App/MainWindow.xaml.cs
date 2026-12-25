@@ -6,8 +6,12 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Runtime.InteropServices;
+using System.Windows.Threading;
 using SwiftFetch.App.Core.Commands;
 using SwiftFetch.App.Core.Rows;
+using SwiftFetch.App.Core.Services;
+using SwiftFetch.App.Core.Settings;
 using SwiftFetch.App.Core.ViewModels;
 using SwiftFetch.App.Services;
 using SwiftFetch.Engine.Model;
@@ -26,6 +30,8 @@ public partial class MainWindow : Window
     private readonly List<(MenuItem Item, CommandId Cmd)> _menuItems = new();
     private readonly List<(Button Button, CommandId Cmd)> _toolbarButtons = new();
     private readonly List<(MenuItem Item, CommandId Cmd)> _contextItems = new();
+    private readonly ClipboardMonitor _clipboardMonitor;
+    private readonly DispatcherTimer _clipboardTimer;
 
     private static readonly Dictionary<CommandId, (string Glyph, string Color)> Icons = new()
     {
@@ -39,6 +45,23 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _vm = vm; DataContext = vm;
+        _clipboardMonitor = new ClipboardMonitor(
+            () => Clipboard.ContainsText(TextDataFormat.Text) ? Clipboard.GetText(TextDataFormat.Text) : null,
+            uri => _vm.Settings.AutoStartClipboardUrls && CaptureFilter.ShouldAutoStart(uri, null, _vm.Settings));
+        _clipboardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clipboardTimer.Tick += async (_, _) =>
+        {
+            try
+            {
+                if (_clipboardMonitor.Poll() is { } captured) await _vm.AddCapturedUrlAsync(captured.Url);
+            }
+            catch (ExternalException ex) { Log.Error("Clipboard could not be read", ex); }
+            catch (Exception ex)
+            {
+                Log.Error("Could not add a clipboard download", ex);
+                MessageBox.Show(this, ex.Message, "Clipboard download", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        };
 
         // Size relative to the screen instead of a fixed 1512x803 (which overflowed smaller / scaled displays).
         var wa = SystemParameters.WorkArea;
@@ -57,10 +80,11 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             ApplyCategoryVisibility(); UpdateEmptyHint();
+            _clipboardTimer.Start();
             Dispatcher.BeginInvoke(new Action(ExpandFirstNode), System.Windows.Threading.DispatcherPriority.Loaded);
             RefreshCommandStates();
         };
-        Closing += (_, _) => Log.Info("Main window closing");
+        Closing += (_, _) => { _clipboardTimer.Stop(); Log.Info("Main window closing"); };
     }
 
     // ---------------------------------------------------------------- menu
@@ -146,6 +170,9 @@ public partial class MainWindow : Window
         }
         Add("Resume", CommandId.Resume); Add("Stop", CommandId.Stop); menu.Items.Add(new Separator());
         Add("Redownload", CommandId.Redownload); Add("Delete", CommandId.Delete);
+        var moveToQueue = new MenuItem { Header = "Move to Queue" };
+        AutomationProperties.SetAutomationId(moveToQueue, "context:Move to Queue");
+        menu.Items.Add(moveToQueue);
         menu.Items.Add(new Separator());
         var open = new MenuItem { Header = "Open" }; open.Click += (_, _) => OpenSelected(false);
         var folder = new MenuItem { Header = "Open folder" }; folder.Click += (_, _) => OpenSelected(true);
@@ -154,10 +181,24 @@ public partial class MainWindow : Window
         menu.Opened += (_, _) =>
         {
             RefreshCommandStates();
+            moveToQueue.Items.Clear();
+            foreach (var queue in App.Host.Queues.Queues)
+            {
+                var queueItem = new MenuItem { Header = queue.Name };
+                queueItem.Click += async (_, _) => await MoveSelectionToQueueAsync(queue.Id);
+                moveToQueue.Items.Add(queueItem);
+            }
+            moveToQueue.IsEnabled = _vm.Selection.Count > 0;
             bool done = _vm.Selection.Count == 1 && _vm.Selection[0].State == DownloadState.Completed;
             open.IsEnabled = folder.IsEnabled = done;
         };
         DownloadList.ContextMenu = menu;
+    }
+
+    private async Task MoveSelectionToQueueAsync(long queueId)
+    {
+        foreach (var item in _vm.Selection.ToList())
+            await App.Host.Engine.MoveToQueueAsync(item.Id, queueId);
     }
 
     private void BuildShortcuts()

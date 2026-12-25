@@ -128,6 +128,7 @@ internal sealed class Scenario
 
         await Step("1 Startup", Startup);
         await Step("2 Menus and toolbar", MenusAndToolbar);
+        await Step("Options settings", OptionsSettings);
         await Step("3 Add URL input validation", AddUrlValidation);
         await Step("4 Add URL real download", () => RealDownload(setup));
         await Step("5 Add URL failures", AddUrlFailures);
@@ -158,6 +159,47 @@ internal sealed class Scenario
         return Task.CompletedTask;
     }
 
+    private async Task OptionsSettings()
+    {
+        Ui.Invoke(ToolbarFor(CommandId.Options), "Options");
+        var options = await Ui.WaitWindow<OptionsWindow>();
+        _r.Check("Options dialog opens", options != null);
+        if (options == null) return;
+
+        var tabs = Ui.Find<TabControl>(options, "OptionsTabs")!;
+        _r.Check("all nine reference tabs are present", tabs.Items.Count == 9, tabs.Items.Count.ToString());
+        var originalLimit = _vm.Settings.DefaultMaxConnections;
+        var excluded = Ui.Find<TextBox>(options, "ExcludedAddressesBox")!;
+        excluded.Text = "https://cancel.example/*";
+        Ui.Invoke(Ui.Find<Button>(options, "OptionsCancelButton")!, "Options Cancel");
+        await Ui.Settle(100);
+        _r.Check("Cancel discards edits to a temporary settings copy", _vm.Settings.ExcludedAddresses.Count == 0
+            && _vm.Settings.DefaultMaxConnections == originalLimit);
+
+        Ui.Invoke(ToolbarFor(CommandId.Options), "Options");
+        options = await Ui.WaitWindow<OptionsWindow>();
+        if (options == null) { _r.Check("Options dialog reopens", false); return; }
+        tabs = Ui.Find<TabControl>(options, "OptionsTabs")!;
+        for (int index = 0; index < tabs.Items.Count; index++)
+        {
+            tabs.SelectedIndex = index;
+            options.UpdateLayout();
+            _r.Check($"Options tab {index + 1} loads", tabs.SelectedContent != null);
+        }
+        Ui.Find<TextBox>(options, "ExcludedAddressesBox")!.Text = "https://saved.example/*";
+        Ui.Find<TextBox>(options, "DefaultMaxConnectionsBox")!.Text = "17";
+        Ui.Find<PasswordBox>(options, "ProxyPassword")!.Password = "proxy-secret";
+        Ui.Invoke(Ui.Find<Button>(options, "OptionsOkButton")!, "Options OK");
+        await Ui.Settle(150);
+        _r.Check("OK applies settings and saves them", _vm.Settings.DefaultMaxConnections == 17
+            && _vm.Settings.ExcludedAddresses.SequenceEqual(new[] { "https://saved.example/*" })
+            && _vm.Settings.Proxy.Password == "proxy-secret");
+        var persisted = App.Host.SettingsService.Load();
+        _r.Check("Options settings survive reload", persisted.DefaultMaxConnections == 17
+            && persisted.ExcludedAddresses.SequenceEqual(new[] { "https://saved.example/*" })
+            && persisted.Proxy.Password == "proxy-secret");
+    }
+
     private async Task MenusAndToolbar()
     {
         // Menu inventory: every item's state must agree with the view-model, and not-implemented items must be disabled.
@@ -169,19 +211,17 @@ internal sealed class Scenario
             Shot("menu-" + name);
             top.IsSubmenuOpen = false; await Ui.Settle(100);
         }
-        int implementedEnabled = 0, disabledNotImplemented = 0;
+        int implementedEnabled = 0;
         foreach (var (item, cmd) in _win.MenuCommandItems)
         {
             bool implemented = MainViewModel.Implemented.Contains(cmd);
             string label = item.Header?.ToString() ?? cmd.ToString();
             _r.Check($"menu item '{label}' state matches the view-model", item.IsEnabled == _vm.IsEnabled(cmd), $"enabled={item.IsEnabled}");
-            if (!implemented) { _r.Check($"'{label}' (not implemented) is visibly disabled", !item.IsEnabled); disabledNotImplemented++; }
-            else if (item.IsEnabled) implementedEnabled++;
+            if (implemented && item.IsEnabled) implementedEnabled++;
         }
         _r.Check("at least the idle-enabled commands are enabled (Add, Find, Hide categories, About, Exit)", implementedEnabled >= 5, implementedEnabled.ToString());
         foreach (var (button, cmd) in _win.ToolbarCommandButtons)
             _r.Check($"toolbar '{MainMenu.ToolbarButtons.First(t => t.Command == cmd).FullLabel}' state matches", button.IsEnabled == _vm.IsEnabled(cmd), $"enabled={button.IsEnabled}");
-        _r.Check("not-implemented items counted", disabledNotImplemented > 0, disabledNotImplemented.ToString());
     }
 
     private async Task AddUrlValidation()

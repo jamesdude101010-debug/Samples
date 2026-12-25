@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SwiftFetch.App.Core.Services;
 
 namespace SwiftFetch.App.Core.Settings;
 
@@ -62,6 +63,12 @@ public sealed class AppSettings
     public string ExcludedSites { get; set; } =
         "*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com siteseal.thawte.com ecom.cimetz.com *.voice2page.com";
     public List<string> ExcludedAddresses { get; set; } = new();
+    [JsonIgnore]
+    public string ExcludedAddressesText
+    {
+        get => string.Join(Environment.NewLine, ExcludedAddresses);
+        set => ExcludedAddresses = (value ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
     // ---- Save to
     public string DefaultDownloadDirectory { get; set; } = "";              // "" = <user>\Downloads
     public bool RememberLastFolderPerCategory { get; set; } = true;          // "Change folder for category on last selected"
@@ -96,6 +103,115 @@ public sealed class AppSettings
     public bool DarkMode { get; set; }                                       // reference default is ON; ours is OFF until a dark theme is implemented
     public bool CategoriesVisible { get; set; } = true;
     public string Language { get; set; } = "en";
+    public List<DownloadQueue> Queues { get; set; } = new();
+    public List<Schedule> Schedules { get; set; } = new();
+    public List<GrabberProject> GrabberProjects { get; set; } = new();
+
+    public int MaxConnectionsFor(Uri uri)
+    {
+        foreach (var exception in ConnectionExceptions)
+        {
+            var server = exception.Server.Trim();
+            if (server.StartsWith("*.", StringComparison.Ordinal))
+            {
+                var suffix = server[1..];
+                if (uri.Host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return Math.Clamp(exception.Connections, 1, 64);
+            }
+            else if (string.Equals(uri.Host, server, StringComparison.OrdinalIgnoreCase))
+                return Math.Clamp(exception.Connections, 1, 64);
+        }
+        return Math.Clamp(DefaultMaxConnections, 1, 64);
+    }
+
+    public void CopyFrom(AppSettings source)
+    {
+        LaunchOnStartup = source.LaunchOnStartup;
+        AutoStartClipboardUrls = source.AutoStartClipboardUrls;
+        CaptureBrowsers = new(source.CaptureBrowsers);
+        DisabledBrowsers = new(source.DisabledBrowsers);
+        AutoStartFileTypes = source.AutoStartFileTypes;
+        ExcludedSites = source.ExcludedSites;
+        ExcludedAddresses = new(source.ExcludedAddresses);
+        DefaultDownloadDirectory = source.DefaultDownloadDirectory;
+        RememberLastFolderPerCategory = source.RememberLastFolderPerCategory;
+        SetFileDateFromServer = source.SetFileDateFromServer;
+        TemporaryDirectory = source.TemporaryDirectory;
+        ShowStartDownloadDialog = source.ShowStartDownloadDialog;
+        OnlyAddToQueueWithoutStarting = source.OnlyAddToQueueWithoutStarting;
+        ShowDownloadCompleteDialog = source.ShowDownloadCompleteDialog;
+        StartImmediatelyWhileInfoDialogOpen = source.StartImmediatelyWhileInfoDialogOpen;
+        ShowQueuePanelOnDownloadLater = source.ShowQueuePanelOnDownloadLater;
+        ShowQueuePanelOnClosingBatchDialogs = source.ShowQueuePanelOnClosingBatchDialogs;
+        IgnoreModificationTimeOnResume = source.IgnoreModificationTimeOnResume;
+        DuplicateLink = source.DuplicateLink;
+        UserAgentForManualDownloads = source.UserAgentForManualDownloads;
+        DefaultMaxConnections = source.DefaultMaxConnections;
+        ConnectionExceptions = source.ConnectionExceptions.Select(x => new ConnectionException { Server = x.Server, Connections = x.Connections }).ToList();
+        DownloadLimitsEnabled = source.DownloadLimitsEnabled;
+        DownloadLimitMegabytes = source.DownloadLimitMegabytes;
+        DownloadLimitHours = source.DownloadLimitHours;
+        WarnBeforeStoppingOnLimit = source.WarnBeforeStoppingOnLimit;
+        Proxy = new ProxySettings
+        {
+            Mode = source.Proxy.Mode,
+            UseBrowserProxyOnErrors = source.Proxy.UseBrowserProxyOnErrors,
+            ScriptAddress = source.Proxy.ScriptAddress,
+            Host = source.Proxy.Host,
+            Port = source.Proxy.Port,
+            UserName = source.Proxy.UserName,
+            Password = source.Proxy.Password,
+            ForHttp = source.Proxy.ForHttp,
+            ForHttps = source.Proxy.ForHttps,
+            ForFtp = source.Proxy.ForFtp,
+            FtpPassiveMode = source.Proxy.FtpPassiveMode
+        };
+        SiteLogins = source.SiteLogins.Select(x => new SiteLogin { Site = x.Site, User = x.User, Password = x.Password }).ToList();
+        DialUp = new DialUpSettings
+        {
+            UseWindowsDialUp = source.DialUp.UseWindowsDialUp,
+            Connection = source.DialUp.Connection,
+            UserName = source.DialUp.UserName,
+            Password = source.DialUp.Password,
+            SavePassword = source.DialUp.SavePassword,
+            RedialAttempts = source.DialUp.RedialAttempts,
+            RedialSeconds = source.DialUp.RedialSeconds
+        };
+        SoundDownloadComplete = new SoundEvent { Enabled = source.SoundDownloadComplete.Enabled, File = source.SoundDownloadComplete.File };
+        SoundDownloadFailed = new SoundEvent { Enabled = source.SoundDownloadFailed.Enabled, File = source.SoundDownloadFailed.File };
+        SoundQueueStarted = new SoundEvent { Enabled = source.SoundQueueStarted.Enabled, File = source.SoundQueueStarted.File };
+        SoundQueueStopped = new SoundEvent { Enabled = source.SoundQueueStopped.Enabled, File = source.SoundQueueStopped.File };
+        DarkMode = source.DarkMode;
+        CategoriesVisible = source.CategoriesVisible;
+        Language = source.Language;
+        Queues = source.Queues.Select(x => x with { }).ToList();
+        Schedules = source.Schedules.Select(x => new Schedule
+        {
+            Id = x.Id,
+            Name = x.Name,
+            QueueId = x.QueueId,
+            Enabled = x.Enabled,
+            StartTime = x.StartTime,
+            StopTime = x.StopTime,
+            Days = x.Days.ToArray(),
+            RunOnce = x.RunOnce,
+            MaxConcurrent = x.MaxConcurrent,
+            SpeedLimitBytesPerSecond = x.SpeedLimitBytesPerSecond,
+            OnFinish = x.OnFinish,
+            ForceFinishAction = x.ForceFinishAction
+        }).ToList();
+        GrabberProjects = source.GrabberProjects.Select(x => new GrabberProject
+        {
+            Id = x.Id,
+            Name = x.Name,
+            StartUrl = x.StartUrl,
+            Depth = x.Depth,
+            FileTypes = x.FileTypes,
+            MaximumFileSize = x.MaximumFileSize,
+            DestinationDirectory = x.DestinationDirectory,
+            Enabled = x.Enabled,
+            QueueId = x.QueueId
+        }).ToList();
+    }
 }
 
 public interface ISettingsBackend

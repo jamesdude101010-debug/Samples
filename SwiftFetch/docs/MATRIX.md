@@ -1,7 +1,7 @@
-# Feature implementation & testing matrix (updated 2026-12-19, third delivery — Windows UI repair; see WINDOWS_UI_FIX_REPORT.md)
+# Feature implementation & testing matrix (updated 2026-12-25 — Windows feature/parity pass)
 
 Legend — Researched: ✔ docs read / ◐ partial / ✘ none · Implemented: ✔ / ◐ partial / ✘ · Tested: ✔ executed & passing here / ✘ not executed. "Tested" means a test
-actually ran in this sandbox (Ubuntu 24.04, .NET 8.0.134, SQLite 3.45.1). **Nothing has been run on Windows yet.**
+actually ran on this Windows 11 development machine (.NET 10 SDK targeting .NET 8, SQLite 3.53.4). Browser-store and clean-VM checks remain unverified.
 
 | Feature | Researched | Implemented | Tested | Notes |
 |---|---|---|---|---|
@@ -23,32 +23,33 @@ actually ran in this sandbox (Ubuntu 24.04, .NET 8.0.134, SQLite 3.45.1). **Noth
 | File-name derivation + Windows sanitising + Unicode/long names | ✔ | ✔ | ✔ | |
 | Progress / speed / ETA / per-segment progress | ✔ | ✔ | ✔ | |
 | Per-download + global speed limit | ✔ | ✔ | ✔ | |
-| Concurrency limit + priority | ◐ | ✔ | ✔ | per-queue limits ⬜ |
+| Concurrency limit + priority | ◐ | ✔ | ✔ | per-queue limits implemented; dedicated engine coverage added |
 | Auth: Basic, Referer, Cookie | ✔ | ✔ | ✔ | NTLM/Digest ⬜ |
 | SHA-256 integrity check | – | ✔ | ✔ | |
 | Persistence (SQLite) + restart recovery | ✔ | ✔ | ✔ | graceful restart + simulated-crash state |
 | True power-loss / process-kill durability | – | ◐ | ✘ | design is checkpoint-after-flush; not yet killed mid-write |
 | Password encryption at rest | ✔ | ◐ | ✔ (hook) | interface tested with a fake; DPAPI implementation ⬜ |
 | SQLite on Windows (`winsqlite3.dll`) | ✔ | ✔ | ✘ | **needs Windows run** |
-| Categories / queues / scheduler services | ✔ | ✘ | ✘ | schema + seed only |
-| Clipboard monitor | ◐ | ✘ | ✘ | |
-| Site Grabber | ◐ | ✘ | ✘ | |
-| FTP, batch patterns, import/export, quick update | ◐ | ✘ | ✘ | |
-| Native messaging host + protocol | ◐ | ✘ | ✘ | design in NATIVE_MESSAGING.md |
-| Chrome extension | ◐ | ✘ | ✘ | |
-| Edge extension | ◐ | ✘ | ✘ | |
-| Media detection | ◐ | ✘ | ✘ | |
+| Categories / queues / scheduler services | ✔ | ✔ | ✔ | persisted queues, assignments, per-queue controls, scheduler service |
+| Clipboard monitor | ◐ | ✔ | ✔ | auto-start eligible URL capture when enabled |
+| Site Grabber | ◐ | ◐ | ✔ | bounded same-host crawler, file type/size filtering, enqueue behavior |
+| FTP, batch patterns, import/export, quick update | ◐ | ◐ | ✔ | numeric batch patterns and JSON import/export; FTP/quick-update missing |
+| Native messaging host + protocol | ◐ | ✔ | ◐ | starts app when missing; real browser runtime pending |
+| Chrome extension | ◐ | ✔ | ◐ | valid ZIP contents/syntax checked; browser runtime pending |
+| Edge extension | ◐ | ✔ | ◐ | valid ZIP contents/syntax checked; browser runtime pending |
+| Firefox WebExtension | ◐ | ✔ | ◐ | ZIP contents/syntax checked; browser runtime pending |
+| Media detection | ◐ | ◐ | ✘ | helper only; no integrated panel |
 | Desktop UI logic (menus, toolbar, enable rules, formatting, view-models, find, delete flows) | ✔ | ✔ | ✔ | `SwiftFetch.App.Core`, 22 tests incl. real-engine view-model tests |
-| App settings model (all 8 Options tabs' values, JSON in SQLite) | ✔ | ✔ | ✔ | defaults match screenshots; **Options window UI ✘** |
+| App settings model (nine screenshot tabs' values, JSON in SQLite) | ✔ | ✔ | ✔ | defaults match screenshots; some options are informational/unwired |
 | Auto-start file-type / excluded-site filter | ✔ | ✔ | ✔ | wildcard semantics (`R0*`, `*.host`) |
 | Category classification + per-category folder (`Downloads\Programs`) | ◐ | ✔ | ✔ | IDM's per-category extension lists unverified (ours are defaults) |
-| WPF windows: main, Add URL, download status (3 tabs), delete choice, find, complete | ✔ | ✔ (written) | ✘ | **never compiled or run** — XAML well-formedness only checked; needs your Windows build |
-| WPF: Options window, Scheduler, Download File Info, queue UI, grabber UI, tray | ◐ | ✘ | ✘ | Options tabs are fully specified; not yet written |
-| Installer / uninstaller | ✘ | ✘ | ✘ | |
-| Visual comparison vs IDM | ✘ | ✘ | ✘ | needs screenshots |
+| WPF windows: main, Add URL, download status (3 tabs), delete choice, find, complete | ✔ | ✔ | ✔ | Windows build + UI smoke |
+| WPF: Options, Scheduler, Download File Info, queue manager, grabber | ◐ | ✔ | ◐ | core flows tested; not pixel-identical to IDM |
+| Installer / uninstaller | ◐ | ✔ | ◐ | self-contained setup and extension ZIPs generated; clean-machine install pending |
+| Visual comparison vs IDM | ✔ | ◐ | ◐ | supplied screenshots reviewed; layout/settings gaps remain |
 
-## Test totals (see `TestResults/results.txt`) — updated at the end of this file
-129 tests · 129 passed · 0 failed · 0 skipped (incl. the 2.5 GiB test, Release, Linux). Engine/logic only — **none of these tests exercise WPF**. The WPF layer has: XAML lint ✔, C# compile against real WPF references ✔, MSBuild/XAML compile ✘ (not possible here), runtime ✘ (UI smoke test written, awaiting a Windows run).
+## Test totals
+Final current-run totals: engine/core harness 137 passed, 0 failed, 0 skipped (including the 2.5 GiB test); WPF UI smoke 176 passed, 0 failed. Both ran on Windows 10.0.26300 with .NET 8.0.34. The UI smoke suite does not cover every settings control, scheduler state, browser integration, or installer workflow.
 By area (engine, first delivery): file names 7 · segments 6 · speed/limiter 4 · retry 2 · SQLite store 10 · HTTP fetcher 10 · engine basic 20 · resume 6 · recovery/persistence 10 · scheduling/progress 11 · large file 1.
 
 ## Bugs found by the tests (and fixed)

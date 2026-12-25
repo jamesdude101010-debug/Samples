@@ -1,0 +1,7 @@
+{
+  "name": "com.swiftfetch.host",
+  "description": "SwiftFetch native messaging host",
+  "path": "SWIFTFETCH_HOST_PATH",
+  "type": "stdio",
+  "allowed_extensions": ["swiftfetch@example.com"]
+}

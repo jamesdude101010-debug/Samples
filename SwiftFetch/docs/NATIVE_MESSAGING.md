@@ -1,4 +1,4 @@
-# Native messaging architecture (design — not implemented yet)
+# Native messaging architecture
 
 ```
  Chrome / Edge ──(MV3 service worker)── chrome.runtime.connectNative("com.swiftfetch.host")

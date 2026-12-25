@@ -76,6 +76,13 @@ public sealed class DownloadJob
         set { _limiter.BytesPerSecond = value; lock (_gate) _rec.SpeedLimit = value; }
     }
 
+    internal void SetQueueId(long? queueId)
+    {
+        lock (_gate) _rec.QueueId = queueId;
+        _engine.Store.Update(Snapshot());
+        _engine.RaiseStateChanged(this);
+    }
+
     public DownloadProgress GetProgress()
     {
         DownloadState state; long total;

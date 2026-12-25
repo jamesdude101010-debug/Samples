@@ -20,7 +20,7 @@ button:disabled{opacity:.45;cursor:default}
 .fx{display:flex;align-items:center;gap:8px;padding:3px 8px}.fx output{width:90px;border-right:1px solid #DDD9E3}.fx input{flex:1;border:0;padding:3px}
 .work{flex:1;display:flex;min-height:0;border-top:1px solid #DDD9E3}
 .gridview{flex:1;overflow:auto;min-width:0;user-select:none}.sheet{position:relative}
-.layer{position:sticky;top:0;height:0;z-index:4}.layer.left{left:0;width:0;z-index:3}.layer.corner{left:0;width:0;z-index:6}
+.layer{position:sticky;top:0;height:0;z-index:4}.layer.left{top:auto;left:0;width:0;z-index:3}.layer.corner{left:0;width:0;z-index:6}
 .gridview b.ch,.gridview b.rh,.gridview b.all{position:absolute;box-sizing:border-box;background:#F5F4F7;font-weight:400;text-align:center;border:solid #DDD9E3;border-width:0 1px 1px 0;z-index:3;cursor:pointer}
 .gridview b.ch{top:0;height:24px;line-height:23px}.gridview b.rh{left:0;width:50px;display:flex;align-items:center;justify-content:center}.gridview b.all{left:0;top:0;width:50px;height:24px;z-index:4}.gridview b.hi{background:#d5ebea;color:#0F7C78;font-weight:600}
 .sizer{position:absolute;text-decoration:none;z-index:1}.sizer.c{top:0;bottom:0;right:-3px;width:6px;cursor:col-resize}.sizer.r{left:0;right:0;bottom:-3px;height:6px;cursor:row-resize}.sizer:hover{background:#0F7C78}

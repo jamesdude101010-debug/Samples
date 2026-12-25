@@ -1,4 +1,4 @@
-import {CUSTOM,isPattern} from '../../shared/format';
+import {CUSTOM,isPattern,isDatePattern,parseDate,fromSerial} from '../../shared/format';
 import type {Sheet,Cell} from './sync';
 /** RFC 4180 parser. */
 export function parseDelimited(text:string,sep:string):string[][]{
@@ -37,6 +37,8 @@ export async function toXlsx(tables:Table[]){
       if(x.input==='')void 0;
       else if(x.input.startsWith('='))cell.value={formula:x.input.slice(1),result:x.value!==''&&!Number.isNaN(Number(x.value))?Number(x.value):x.value};
       else cell.value=x.value!==''&&!Number.isNaN(Number(x.value))&&!/^0\d/.test(x.input)?Number(x.value):x.input;
+      // Excel only applies a date format to a real date, not to date text.
+      if(!x.input.startsWith('=')&&(s.format==='date'||(s.format?.startsWith(CUSTOM)&&isDatePattern(s.format.slice(CUSTOM.length))))){const day=parseDate(x.input);if(day!==null)cell.value=fromSerial(day)}
       if(s.bold||s.italic||s.underline||s.strike||s.color||s.size||s.font)cell.font={bold:s.bold,italic:s.italic,underline:s.underline,strike:s.strike,color:argb(s.color),size:s.size,name:s.font};
       if(s.bg)cell.fill={type:'pattern',pattern:'solid',fgColor:argb(s.bg)};
       if(s.align||s.valign||s.wrap)cell.alignment={horizontal:s.align,vertical:s.valign,wrapText:s.wrap==='wrap'};

@@ -1,3 +1,4 @@
+import {TIME_ZONES} from '../../shared/format';
 import {importXlsx} from './safeXlsx';
 import {useEffect,useState,ReactNode} from 'react';
 import {X,Trash2,Check,RotateCcw} from 'lucide-react';
@@ -62,8 +63,8 @@ export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){
     {(['bg','color'] as const).map(k=>colors(k).length>0&&<p key={'s'+k}>Sort by {k==='bg'?'fill':'text'} colour {colors(k).map(c=><button key={c} className="swatch" style={{background:c}} aria-label={'Sort '+c+' to top'} disabled={!ctx.can} onClick={()=>sortColor(k,c)}/>)}</p>)}
     {(['bg','color'] as const).map(k=>colors(k).length>0&&<p key={k}>Filter by {k==='bg'?'fill':'text'} colour {colors(k).map(c=><button key={c} className="swatch" style={{background:c}} aria-label={c} disabled={!ctx.can} onClick={()=>apply({[k]:c})}/>)}</p>)}
     <details><summary>Filter by condition</summary>
-      <select aria-label="Condition" value={op} onChange={e=>setOp(e.target.value)}><option value="">None</option>{CONDITIONS.filter(c=>c[0]!=='formula').map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select>
-      {arity>0&&<input aria-label="Condition value" value={v} onChange={e=>setV(e.target.value)}/>}{arity>1&&<input aria-label="Second value" value={v2} onChange={e=>setV2(e.target.value)}/>}</details>
+      <select aria-label="Condition" value={op} onChange={e=>setOp(e.target.value)}><option value="">None</option>{CONDITIONS.map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select>
+      {arity>0&&<input aria-label="Condition value" placeholder={op==='formula'?'=C2>B2 (first data row)':undefined} value={v} onChange={e=>setV(e.target.value)}/>}{arity>1&&<input aria-label="Second value" value={v2} onChange={e=>setV2(e.target.value)}/>}</details>
     <details open><summary>Filter by values</summary>
       <p><button className="link" onClick={()=>setHidden(new Set())}>Select all</button> <button className="link" onClick={()=>setHidden(new Set(values))}>Clear</button></p>
       <input aria-label="Search values" placeholder="Search" value={search} onChange={e=>setSearch(e.target.value)}/>
@@ -216,12 +217,13 @@ export function ImportDialog({ctx,run,close}:{ctx:Ctx,run:(data:Imported[],where
     <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!file||busy||!ctx.can} onClick={go}>Import data</button></footer></Dialog>;
 }
 export function SettingsDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
-  const m=ctx.docMeta,[locale,setL]=useState(m.locale??'en-US'),[cur,setC]=useState(m.currency??'USD');
+  const m=ctx.docMeta,[locale,setL]=useState(m.locale??'en-US'),[cur,setC]=useState(m.currency??'USD'),[zone,setZone]=useState(m.timeZone??'');
   return <Dialog title="Settings for this spreadsheet" close={close}>
     <label>Locale<select aria-label="Locale" value={locale} onChange={e=>setL(e.target.value)}>{[['en-US','United States'],['en-GB','United Kingdom'],['de-DE','Germany'],['fr-FR','France'],['en-IN','India'],['en-PK','Pakistan']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
     <p>Affects how numbers are grouped and which decimal mark is shown.</p>
+    <label>Time zone<select aria-label="Time zone" value={zone} onChange={e=>setZone(e.target.value)}><option value="">Each computer’s own</option>{TIME_ZONES.map(v=><option key={v}>{v}</option>)}</select></label>
     <label>Currency<select aria-label="Currency" value={cur} onChange={e=>setC(e.target.value)}>{['USD','GBP','EUR','INR','PKR','JPY'].map(v=><option key={v}>{v}</option>)}</select></label>
-    <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>{ctx.send({type:'doc.meta',patch:{locale,currency:cur}});close()}}>Save settings</button></footer></Dialog>;
+    <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>{ctx.send({type:'doc.meta',patch:{locale,currency:cur,timeZone:zone||null}});close()}}>Save settings</button></footer></Dialog>;
 }
 export {matches};
 export const SHORTCUTS:[string,string][]=[['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];

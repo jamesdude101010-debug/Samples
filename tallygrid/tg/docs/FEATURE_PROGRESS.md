@@ -78,3 +78,27 @@ Clean install, 124-test Vitest suite, typecheck, production build and npm audit 
 Chrome 159 browser verification passed for disposable registration/login, basic formula-bar editing, creation of all eight template types, and folder create/rename/open/move/delete behavior. Deleting a folder preserved its spreadsheet under All.
 
 Localhost and LAN-IP HTTP access returned 200. Edge was installed but not browser-tested in this pass. The remaining feature matrix items are recorded as NOT RUN rather than inferred from Linux or unit-test evidence.
+
+## Server-side data validation (2026-12-25)
+Strict rules are now enforced by the server on cell writes (typing, paste, fill, clearing tools, direct WebSocket messages); a batch with any invalid value is rejected as a whole. Rules: shared/valid.ts. No migration.
+Not re-checked: formulas, values already in cells, sorting, range moves (refused on validated cells), undo, restore and import into new sheets. Warning-only rules are unchanged.
+Evidence: server/validation.test.ts; `npm test` 125 passed; e2e/features.py 27/27 and e2e/enter_and_rows.py pass in headless Chromium on Linux. Windows: not run.
+
+## Date and time custom formats (2026-12-25)
+Tokens: yyyy yy mmmm mmm mm m dddd ddd dd d hh h ss s AM/PM, separators / - . , : and space, quoted text. m is minutes after hours or before seconds. Month and day names are English. Files: shared/format.ts, web/src/files.ts. XLSX export writes real dates so Excel applies the format. No migration.
+Limits: a typed time without a date is not treated as a time value; XLSX import still keeps only the date part of date cells.
+Evidence: shared/dates.test.ts, `npm test` 126 passed; headless Chromium on Linux (display, reload, XLSX export). Not opened in Excel. Windows: not run.
+
+## Custom-formula filters (2026-12-25)
+Filter by condition > Custom formula is. Write the formula for the first data row (e.g. =B2>A2); it moves down row by row. Use $ to keep a reference fixed. Works with saved filter views. No migration.
+Limits: a row whose formula returns an error, FALSE, 0 or blank is hidden.
+Evidence: headless Chromium on Linux (apply, reload); `npm test`, typecheck, build. Windows: not run.
+
+## Time zone setting (2026-12-25)
+File > Settings > Time zone (20 zones; default is each computer's own). Applies to TODAY, NOW, Insert date and Insert time for that spreadsheet. No migration.
+Not affected: typed dates, version history and comment timestamps.
+Evidence: shared/clock.test.ts, `npm test` 127 passed; headless Chromium on Linux (NOW, reload, insert time). Windows: not run.
+
+## Two-session collaboration check (2026-12-25)
+Headless Chromium on Linux, throwaway database: e2e/two_users.py, live.py, typing_shift.py, move.py and the new e2e/collaboration.py (viewer, role change, concurrent edits to different cells, remote selection, range move, refresh, shared filter view, revocation) all passed. No defects found.
+Not covered: simultaneous edits to the same cell, network drop and reconnect, commenter role, LAN address, Windows.

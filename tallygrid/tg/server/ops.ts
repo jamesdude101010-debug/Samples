@@ -1,3 +1,5 @@
+import {TIME_ZONES} from '../shared/format';
+import {isValid} from '../shared/valid';
 import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import type {DB,Q} from './app';
@@ -43,8 +45,8 @@ const sheetPatch=z.object({
 const docPatch=z.object({
   names:map(z.object({sheet,range})),
   locale:nullable(z.enum(['en-US','en-GB','de-DE','fr-FR','en-IN','en-PK'])),
+  timeZone:nullable(z.enum(TIME_ZONES)),
   currency:nullable(z.enum(['USD','GBP','EUR','INR','PKR','JPY'])),
-  timeZone:nullable(z.string().max(60)),
 }).partial().strict();
 export const Op=z.discriminatedUnion('type',[
   z.object({...base,type:z.literal('cells'),sheet,cells:z.array(z.object({r:int,c:int,input:z.string().max(5000).regex(/^[^\u0000]*$/).optional(),style:style.optional(),clear:z.boolean().optional()})).min(1).max(5000)}),
@@ -209,6 +211,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       const input=c.input===undefined?prev?.input??'':fix(c.input);
       const st=c.clear?{...c.style}:{...prev?.style,...c.style};
       if(c.input!==undefined&&prev&&Number(prev.revision)>op.baseRevision&&prev.actor_id!==actor&&prev.input!==input)replaced??=prev.input;
+      // Strict rules hold for paste, fill and direct messages too. Cells left as they were are not re-checked.
+      if(input!==(prev?.input??'')){const v=(s.meta.valid??[]).find((x:any)=>covers(s.layout,x.range,c.r,c.c));
+        if(v?.strict&&!isValid(v,input))throw new Reject(`Not saved: “${input.slice(0,60)}” does not meet the data validation rule.`+typed([...merged.values()]));}
       writes.push({r:String(c.r),c:String(c.c),input,style:st});
       before.push({input:prev?.input??'',style:prev?.style??{}});
     }

@@ -38,3 +38,12 @@ No reproducible application defect was found in the Windows scope exercised:
 - No real database data or credentials were modified.
 
 The result is not evidence of correctness for the NOT RUN workflows in `WINDOWS_TEST_TRACKER.md`.
+
+## Enter moved the selection instead of opening the cell (fixed 2026-12-25)
+Root cause: the grid key handler in web/src/Editor.tsx mapped Enter to "move down". Fix: Enter on a selected cell opens the editor with the cursor at the end; Enter again commits and moves down. Shift+Enter while not editing still moves up; viewers still move down.
+Regression test: e2e/enter_and_rows.py. Result: failed before the fix, passes after (headless Chromium, Linux). Chrome and Edge on Windows: NOT RUN.
+
+## Row numbers skipped or vanished while scrolling (fixed 2026-12-25)
+Root cause: web/src/style.css `.layer.left` inherited `top:0` from `.layer`, so the row-number layer stuck to the top and moved away from its rows. Frozen-column cells use the same layer. Fix: `top:auto`.
+Regression test: e2e/enter_and_rows.py (scrolling, frozen row, resize, zoom). Before/after: docs/qa-screenshots/rows-before.png, rows-scrolled.png. Result: failed before, passes after (headless Chromium, Linux). Chrome and Edge on Windows: NOT RUN.
+Not covered by that test: hidden or filtered rows, frozen columns, row resizing.

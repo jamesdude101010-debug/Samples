@@ -12,7 +12,7 @@ describe('custom number formats',()=>{
     expect(f('abc','0.00')).toBe('abc');
   });
   it('rejects unsupported patterns',()=>{
-    for(const p of ['','yyyy-mm-dd','abc','0,','0;0;0;0','0.00000000000'])expect(isPattern(p)).toBe(false);
+    for(const p of ['','abc','yyyy-qq','dd#','0,','0;0;0;0','0.00000000000'])expect(isPattern(p)).toBe(false);
   });
   it('adjusts decimal places in custom patterns',()=>{
     expect(setCustomDecimals('#,##0.00',4)).toBe('#,##0.0000');

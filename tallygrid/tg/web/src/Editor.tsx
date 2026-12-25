@@ -1,3 +1,4 @@
+import {isValid} from '../../shared/valid';
 import {DrawingDialog} from './DrawingDialog';
 import {templateCells} from '../../server/templates';
 import {TEMPLATES} from '../../server/templates';
@@ -22,7 +23,7 @@ import {evaluator,mayspill,FUNCTION_NAMES,Area,Val,Err} from '../../shared/formu
 import {colName,colIndex,offset,quoteSheet} from '../../shared/refs';
 import {idAt,indexOf,size} from '../../shared/axis';
 import {Dim} from '../../shared/dim';
-import {CUSTOM,formatValue,isoDate,toSerial,isPattern,setCustomDecimals} from '../../shared/format';
+import {CUSTOM,setClock,wallClock,formatValue,isoDate,toSerial,isPattern,setCustomDecimals} from '../../shared/format';
 import {overlaps,Range} from '../../shared/meta';
 
 const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
@@ -61,6 +62,7 @@ export function Editor({id}:{id:string}){
 
   /* ---------- evaluation ---------- */
   const calc=useMemo(()=>{
+    setClock(docMeta.timeZone);
     const data=new Map<string,ReturnType<typeof read>>();
     function read(s:Sheet){
       const src=doc.index(s.id);
@@ -81,7 +83,7 @@ export function Editor({id}:{id:string}){
         anchors:info(shown).special.filter(x=>mayspill(x[2].input)).map(x=>[x[0],x[1]])});
     };
     return{info,make,value:sheet?make(sheet):evaluator(()=>'')};
-  },[tick,sheet?.id,sheets.length]);
+  },[tick,sheet?.id,sheets.length,docMeta.timeZone]);
   const value=calc.value;
   const extent=():[number,number]=>sheet?calc.info(sheet).used:[0,0];
 
@@ -109,15 +111,7 @@ export function Editor({id}:{id:string}){
     }
   };
   const rule=(r:number,c:number)=>valids.find(x=>inside(x.at,r,c));
-  const valid=(x:any,input:string)=>{
-    if(input===''||input.startsWith('='))return true;
-    if(x.kind==='list')return x.values.includes(input);
-    if(x.kind==='checkbox')return/^(true|false)$/i.test(input);
-    const n=Number(input),isNum=input.trim()!==''&&!Number.isNaN(n);
-    if(x.kind==='number')return isNum&&(x.min===undefined||n>=x.min)&&(x.max===undefined||n<=x.max);
-    if(x.kind==='date')return/^\d{4}-\d\d?-\d\d?|^\d\d?\/\d\d?\/\d{4}$/.test(input);
-    return!isNum;
-  };
+  const valid=isValid;
 
   /* ---------- row and column sizes, including hidden and filtered ---------- */
   const{rowDim,colDim,filtered}=useMemo(()=>{
@@ -133,8 +127,10 @@ export function Editor({id}:{id:string}){
       if(filterAt){
         const rules=Object.entries<any>(meta.filter.cols).map(([cid,f])=>[indexOf(sheet.layout.cols,+cid),f] as const).filter(x=>x[0]>=0);
         const last=Math.max(filterAt[2],extent()[0]);
+        // As in Google Sheets, the formula is written for the first data row and moves down with each row.
+        const passes=(v:string,down:number)=>{const res=value.test(offset('='+String(v??'').replace(/^=/,''),down,0));return!(res instanceof Err)&&res!==''&&res!==false&&res!==0};
         if(rules.length)for(let r=filterAt[0]+1;r<=last;r++)if(!rules.every(([c,f])=>{const s=get(r,c).style,v=value.value(r,c);
-          return f.hide?!f.hide.includes(text(r,c)):f.op?matches(f.op,v instanceof Err?v.code:v,text(r,c),f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
+          return f.hide?!f.hide.includes(text(r,c)):f.op==='formula'?passes(f.v,r-filterAt[0]-1):f.op?matches(f.op,v instanceof Err?v.code:v,text(r,c),f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
       }
     }
     return{rowDim:new Dim(rows,HH,rh),colDim:new Dim(cols,100,cw),filtered};
@@ -378,6 +374,7 @@ export function Editor({id}:{id:string}){
   const[pick,setPick]=useState(0);
   useEffect(()=>setPick(0),[partial]);
   const editKey=(e:React.KeyboardEvent)=>{
+    if(e.nativeEvent.isComposing)return;
     if(suggestions.length){
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();setPick((pick+(e.key==='ArrowDown'?1:suggestions.length-1))%suggestions.length);return}
       if(e.key==='Tab'){e.preventDefault();e.stopPropagation();accept(suggestions[pick]);return}
@@ -499,8 +496,8 @@ export function Editor({id}:{id:string}){
   const chosen=()=>{const out:string[]=[];for(let y=r1;y<=Math.min(r2,extent()[0]);y++)for(let x=c1;x<=Math.min(c2,extent()[1]);x++){const v=get(y,x);out.push(v.input?value(y,x):'')}return out};
   const small=()=>{if((r2-r1+1)*(c2-c1+1)>20000){setNote('Select 20,000 cells or fewer for this.');return false}return true};
   const apply=(make:()=>tools.Put[])=>{if(small())write(make())};
-  const stamp=(time:boolean)=>{const n=new Date(),p=(v:number)=>String(v).padStart(2,'0');
-    write([{r,c,input:time?`${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`:`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`}])};
+  const stamp=(time:boolean)=>{const iso=new Date(wallClock()).toISOString();
+    write([{r,c,input:time?iso.slice(11,19):iso.slice(0,10)}])};
   const fillLine=(down:boolean)=>apply(()=>tools.fill(get,box,down));
   const reorder=(order:(n:number)=>number[])=>apply(()=>tools.arrange(get,box,order(r2-r1+1)));
   const showStats=()=>{if(!small())return;const s=tools.stats(chosen()),f=(v:number)=>v.toLocaleString(undefined,{maximumFractionDigits:4});
@@ -539,7 +536,7 @@ export function Editor({id}:{id:string}){
     if(images.length>=8)return'A sheet can hold up to 8 pictures.';
     if(src.length>200000)return'This drawing is too detailed to save. Clear part of it.';
     patch({images:[...images,{id:String(Date.now()),src,x:80,y:60,w:w*.66|0,h:h*.66|0}]});return null};
-  const customFormat=()=>{const p=window.prompt('Number pattern, e.g. #,##0.000 or "Rs "#,##0;("Rs "#,##0)',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns are not supported.')};
+  const customFormat=()=>{const p=window.prompt('Number or date pattern, e.g. #,##0.000, "Rs "#,##0 or dd/mm/yyyy',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns use y, m, d, h, s and AM/PM.')};
   const numberMenu:Item[]=[...NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})})),{label:'Custom number format…',off,check:!!style.format?.startsWith('custom:'),run:customFormat}];
   const alignMenu:Item[]=[...(['left','center','right'] as const).map(a=>({label:a==='center'?'Centre':a[0].toUpperCase()+a.slice(1),off,check:style.align===a,run:()=>format({align:a})})),'-',...(['top','middle','bottom'] as const).map(a=>({label:a[0].toUpperCase()+a.slice(1),off,check:(style.valign??'bottom')===a,run:()=>format({valign:a})}))];
   const wrapMenu:Item[]=(['overflow','wrap','clip'] as const).map(k=>({label:k[0].toUpperCase()+k.slice(1),off,check:(style.wrap??'overflow')===k,run:()=>format({wrap:k})}));
@@ -590,6 +587,9 @@ export function Editor({id}:{id:string}){
   const key=(e:React.KeyboardEvent)=>{
     if(edit!==null||(e.target as HTMLElement).tagName==='INPUT')return;
     if(e.key==='Escape'&&painter){setPainter(null);return}
+    // Enter on a selected cell opens it; a focused button or list inside the grid keeps its own Enter.
+    if(e.key==='Enter'){if((e.target as HTMLElement).closest('button,select,textarea'))return;
+      if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&can){e.preventDefault();if(!e.repeat)begin(get(r,c).input);return}}
     const d=({ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],Enter:[e.shiftKey?-1:1,0]} as Record<string,number[]>)[e.key];
     const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),styleKey=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[k],stop=()=>e.preventDefault();
     if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
@@ -689,7 +689,7 @@ export function Editor({id}:{id:string}){
   };
   const assist=edit!==null&&(suggestions.length>0||(openFn&&HINTS[openFn]))?<div className="auto" onMouseDown={e=>e.preventDefault()}>
     {suggestions.map((n,i)=><button key={n} aria-current={i===pick} onClick={()=>accept(n)}>{n}</button>)}{!suggestions.length&&<small>{HINTS[openFn!]}</small>}</div>:null;
-  const editor=edit!==null?<><input autoFocus aria-label="Edit cell" value={edit} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/>{assist}</>:null;
+  const editor=edit!==null?<><input autoFocus aria-label="Edit cell" value={edit} onFocus={e=>{const n=e.target.value.length;e.target.setSelectionRange(n,n)}} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/>{assist}</>:null;
 
   /* ---------- summary of the selection ---------- */
   let summary='';

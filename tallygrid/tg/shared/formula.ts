@@ -1,6 +1,6 @@
 /** Formula parser and evaluator. Formulas are parsed to a tree and walked; nothing is ever passed to eval. */
 import {colIndex,sheetName} from './refs';
-import {parseDate,toSerial,fromSerial,formatValue,isoDate} from './format';
+import {parseDate,toSerial,fromSerial,formatValue,isoDate,wallClock} from './format';
 export {colName} from './refs';
 export class Err{constructor(public code:string){}}
 export type Val=number|string|boolean;
@@ -205,8 +205,8 @@ const F:Record<string,Fn>={
   REGEXMATCH:a=>regex(str(a[1])).test(short(str(a[0]))),
   REGEXEXTRACT:a=>{const m=regex(str(a[1])).exec(short(str(a[0])));if(!m)throw na();return m.length>2?[m.slice(1).map(x=>x??'')]:m[1]??m[0]},
   REGEXREPLACE:a=>short(short(str(a[0])).replace(regex(str(a[1]),'g'),str(a[2]))),
-  TODAY:()=>{const d=new Date();return toSerial(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))},
-  NOW:()=>{const d=new Date();return toSerial(d.getTime()-d.getTimezoneOffset()*6e4)},
+  TODAY:()=>Math.floor(toSerial(wallClock())),
+  NOW:()=>toSerial(wallClock()),
   DATE:a=>ymd(Math.trunc(num(a[0])),Math.trunc(num(a[1])),Math.trunc(num(a[2]))),TIME:a=>(((num(a[0])*3600+num(a[1])*60+num(a[2]))/86400)%1+1)%1,
   DATEVALUE:a=>{const d=parseDate(str(a[0]));if(d===null)throw new Err('#VALUE!');return Math.floor(d)},
   YEAR:a=>fromSerial(num(a[0])).getUTCFullYear(),MONTH:a=>fromSerial(num(a[0])).getUTCMonth()+1,DAY:a=>fromSerial(num(a[0])).getUTCDate(),

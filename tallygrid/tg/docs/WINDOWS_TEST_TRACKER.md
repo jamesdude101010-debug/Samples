@@ -73,3 +73,10 @@ Environment: Windows 10 Pro (build 26300), Node.js 26.13.1, npm 11.20.0, Postgre
 | 30 | Emoji, tables, task-list checkboxes | PARTIAL | Task-list template card was created; checkbox behavior was not asserted |
 
 Windows totals: PASS 5, FAIL 0, PARTIAL 3, NOT RUN 22, BLOCKED 0.
+| 31 | Enter opens the cell; Enter/Tab/Escape behave (e2e/enter_and_rows.py with CHANNEL=chrome and msedge) | B | Not run |
+| 32 | Row numbers stay level while scrolling: filtered, hidden, frozen rows and columns, zoom | B (plain, frozen row, zoom) | Not run |
+| 33 | Strict data validation: type and paste a bad value; nothing invalid is saved and a message appears | U | Not run |
+| 34 | Date custom format: apply, reload, export to XLSX and open in Excel | B (not opened in Excel) | Not run |
+| 35 | Custom-formula filter: apply, reload, save as filter view | B (apply, reload) | Not run |
+| 36 | Time zone setting: NOW, TODAY, inserted date and time; reload | B | Not run |
+| 37 | Two sessions: python e2e/collaboration.py (CHANNEL=chrome and msedge); also drop and restore the network | B (network drop not tested) | Not run |

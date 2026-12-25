@@ -303,7 +303,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const order=[...vals.keys()].sort((x,y)=>{
       for(const[i,k]of keys.entries()){const p=vals.get(x)![i],q=vals.get(y)![i];
         const prop=k.bg?'bg':k.color?'color':null;
-        if(prop){const want=k[prop]!,n=miss(x,k.c,prop,want)-miss(y,k.c,prop,want);if(n)return n;continue}
+        if(prop){const want=k[prop]!,n=miss(x,k.c,prop,want)-miss(y,k.c,prop,want);if(n)return k.asc?n:-n;continue}
         if(p===''||q===''){if(p!==q)return p===''?1:-1;continue}
         const n=p instanceof Err||q instanceof Err?Number(p instanceof Err)-Number(q instanceof Err):compare(p,q);if(n)return k.asc?n:-n}
       return x-y;

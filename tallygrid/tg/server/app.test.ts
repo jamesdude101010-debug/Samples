@@ -50,7 +50,7 @@ test('a template creates an editable spreadsheet with its cells',async()=>{
   const made=(await call('POST','/api/documents',c,{template:'invoice'})).json();
   expect(made).toHaveProperty('id');
   const got=await pg.query<any>('SELECT c.input FROM cells c JOIN sheets s ON s.id=c.sheet_id WHERE s.document_id=$1',[made.id]);
-  expect(got.rows.map(r=>r.input)).toContain('=SUM(D2:D4)');
+  expect(got.rows.map(r=>r.input)).toEqual(expect.arrayContaining(['=IF(B2="","",B2*C2)','=SUM(D2:D11)','=D12*B13','=D12+D13']));
 });
 
 test('folders are private to their owner and deleting one keeps the spreadsheet',async()=>{

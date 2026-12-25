@@ -43,15 +43,18 @@ export function FindReplace({ctx,close}:{ctx:Ctx,close:()=>void}){
     <footer><button onClick={next}>Find</button><button disabled={!ctx.can} onClick={()=>replace(false)}>Replace</button><button disabled={!ctx.can} onClick={()=>replace(true)}>Replace all</button><button className="primary" onClick={close}>Done</button></footer></Dialog>;
 }
 export function SortDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
-  const x=ctx.box,[header,setHeader]=useState(false),[keys,setKeys]=useState([{c:x[1],asc:true}]);
+  const x=ctx.box,[header,setHeader]=useState(false),[keys,setKeys]=useState<{c:number,asc:boolean,by?:'bg'|'color',want?:string}[]>([{c:x[1],asc:true}]);
+  const colours=(c:number,by:'bg'|'color')=>[...new Set(Array.from({length:x[2]-x[0]+1},(_,i)=>ctx.get(x[0]+i,c).style[by]).filter(Boolean))] as string[];
   const cols=Array.from({length:x[3]-x[1]+1},(_,i)=>x[1]+i);
   return <Dialog title={'Sort range '+ctx.a1(x)} close={close}>
     <label className="check"><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/>Data has a header row</label>
-    {keys.map((k,i)=><p key={i}>{i?'then by ':'Sort by '}<select aria-label={'Sort column '+(i+1)} value={k.c} onChange={e=>setKeys(keys.map((o,j)=>j===i?{...o,c:+e.target.value}:o))}>{cols.map(c=><option key={c} value={c}>{header?ctx.text(x[0],c)||'Column '+colName(c):'Column '+colName(c)}</option>)}</select>{' '}
-      <select aria-label={'Sort order '+(i+1)} value={k.asc?'a':'z'} onChange={e=>setKeys(keys.map((o,j)=>j===i?{...o,asc:e.target.value==='a'}:o))}><option value="a">A → Z</option><option value="z">Z → A</option></select>
+    {keys.map((k,i)=><p key={i}>{i?'then by ':'Sort by '}<select aria-label={'Sort column '+(i+1)} value={k.c} onChange={e=>setKeys(keys.map((o,j)=>j===i?{c:+e.target.value,asc:o.asc}:o))}>{cols.map(c=><option key={c} value={c}>{header?ctx.text(x[0],c)||'Column '+colName(c):'Column '+colName(c)}</option>)}</select>{' '}
+      <select aria-label={'Sort order '+(i+1)} value={k.asc?'a':'z'} onChange={e=>setKeys(keys.map((o,j)=>j===i?{...o,asc:e.target.value==='a'}:o))}><option value="a">{k.by?'Colour on top':'A → Z'}</option><option value="z">{k.by?'Colour at bottom':'Z → A'}</option></select>{' '}
+      <select aria-label={'Sort on '+(i+1)} value={k.by??''} onChange={e=>{const by=e.target.value as ''|'bg'|'color';setKeys(keys.map((o,j)=>j===i?{c:o.c,asc:o.asc,...(by&&{by,want:colours(o.c,by)[0]})}:o))}}><option value="">Values</option><option value="bg" disabled={!colours(k.c,'bg').length}>Fill colour</option><option value="color" disabled={!colours(k.c,'color').length}>Text colour</option></select>
+      {k.by&&colours(k.c,k.by).map(v=><button key={v} className="swatch" style={{background:v}} aria-label={'Colour '+v} aria-pressed={k.want===v} onClick={()=>setKeys(keys.map((o,j)=>j===i?{...o,want:v}:o))}>{k.want===v?'✓':''}</button>)}
       {i>0&&<button aria-label="Remove sort column" onClick={()=>setKeys(keys.filter((_,j)=>j!==i))}><Trash2 size={14}/></button>}</p>)}
     <footer><button disabled={keys.length>=Math.min(10,cols.length)} onClick={()=>setKeys([...keys,{c:cols[Math.min(keys.length,cols.length-1)],asc:true}])}>Add another sort column</button>
-      <button className="primary" onClick={()=>{const b:Range=[x[0]+(header?1:0),x[1],x[2],x[3]];const ids=ctx.toIds(b);ctx.send({type:'sort',sheet:ctx.sheet.id,range:ids,keys:keys.map(k=>({c:ctx.toIds([b[0],k.c,b[0],k.c])[1],asc:k.asc}))});close()}}>Sort</button></footer></Dialog>;
+      <button className="primary" onClick={()=>{const b:Range=[x[0]+(header?1:0),x[1],x[2],x[3]];const ids=ctx.toIds(b);ctx.send({type:'sort',sheet:ctx.sheet.id,range:ids,keys:keys.map(k=>({c:ctx.toIds([b[0],k.c,b[0],k.c])[1],asc:k.asc,...(k.by&&k.want&&{[k.by]:k.want})}))});close()}}>Sort</button></footer></Dialog>;
 }
 /** Contents of the drop-down on a filtered column header. */
 export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){

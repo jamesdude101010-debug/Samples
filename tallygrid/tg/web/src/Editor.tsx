@@ -144,7 +144,7 @@ export function Editor({id}:{id:string}){
           list.sort((x,y)=>{
             for(const[i,{by}]of levels.entries()){
               const p=keys.get(x)![i],q=keys.get(y)![i];
-              if(by.bg||by.color){const d=Number(p)-Number(q);if(d)return d;continue}
+              if(by.bg||by.color){const d=Number(p)-Number(q);if(d)return by.asc?d:-d;continue}
               if(blank(p)||blank(q)){const d=Number(blank(p))-Number(blank(q));if(d)return d;continue}
               const d=typeof p==='number'&&typeof q==='number'?p-q:String(p).localeCompare(String(q),undefined,{numeric:true});if(d)return by.asc?d:-d;
             }
@@ -399,7 +399,7 @@ export function Editor({id}:{id:string}){
     if(write(list)){setSel([...dest]);if(!paintLock.current)setPainter(null)}
   };
   useEffect(()=>{
-    const up=()=>{const d=drag.current;drag.current=null;if(d?.k==='fill'&&d.box&&fillTo){doFill(d.box,fillTo)}else if(d?.k==='move'&&d.box&&(d as any).target){dropRange(d.box,(d as any).target)}else if(painter&&(d?.k==='select'||d?.k==='rows'||d?.k==='cols'))paint();setFillTo(null)};
+    const up=()=>{const d=drag.current;drag.current=null;const to=(d as any)?.end as Range|null|undefined;const dest=to===undefined?fillTo:to;if(d?.k==='fill'&&d.box&&dest){doFill(d.box,dest)}else if(d?.k==='move'&&d.box&&(d as any).target){dropRange(d.box,(d as any).target)}else if(painter&&(d?.k==='select'||d?.k==='rows'||d?.k==='cols'))paint();setFillTo(null)};
     addEventListener('mouseup',up);return()=>removeEventListener('mouseup',up);
   });
 
@@ -723,7 +723,7 @@ export function Editor({id}:{id:string}){
     if(d.k==='ref')setEdit(d.base+a1([Math.min(y,d.to![0]),Math.min(x,d.to![1]),Math.max(y,d.to![0]),Math.max(x,d.to![1])]));
     if(d.k==='move'){const b=d.box!,to:Range=[y,x,y+b[2]-b[0],x+b[3]-b[1]];(d as any).target=to;setFillTo(to)}
     if(d.k==='fill'){const b=d.box!,dy=y>b[2]?y-b[2]:y<b[0]?y-b[0]:0,dx=x>b[3]?x-b[3]:x<b[1]?x-b[1]:0;
-      setFillTo(!dy&&!dx?null:Math.abs(dy)>=Math.abs(dx)?[Math.min(b[0],y),b[1],Math.max(b[2],y),b[3]]:[b[0],Math.min(b[1],x),b[2],Math.max(b[3],x)])}
+      const end:Range|null=!dy&&!dx?null:Math.abs(dy)>=Math.abs(dx)?[Math.min(b[0],y),b[1],Math.max(b[2],y),b[3]]:[b[0],Math.min(b[1],x),b[2],Math.max(b[3],x)];(d as any).end=end;setFillTo(end)}
   };
   const header=(dim:'r'|'c',i:number,e:React.MouseEvent)=>{
     if(e.button!==0)return;e.preventDefault();commit();
@@ -840,6 +840,7 @@ export function Editor({id}:{id:string}){
       <Drop label="Functions" items={functionMenu} disabled={off}><I.Sigma size={16}/></Drop></div>
     {groups.length>0&&<div role="group" aria-label="Row and column groups" style={{display:'flex',gap:6,flexWrap:'wrap',padding:'2px 8px'}}>{groups.map((g:Group)=><button key={g.id} disabled={!can} aria-expanded={!g.closed} onClick={()=>toggleGroup(g)}>{g.closed?'＋':'－'} {g.name}</button>)}</div>}
     {fv.active&&<div role="status" style={{padding:'2px 8px',background:'#2b2b2b',color:'#fff'}}>Filter view “{fv.active.name}” (only you see this) {(fv.active.filter.sorts?.length||fv.active.filter.sort)&&<button onClick={()=>{const{sort:_a,sorts:_b,...rest}=fv.active!.filter;fv.update(fv.active!.id,{filter:rest})}}>Clear sorting</button>} <button onClick={()=>fv.show('')}>Exit view</button></div>}
+    {fv.resume&&<div role="status" style={{padding:'2px 8px'}}>You last used the filter view “{fv.resume.name}”. <button onClick={()=>fv.show(fv.resume!.id)}>Reopen view</button> <button onClick={fv.dismiss}>Dismiss</button></div>}
     {bar&&<div className="fx"><output aria-label="Cell">{a1(single?box:[r,c,r,c])}</output><em>fx</em>
       <input aria-label="Formula bar" readOnly={!can} value={edit??get(r,c).input} onFocus={()=>{if(edit===null)begin(get(r,c).input)}} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/></div>}
     <p role="status">{note}</p>

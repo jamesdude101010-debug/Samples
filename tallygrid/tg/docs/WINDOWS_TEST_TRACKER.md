@@ -81,3 +81,48 @@ Windows totals: PASS 5, FAIL 0, PARTIAL 3, NOT RUN 22, BLOCKED 0.
 | 36 | Time zone setting: NOW, TODAY, inserted date and time; reload | B | Not run |
 | 37 | Two sessions: python e2e/collaboration.py (CHANNEL=chrome and msedge); also drop and restore the network | B (network drop not tested) | Not run |
 | 38 | Migration 010 on real PostgreSQL; e2e/views_rows_format.py with CHANNEL=chrome and msedge; open an existing large sheet | B (PGlite) | Not run |
+
+## Windows QA — 25 December 2026, latest commit
+
+Environment: commit `e42dda5e62d10b652fc416fb500803cb33240b0c`, Windows 10/11, Node.js 26.13.1, npm 11.20.0, PostgreSQL 18.4, Chrome 159.0.8154.113, Edge 159.0.4402.78.
+
+| # | Check | Latest Windows result | Evidence / procedure |
+|---|---|---|---|
+| 1 | Clean install, typecheck, tests, build | PARTIAL | `npm ci` passed, 0 npm vulnerabilities, build passed. Typecheck failed at `web/src/date-export.test.ts:6` due to a missing `text` field. Vitest 131/132 passed; `server/app.test.ts` missed `=SUM(D2:D4)` in a template. |
+| 2 | Restart script with real PostgreSQL | PASS | `restart.bat` stopped/started Tallygrid; localhost and LAN IP `10.10.1.34:8000` returned HTTP 200. |
+| 3 | Migration state on real PostgreSQL | PASS | Real migration names 001 through 010 were present, including `010_filter_views.sql`. |
+| 4 | Backup and restore | NOT RUN | No disposable restore database was available; no destructive restore was run against the live database. |
+| 5 | Sheet delete, undo, redo | NOT RUN | `e2e/features.py` verified sheet add/rename/duplicate/delete in the browser, but undo/redo of these operations was not asserted. |
+| 6 | Sheet add, rename, reorder undo | PARTIAL | Browser add and rename were exercised in the feature suite; reorder and undo/redo remain untested. |
+| 7 | Sheet duplicate undo | PARTIAL | Browser duplicate was exercised; undo/redo remains untested. |
+| 8 | Sort by fill colour | NOT RUN | |
+| 9 | Sort by text colour | NOT RUN | |
+| 10 | Custom number format and reload | PASS | `e2e/custom_format.py` passed; invalid date patterns retained the valid custom format after reload. |
+| 11 | Custom format XLSX round trip | NOT RUN | |
+| 12 | XLSX import valid/corrupt/oversized/multi-sheet | PASS | `e2e/xlsx_qa.py` passed valid, invalid, corrupt, oversized and repeated import cases. |
+| 13 | Drag range and undo | PASS | `e2e/move.py` passed insert/delete shift, row/column move and undo/reload. Range-move `.mover` collaboration also passed. |
+| 14 | Fill handle fast drag | NOT RUN | |
+| 15 | All eight templates | NOT RUN | Cards were created in an older pass, but the latest commit's template formulas/layout/checks were not completed in this pass. |
+| 16 | Folders | PASS | Previous Windows folder evidence remains in the existing 25 December section; latest pass did not repeat it. |
+| 17 | Pivot table | NOT RUN | |
+| 18 | Image insert/move/resize/delete/reload | NOT RUN | |
+| 19 | Picture XLSX export in Excel | NOT RUN | |
+| 20 | Chart types and axis titles | PARTIAL | Chrome feature suite rendered and reloaded a line chart; stacked column, bar, area, pie, donut and axis-title matrices remain untested. |
+| 21 | Chrome and Edge | PASS | Chrome: 27/27 feature checks, Edge: format smoke and two-session collaboration passed. |
+| 22 | Two browser sessions: live edits, range move, permissions | PASS | Chrome and Edge `e2e/collaboration.py` passed viewer/editor, concurrent edits, remote selection, range move, refresh and revocation. |
+| 23 | LAN-IP access | PASS | `http://10.10.1.34:8000` returned HTTP 200. |
+| 24 | Filter views save/reload/delete | FAIL | `e2e/views_rows_format.py` failed the private-view post-refresh assertion in Chrome and Edge; exact failing assertion is for normal-sheet values after both sessions reload. |
+| 25 | Filter views viewer/editor in second session | FAIL | The isolation scenario was exercised, but the post-refresh assertion failed consistently; rename/delete/exit portions also were not isolated by a clean pass. |
+| 26 | All twelve Data Tools | NOT RUN | |
+| 27 | Keyboard shortcuts | NOT RUN | |
+| 28 | Row/column grouping | NOT RUN | |
+| 29 | Drawing mouse/touch | NOT RUN | |
+| 30 | Emoji, tables, task-list checkboxes | NOT RUN | |
+| 31 | Enter and repeated navigation | NOT RUN | Deliberately not repeated; prior Windows evidence remains incomplete. |
+| 32 | Row-number alignment | NOT RUN | Deliberately not repeated. |
+| 33 | Strict data validation | PARTIAL | Chrome feature suite verified bad dropdown input is rejected; paste/fill/direct-batch matrices remain untested. |
+| 34 | Date custom format/export/Excel | PARTIAL | Date display and reload passed in the private-view script; Excel XLSX verification remains untested. |
+| 35 | Custom-formula filters | NOT RUN | |
+| 36 | Time zone setting | NOT RUN | |
+| 37 | Reconnect/network drop | PARTIAL | Refresh/reconnect passed in Chrome and Edge; network drop was not exercised. |
+| 38 | Migration 010 / existing large sheet | PASS | Migration 010 was present and row expansion to 2,000 rows plus reload passed in Chrome and Edge. |

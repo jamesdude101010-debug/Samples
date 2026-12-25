@@ -1,5 +1,6 @@
 import {CUSTOM,isPattern,isDatePattern,parseDate,fromSerial} from '../../shared/format';
 import type {Sheet,Cell} from './sync';
+import {writeRules,readRules,ValidRule,CondRule} from './xlsxRules';
 /** RFC 4180 parser. */
 export function parseDelimited(text:string,sep:string):string[][]{
   const out:string[][]=[];let row:string[]=[],f='',quoted=false;
@@ -24,7 +25,8 @@ export function download(name:string,data:BlobPart,type:string){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name.replace(/[\\/:*?"<>|]+/g,'_');a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-export type Table={images?:{src:string,x:number,y:number,w:number,h:number}[],rowH?:Record<number,number>,moreColW?:Record<number,number>,name:string,rows:{input:string,value:string,text:string,style:any}[][],merges:number[][],colW:(number|undefined)[]};
+export type Layout={colW:Record<number,number>,rowH:Record<number,number>,hiddenR:number[],hiddenC:number[],freeze?:[number,number],valid?:ValidRule[],cond?:CondRule[]};
+export type Table={layout?:Layout,images?:{src:string,x:number,y:number,w:number,h:number}[],rowH?:Record<number,number>,moreColW?:Record<number,number>,name:string,rows:{input:string,value:string,text:string,style:any}[][],merges:number[][],colW:(number|undefined)[]};
 const argb=(c?:string)=>c?{argb:'FF'+c.slice(1).toUpperCase()}:undefined;
 const hex=(c:any)=>typeof c?.argb==='string'?'#'+c.argb.slice(-6).toLowerCase():undefined;
 const NUMFMT:Record<string,string>={number:'#,##0.00',percent:'0.00%',scientific:'0.00E+00',currency:'$#,##0.00',currencyRounded:'$#,##0',accounting:'$#,##0.00;($#,##0.00)',financial:'#,##0.00;(#,##0.00)',date:'yyyy-mm-dd',time:'hh:mm:ss',datetime:'yyyy-mm-dd hh:mm:ss',duration:'[h]:mm:ss',plain:'@'};
@@ -46,8 +48,16 @@ export async function toXlsx(tables:Table[]){
       if(s.border){const line={style:'thin' as const};cell.border={top:s.border.t?line:undefined,right:s.border.r?line:undefined,bottom:s.border.b?line:undefined,left:s.border.l?line:undefined}}
       if(s.note)cell.note=s.note;
     }));
+    if(t.layout)writeRules(ws,t.layout.valid??[],t.layout.cond??[]);
     for(const[a,b,c,d]of t.merges)ws.mergeCells(a+1,b+1,c+1,d+1);
     t.colW.forEach((w,i)=>{ws.getColumn(i+1).width=(w??100)/7});
+    const l=t.layout;
+    if(l){
+      for(const[i,h]of Object.entries(l.rowH))ws.getRow(+i+1).height=h*.75;
+      for(const i of l.hiddenR)ws.getRow(i+1).hidden=true;
+      for(const i of l.hiddenC)ws.getColumn(i+1).hidden=true;
+      if(l.freeze)ws.views=[{state:'frozen',ySplit:l.freeze[0],xSplit:l.freeze[1]}];
+    }
     for(const p of t.images??[]){
       // Screen positions include the 50px row header and 24px column header.
       const find=(px:number,size:(i:number)=>number)=>{let i=0;while(px>=size(i)&&i<5000)px-=size(i++);return[i,px]as const};
@@ -61,7 +71,8 @@ export async function toXlsx(tables:Table[]){
   }
   return book.xlsx.writeBuffer();
 }
-export type Imported={name:string,cells:{r:number,c:number,input:string,style?:any}[],merges:number[][]};
+export type Imported={name:string,cells:{r:number,c:number,input:string,style?:any}[],merges:number[][],layout?:Layout};
+const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
 export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
   const{default:Excel}=await import('exceljs');const book=new Excel.Workbook();await book.xlsx.load(data);
   return book.worksheets.map(ws=>{
@@ -74,11 +85,22 @@ export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
       if(hex(f.color))style.color=hex(f.color);
       const fill:any=cell.fill;if(fill?.pattern==='solid'&&hex(fill.fgColor))style.bg=hex(fill.fgColor);
       const h=cell.alignment?.horizontal;if(h==='left'||h==='center'||h==='right')style.align=h;if(cell.alignment?.wrapText)style.wrap='wrap';
+      const va:any=cell.alignment?.vertical;if(va==='top'||va==='middle'||va==='bottom')style.valign=va;
+      if(f.size&&f.size!==11)style.size=Math.max(6,Math.min(96,Math.round(f.size)));
+      if(f.name&&FONTS.includes(f.name))style.font=f.name;
+      const b:any=cell.border;if(b){const on:any={};for(const[k,side]of[['t','top'],['r','right'],['b','bottom'],['l','left']])if(b[side]?.style)on[k]=true;if(Object.keys(on).length)style.border=on}
       const fmt=Object.entries(NUMFMT).find(([,x])=>x===cell.numFmt)?.[0];if(fmt)style.format=fmt;else if(typeof cell.numFmt==='string'&&isPattern(cell.numFmt))style.format=CUSTOM+cell.numFmt;else if(cell.numFmt?.includes('%'))style.format='percent';
       if(input!==''||Object.keys(style).length)cells.push({r:r-1,c:c-1,input:input.slice(0,5000),style});
     }));
     const merges=((ws.model as any).merges as string[]??[]).map(m=>{const[a,b]=m.split(':').map(x=>ws.getCell(x));return[+a.row-1,+a.col-1,+b.row-1,+b.col-1]});
-    return{name:ws.name,cells,merges};
+    const layout:Layout={colW:{},rowH:{},hiddenR:[],hiddenC:[]},px=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,Math.round(n)));
+    for(let i=0;i<Math.min(ws.columnCount,702);i++){const col=ws.getColumn(i+1);if(col.width)layout.colW[i]=px(col.width*7,20,1000);if(col.hidden)layout.hiddenC.push(i)}
+    // Only heights that differ from the sheet's default are kept, and both lists are capped, so a big file stays quick to open.
+    const usual=ws.properties?.defaultRowHeight??15;let sized=0;
+    ws.eachRow({includeEmpty:true},(row,n)=>{if(n>100000)return;if(row.height&&Math.abs(row.height-usual)>.5&&sized<2000){sized++;layout.rowH[n-1]=px(row.height/.75,16,600)}if(row.hidden&&layout.hiddenR.length<5000)layout.hiddenR.push(n-1)});
+    const view:any=ws.views?.[0];if(view?.state==='frozen')layout.freeze=[px(view.ySplit??0,0,20),px(view.xSplit??0,0,10)];
+    Object.assign(layout,readRules(ws));
+    return{name:ws.name,cells,merges,layout};
   });
 }
 export const tableCell=(c:Cell,value:string,text:string)=>({input:c.input,value,text,style:c.style});

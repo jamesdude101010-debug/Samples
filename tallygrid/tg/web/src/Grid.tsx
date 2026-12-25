@@ -11,7 +11,7 @@ type Props={
   down:(r:number,c:number,e:React.MouseEvent)=>void,enter:(r:number,c:number,e:React.MouseEvent)=>void,double:(r:number,c:number)=>void,
   header:(dim:'r'|'c',i:number,e:React.MouseEvent)=>void,headerEnter:(dim:'r'|'c',i:number,e:React.MouseEvent)=>void,
   context:(e:React.MouseEvent,r:number,c:number,head?:'r'|'c')=>void,
-  resize:(dim:'r'|'c',i:number,px:number)=>void,autofit:(dim:'r'|'c',i:number)=>void,fill:()=>void,move:()=>void,
+  resize:(dim:'r'|'c',i:number,px:number)=>void,autofit:(dim:'r'|'c',i:number)=>void,fill:()=>void,fillDown:()=>void,move:()=>void,
   overlay?:ReactNode,addRows?:()=>void,
 } & Omit<React.HTMLAttributes<HTMLDivElement>,'onContextMenu'>;
 
@@ -51,7 +51,7 @@ export function Grid(p:Props){
       {b.t&&<u className="bt"/>}{b.r&&<u className="br"/>}{b.b&&<u className="bb"/>}{b.l&&<u className="bl"/>}
       {v.extra}
       {p.editable&&r===r1&&c===c1&&!p.editor&&<u className="mover" aria-label="Move range" title="Drag to move" onMouseDown={e=>{e.stopPropagation();e.preventDefault();p.move()}}/>}
-      {p.editable&&r===r2&&c===c2&&!p.editor&&<u className="handle" aria-label="Fill handle" onMouseDown={e=>{e.stopPropagation();e.preventDefault();p.fill()}}/>}
+      {p.editable&&r===r2&&c===c2&&!p.editor&&<u className="handle" aria-label="Fill handle" title="Drag to fill, or double-click to fill down" onDoubleClick={e=>{e.stopPropagation();p.fillDown()}} onMouseDown={e=>{e.stopPropagation();e.preventDefault();p.fill()}}/>}
     </div>;
   };
   const block=(rs:number[],cs:number[])=>{
@@ -78,7 +78,7 @@ export function Grid(p:Props){
     onMouseDown={e=>p.header('c',c,e)} onMouseEnter={e=>p.headerEnter('c',c,e)} onContextMenu={e=>p.context(e,0,c,'c')}>{colName(c)}{sizer('c',c,cols)}</b>;
   const rowHead=(r:number)=><b key={'h'+r} className={'rh'+(r>=r1&&r<=r2?' hi':'')} style={{top:HH+rows.pos(r),height:rows.size(r)}}
     onMouseDown={e=>p.header('r',r,e)} onMouseEnter={e=>p.headerEnter('r',r,e)} onContextMenu={e=>p.context(e,r,0,'r')}>{r+1}{sizer('r',r,rows)}</b>;
-  const{scroller:_s,rows:_r,cols:_c,freeze:_f,zoom:_z,gridlines,merges:_m,sel:_l,view:_v,editor:_e,editable:_d,down:_a,enter:_b,double:_g,header:_h,headerEnter:_i,context:_j,resize:_k,autofit:_o,fill:_q,move:_w,overlay,addRows,...rest}=p;
+  const{scroller:_s,rows:_r,cols:_c,freeze:_f,zoom:_z,gridlines,merges:_m,sel:_l,view:_v,editor:_e,editable:_d,down:_a,enter:_b,double:_g,header:_h,headerEnter:_i,context:_j,resize:_k,autofit:_o,fill:_q,fillDown:_fd,move:_w,overlay,addRows,...rest}=p;
   return <div {...rest} className={'gridview'+(gridlines?'':' nolines')} ref={scroller} tabIndex={0} onScroll={measure}>
     <div className="sheet" style={{zoom,width:HW+cols.pos(cols.n),height:HH+rows.pos(rows.n)+(addRows?44:0)}}>
       {addRows&&<button className="addrows" style={{top:HH+rows.pos(rows.n)+8,left:HW+8}} onMouseDown={e=>e.stopPropagation()} onClick={addRows}>+ Add 1,000 more rows</button>}

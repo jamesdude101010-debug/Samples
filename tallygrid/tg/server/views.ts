@@ -3,7 +3,8 @@ import {z} from 'zod';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
 import type {DB} from './app';
 import {filterShape} from './ops';
-const filter=filterShape.extend({sort:z.object({c:z.number().int(),asc:z.boolean(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}).optional()});
+const key=z.object({c:z.number().int(),asc:z.boolean(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()});
+const filter=filterShape.extend({sort:key.optional(),sorts:z.array(key).max(5).optional()});
 const name=z.string().trim().min(1).max(60),uuid=z.string().uuid();
 /** Personal filter views. Every query is limited to the signed-in user, and any role may keep its own. */
 export function filterViewRoutes(app:FastifyInstance,db:DB,access:(q:FastifyRequest)=>Promise<{u:{id:string},id:string}>){

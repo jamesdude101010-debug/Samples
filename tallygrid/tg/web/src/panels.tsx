@@ -1,6 +1,6 @@
 import {TIME_ZONES} from '../../shared/format';
 import {importXlsx} from './safeXlsx';
-import {useEffect,useState,ReactNode} from 'react';
+import {useEffect,useState,ReactNode,useRef} from 'react';
 import {X,Trash2,Check,RotateCcw} from 'lucide-react';
 import type {Ctx} from './ctx';
 import {api} from './api';
@@ -14,7 +14,12 @@ export function Side({title,close,children}:{title:string,close:()=>void,childre
 }
 export function Dialog({title,close,children,wide}:{title:string,close:()=>void,children:ReactNode,wide?:boolean}){
   useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==='Escape')close()};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
-  return <dialog open aria-label={title} className={wide?'wide':''}><header><h2>{title}</h2><button aria-label="Close" onClick={close}><X size={16}/></button></header>{children}</dialog>;
+  const box=useRef<HTMLDialogElement>(null),opener=useRef(document.activeElement as HTMLElement|null);
+  useEffect(()=>{
+    if(!box.current!.contains(document.activeElement))box.current!.querySelector<HTMLElement>('input,select,textarea,button:not([aria-label="Close"])')?.focus();
+    return()=>{setTimeout(()=>{if(document.activeElement===document.body&&opener.current?.isConnected)opener.current.focus({preventScroll:true})})};
+  },[]);
+  return <dialog ref={box} open aria-label={title} className={wide?'wide':''}><header><h2>{title}</h2><button aria-label="Close" onClick={close}><X size={16}/></button></header>{children}</dialog>;
 }
 function RangeInput({ctx,value,set}:{ctx:Ctx,value:string,set:(s:string)=>void}){
   return <label>Apply to range<input aria-label="Range" value={value} onChange={e=>set(e.target.value)} placeholder={ctx.a1(ctx.box)}/></label>;
@@ -54,6 +59,8 @@ export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){
   const values=[...new Set(Array.from({length:x[2]-x[0]},(_,i)=>ctx.text(x[0]+1+i,col)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,2000);
   const colors=(k:'bg'|'color')=>[...new Set(Array.from({length:x[2]-x[0]},(_,i)=>ctx.get(x[0]+1+i,col).style[k]).filter(Boolean))] as string[];
   const[hidden,setHidden]=useState(new Set<string>(cur.hide??[])),[search,setSearch]=useState(''),[op,setOp]=useState<string>(cur.op??''),[v,setV]=useState(cur.v??''),[v2,setV2]=useState(cur.v2??'');
+  const[join,setJoin]=useState<'and'|'or'>(cur.join??'and'),[op2,setOp2]=useState<string>(cur.op2??''),[w,setW]=useState(cur.w??''),[w2,setW2]=useState(cur.w2??'');
+  const arity2=CONDITIONS.find(c=>c[0]===op2)?.[2]??0;
   const apply=(c:object|null)=>{const cols={...f.cols};if(c)cols[colId]=c;else delete cols[colId];ctx.patch({filter:{...f,cols}});close()};
   const sort=(asc:boolean)=>{const b:Range=[x[0]+1,x[1],x[2],x[3]];ctx.send({type:'sort',sheet:ctx.sheet.id,range:ctx.toIds(b),keys:[{c:+colId,asc}]});close()};
   const sortColor=(k:'bg'|'color',v:string)=>{ctx.send({type:'sort',sheet:ctx.sheet.id,range:ctx.toIds([x[0]+1,x[1],x[2],x[3]]),keys:[{c:+colId,asc:true,[k]:v}]});close()};
@@ -64,12 +71,15 @@ export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){
     {(['bg','color'] as const).map(k=>colors(k).length>0&&<p key={k}>Filter by {k==='bg'?'fill':'text'} colour {colors(k).map(c=><button key={c} className="swatch" style={{background:c}} aria-label={c} disabled={!ctx.can} onClick={()=>apply({[k]:c})}/>)}</p>)}
     <details><summary>Filter by condition</summary>
       <select aria-label="Condition" value={op} onChange={e=>setOp(e.target.value)}><option value="">None</option>{CONDITIONS.map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select>
-      {arity>0&&<input aria-label="Condition value" placeholder={op==='formula'?'=C2>B2 (first data row)':undefined} value={v} onChange={e=>setV(e.target.value)}/>}{arity>1&&<input aria-label="Second value" value={v2} onChange={e=>setV2(e.target.value)}/>}</details>
+      {arity>0&&<input aria-label="Condition value" placeholder={op==='formula'?'=C2>B2 (first data row)':undefined} value={v} onChange={e=>setV(e.target.value)}/>}{arity>1&&<input aria-label="Second value" value={v2} onChange={e=>setV2(e.target.value)}/>}
+      {op&&<p><select aria-label="Combine conditions" value={join} onChange={e=>setJoin(e.target.value as 'and'|'or')}><option value="and">And</option><option value="or">Or</option></select>
+        <select aria-label="Second condition" value={op2} onChange={e=>setOp2(e.target.value)}><option value="">No second condition</option>{CONDITIONS.map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select>
+        {arity2>0&&<input aria-label="Second condition value" value={w} onChange={e=>setW(e.target.value)}/>}{arity2>1&&<input aria-label="Second condition upper value" value={w2} onChange={e=>setW2(e.target.value)}/>}</p>}</details>
     <details open><summary>Filter by values</summary>
       <p><button className="link" onClick={()=>setHidden(new Set())}>Select all</button> <button className="link" onClick={()=>setHidden(new Set(values))}>Clear</button></p>
       <input aria-label="Search values" placeholder="Search" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div className="values">{shown.slice(0,500).map(s=><label key={s} className="check"><input type="checkbox" checked={!hidden.has(s)} onChange={()=>{const n=new Set(hidden);n.has(s)?n.delete(s):n.add(s);setHidden(n)}}/>{s||'(Blanks)'}</label>)}</div></details>
-    <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>apply(op?{op,v,v2}:hidden.size?{hide:[...hidden]}:null)}>OK</button></footer></div>;
+    <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>apply(op?{op,v,v2,...(op2&&{join,op2,w,w2})}:hidden.size?{hide:[...hidden]}:null)}>OK</button></footer></div>;
 }
 const rulesOverlapping=(ctx:Ctx,list:any[])=>list.map((x,i)=>({x,i,at:ctx.fromIds(x.range)})).filter(o=>o.at);
 export function CondPanel({ctx,close}:{ctx:Ctx,close:()=>void}){
@@ -135,10 +145,10 @@ export function ChartPanel({ctx,chart,close}:{ctx:Ctx,chart:string,close:()=>voi
   if(!x)return null;
   const set=(p:object)=>ctx.patch({charts:list.map(c=>c.id===chart?{...c,...p}:c)});
   return <Side title="Chart editor" close={close}>
-    <label>Chart type<select aria-label="Chart type" disabled={!ctx.can} value={x.type} onChange={e=>set({type:e.target.value})}><option value="column">Column chart</option><option value="bar">Bar chart</option><option value="line">Line chart</option><option value="pie">Pie chart</option></select></label>
+    <label>Chart type<select aria-label="Chart type" disabled={!ctx.can} value={x.type} onChange={e=>set({type:e.target.value})}><option value="column">Column chart</option><option value="stacked">Stacked column chart</option><option value="area">Area chart</option><option value="donut">Donut chart</option><option value="bar">Bar chart</option><option value="line">Line chart</option><option value="pie">Pie chart</option></select></label>
     <label>Data range<input aria-label="Data range" value={range} onChange={e=>setRange(e.target.value)} onBlur={()=>{const r=ctx.parseA1(range);if(r)set({range:ctx.toIds(r)})}}/></label>
     <label>Title<input aria-label="Chart title" value={title} onChange={e=>setTitle(e.target.value)} onBlur={()=>title!==x.title&&set({title})}/></label>
-    {x.type!=='pie'&&([['xTitle','Horizontal axis title'],['yTitle','Vertical axis title']] as const).map(([k,l])=><label key={k}>{l}<input aria-label={l} maxLength={60} disabled={!ctx.can} value={axis[k]} onChange={e=>setAxis({...axis,[k]:e.target.value})} onBlur={()=>axis[k]!==(x[k]??'')&&set({[k]:axis[k]})}/></label>)}
+    {x.type!=='pie'&&x.type!=='donut'&&([['xTitle','Horizontal axis title'],['yTitle','Vertical axis title']] as const).map(([k,l])=><label key={k}>{l}<input aria-label={l} maxLength={60} disabled={!ctx.can} value={axis[k]} onChange={e=>setAxis({...axis,[k]:e.target.value})} onBlur={()=>axis[k]!==(x[k]??'')&&set({[k]:axis[k]})}/></label>)}
     <label className="check"><input type="checkbox" disabled={!ctx.can} checked={x.legend} onChange={e=>set({legend:e.target.checked})}/>Show legend</label>
     <footer><button disabled={!ctx.can} onClick={()=>{ctx.patch({charts:list.filter(c=>c.id!==chart)});close()}}>Delete chart</button><button className="primary" onClick={close}>Done</button></footer></Side>;
 }
@@ -226,4 +236,4 @@ export function SettingsDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
     <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>{ctx.send({type:'doc.meta',patch:{locale,currency:cur,timeZone:zone||null}});close()}}>Save settings</button></footer></Dialog>;
 }
 export {matches};
-export const SHORTCUTS:[string,string][]=[['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];
+export const SHORTCUTS:[string,string][]=[['Ctrl+Shift+L / E / R','Align left, centre, right'],['Ctrl+Shift+1 to 6','Number, time, date, currency, percent, scientific'],['Ctrl+Alt+= / -','Insert rows above, delete rows'],['Alt+↑ / ↓','Previous or next sheet'],['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];

@@ -27,7 +27,7 @@ const range=z.tuple([int,int,int,int]);
 const nullable=<T extends z.ZodType>(t:T)=>t.nullable();
 const map=<T extends z.ZodType>(t:T)=>z.record(z.string().max(60),nullable(t));
 const rule=z.object({range,kind:z.string().max(30),v:z.string().max(500),v2:z.string().max(500),style:style});
-export const filterShape=z.object({range,cols:z.record(z.string(),z.object({hide:z.array(z.string().max(5000)).max(5000).optional(),op:z.string().max(30).optional(),v:z.string().max(500).optional(),v2:z.string().max(500).optional(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}))});
+export const filterShape=z.object({range,cols:z.record(z.string(),z.object({hide:z.array(z.string().max(5000)).max(5000).optional(),op:z.string().max(30).optional(),v:z.string().max(500).optional(),v2:z.string().max(500).optional(),join:z.enum(['and','or']).optional(),op2:z.string().max(30).optional(),w:z.string().max(500).optional(),w2:z.string().max(500).optional(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}))});
 const sheetPatch=z.object({
   colW:map(z.number().int().min(20).max(1000)),rowH:map(z.number().int().min(16).max(600)),
   hiddenR:map(z.boolean()),hiddenC:map(z.boolean()),merges:map(range),
@@ -39,7 +39,7 @@ const sheetPatch=z.object({
   valid:nullable(z.array(z.object({range,kind:z.enum(['list','checkbox','number','date','text']),values:z.array(z.string().max(500)).max(500).optional(),min:z.number().optional(),max:z.number().optional(),strict:z.boolean().optional()})).max(200)),
   bands:nullable(z.object({range,header:color,a:color,b:color})),
   images:nullable(z.array(z.object({id:z.string().max(40),src:z.string().max(200000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/),x:z.number().min(0).max(1e7),y:z.number().min(0).max(1e7),w:z.number().min(20).max(2000),h:z.number().min(20).max(2000)})).max(8)),
-  charts:nullable(z.array(z.object({id:z.string().max(40),type:z.enum(['column','bar','line','pie']),range,title:z.string().max(100),xTitle:z.string().max(60).optional(),yTitle:z.string().max(60).optional(),x:z.number().min(0).max(1e7),y:z.number().min(0).max(1e7),w:z.number().min(150).max(2000),h:z.number().min(100).max(2000),legend:z.boolean()})).max(30)),
+  charts:nullable(z.array(z.object({id:z.string().max(40),type:z.enum(['column','stacked','bar','line','area','pie','donut']),range,title:z.string().max(100),xTitle:z.string().max(60).optional(),yTitle:z.string().max(60).optional(),x:z.number().min(0).max(1e7),y:z.number().min(0).max(1e7),w:z.number().min(150).max(2000),h:z.number().min(100).max(2000),legend:z.boolean()})).max(30)),
   protect:nullable(z.array(z.object({range,label:z.string().max(100)})).max(100)),
   color:nullable(color),hidden:nullable(z.boolean()),
 }).partial().strict();
@@ -232,6 +232,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     if(next>ROW_LIMIT)throw new Reject(`A sheet can have at most ${ROW_LIMIT.toLocaleString('en-US')} rows`);
     if(next>size(axis))insert(axis,size(axis),next-size(axis));
     await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify({...s.meta,rowCount:next})]);
+    inverse={rows:{sheet:s.id,was:s.meta.rowCount??null,now:next}};
   }else if(op.type==='range.move'){
     const s=find(op.sheet),{rows,cols}=s.layout;
     const at=(axis:any,id:number)=>{const i=indexOf(axis,id);if(i<0)throw new Reject('The range being moved was changed');return i};
@@ -241,11 +242,27 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     if(r2+dr>=size(rows)||c2+dc>=size(cols))throw new Reject('There is not enough room there');
     if(!dr&&!dc)throw new Reject('The range is already there');
     const areas=[[r1,c1,r2,c2],[r1+dr,c1+dc,r2+dr,c2+dc]] as [number,number,number,number][];
-    const touches=(x:any)=>{const i=indexOf(rows,x[0]),j=indexOf(cols,x[1]),k=indexOf(rows,x[2]),l=indexOf(cols,x[3]);return areas.some(a=>overlaps(a,[i,j,k,l]))};
-    const m=s.meta,attached=[...Object.values<any>(m.merges??{}),...['cond','valid','charts','protect'].flatMap(k=>(m[k]??[]).map((x:any)=>x.range)),...Object.values<any>(d.meta.names??{}).filter(v=>v.sheet===s.id).map(v=>v.range)];
-    if(attached.some(touches))throw new Reject('Cannot move onto or out of merged, protected, named, validated, formatted-by-rule or charted cells');
-    const notes=(await t.query('SELECT row_id,col_id FROM comments WHERE sheet_id=$1',[s.id])).rows;
-    if(notes.some((n:any)=>touches([+n.row_id,+n.col_id,+n.row_id,+n.col_id])))throw new Reject('Cannot move cells that have comments');
+    const pos=(x:any)=>[indexOf(rows,x[0]),indexOf(cols,x[1]),indexOf(rows,x[2]),indexOf(cols,x[3])] as Range;
+    const touches=(x:any)=>{const p=pos(x);return areas.some(a=>overlaps(a,p))};
+    const inside=(p:number[])=>p[0]>=r1&&p[1]>=c1&&p[2]<=r2&&p[3]<=c2;
+    const shifted=(p:number[])=>[idAt(rows,p[0]+dr),idAt(cols,p[1]+dc),idAt(rows,p[2]+dr),idAt(cols,p[3]+dc)];
+    /** Whatever lies wholly inside the moved block travels with it. A partial overlap would be split, so it is refused. */
+    const carry=(x:any,strict=true)=>{const p=pos(x);if(inside(p))return shifted(p);if(strict&&touches(x))throw new Reject('Select the whole merged, rule or named range, and keep the destination clear of others.');return x};
+    if(!owner&&(s.meta.protect??[]).some((p:any)=>touches(p.range)))throw new Reject('That range is protected. Only the owner can move it.');
+    const meta=structuredClone(s.meta),names=structuredClone(d.meta.names??{});
+    for(const k of Object.keys(meta.merges??{}))meta.merges[k]=carry(meta.merges[k]);
+    for(const key of['cond','valid','protect','charts'])for(const x of meta[key]??[])x.range=carry(x.range,key!=='charts');
+    for(const v of Object.values<any>(names))if(v.sheet===s.id)v.range=carry(v.range);
+    const comments:{id:string,was:string[],now:string[]}[]=[];
+    for(const n of(await t.query('SELECT id,row_id,col_id FROM comments WHERE sheet_id=$1',[s.id])).rows){
+      const p=[indexOf(rows,+n.row_id),indexOf(cols,+n.col_id)],q=[...p,...p];
+      if(p[0]<0||p[1]<0)continue;
+      if(inside(q))comments.push({id:n.id,was:[n.row_id,n.col_id],now:shifted(q).slice(0,2).map(String)});
+      else if(overlaps(areas[1],q as Range))throw new Reject('The destination has comments.');
+    }
+    const ranges:{name:boolean,key:string,was:any,now:any}[]=[];
+    for(const[name,a,b]of[[false,s.meta,meta],[true,d.meta.names??{},names]]as const)
+      for(const key of Object.keys(b))if(canon(a[key])!==canon(b[key]))ranges.push({name,key,was:a[key]??null,now:b[key]??null});
     const old=new Map<string,any>((await contents(t,doc)).cells.map((x:any)=>[x.sheet_id+','+x.row_id+','+x.col_id,{input:x.input,style:x.style}]));
     const next=new Map(old),blank={input:'',style:{}};
     const key=(r:number,c:number)=>s.id+','+idAt(rows,r)+','+idAt(cols,c);
@@ -256,7 +273,12 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const swap:Swap[]=[];
     for(const[k,v]of next){const was=old.get(k)??blank;if(canon(was)!==canon(v))swap.push({key:k,was,now:v})}
     await writeSwap(t,swap,revision,actor);
-    inverse={swap};
+    if(ranges.length){
+      await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(meta)]);
+      await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names})]);
+    }
+    for(const n of comments)await t.query('UPDATE comments SET row_id=$2,col_id=$3 WHERE id=$1',[n.id,...n.now]);
+    inverse={swap,sheet:s.id,ranges,comments};
 
   }else if(op.type==='sort'){
     const s=find(op.sheet),[a,b,c,e]=op.range;
@@ -344,6 +366,13 @@ async function run(t:Q,doc:string,actor:string,op:Op){
         for(const[i,s]of[...sheets].sort((a,b)=>rank(a.id)-rank(b.id)).entries())await t.query('UPDATE sheets SET position=$2 WHERE id=$1',[s.id,'a'+String(i).padStart(4,'0')]);
         inverse={sheetOp:{kind:'moved',order:sheets.map(s=>s.id)}};
       }
+    }else if(x?.inverse.rows){
+      const{sheet:sid,was,now}=x.inverse.rows,s=find(sid);
+      if((s.meta.rowCount??null)!==now)throw new Reject('Cannot undo: the row count has changed since');
+      // Only the shown row count changes, so typed data can never be lost.
+      const meta={...s.meta};if(was===null)delete meta.rowCount;else meta.rowCount=was;
+      await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[s.id,JSON.stringify(meta)]);
+      inverse={rows:{sheet:sid,was:now,now:was}};
     }else if(x?.inverse.swap){
       const list=x.inverse.swap as Swap[],protect=sheets.flatMap(s=>s.meta.protect??[]);
       if(!owner&&protect.length)throw new Reject('This spreadsheet has protected ranges. Only the owner can undo that.');
@@ -356,8 +385,9 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       await writeSwap(t,swap,revision,actor);
       inverse={swap};
       const{block,ranges,comments}=x.inverse;
-      if(block){
-        const s=find(block.sheet),meta={...s.meta},names={...d.meta.names};
+      const home:string|undefined=block?.sheet??x.inverse.sheet;
+      if(home){
+        const s=find(home),meta={...s.meta},names={...d.meta.names};
         const put=(to:any,key:string,was:any,now:any)=>{if(canon(to[key])!==canon(now))throw new Reject('Cannot undo: the sheet has changed since');if(was===null)delete to[key];else to[key]=was};
         for(const e of ranges)put(e.name?names:meta,e.key,e.was,e.now);
         if(ranges.length){
@@ -365,7 +395,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
           await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify({...d.meta,names})]);
         }
         for(const m of comments)await t.query('UPDATE comments SET row_id=$2,col_id=$3 WHERE id=$1 AND row_id=$4 AND col_id=$5',[m.id,...m.was,...m.now]);
-        Object.assign(inverse,{block:{...block,sign:-block.sign},ranges:ranges.map((e:any)=>({...e,was:e.now,now:e.was})),comments:comments.map((m:any)=>({id:m.id,was:m.now,now:m.was}))});
+        Object.assign(inverse,{...(block?{block:{...block,sign:-block.sign}}:{sheet:home}),ranges:ranges.map((e:any)=>({...e,was:e.now,now:e.was})),comments:comments.map((m:any)=>({id:m.id,was:m.now,now:m.was}))});
       }
     }else if(x?.inverse.struct){
       const{struct:{sheet:sid,dim,before,after},shifts:done,refs}=x.inverse,s=find(sid),axis=dim==='r'?s.layout.rows:s.layout.cols;
@@ -541,6 +571,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     const s=find(op.sheet),id=randomUUID();inverse={sheetOp:{kind:'created',id}};
     await t.query('INSERT INTO sheets(id,document_id,name,position,layout,meta) VALUES($1,$2,$3,$4,$5,$6)',[id,doc,free('Copy of '+s.name),s.position+'~'+String(revision).padStart(12,'0'),JSON.stringify(s.layout),JSON.stringify(s.meta)]);
     await t.query('INSERT INTO cells SELECT $2::uuid,row_id,col_id,input,style,$3::bigint,$4::uuid FROM cells WHERE sheet_id=$1',[s.id,id,revision,actor]);
+    await t.query('INSERT INTO filter_views(id,sheet_id,user_id,name,filter) SELECT gen_random_uuid(),$2::uuid,user_id,name,filter FROM filter_views WHERE sheet_id=$1',[s.id,id]);
   }else if(op.type==='sheet.move'){
     const s=find(op.sheet),order=sheets.filter(x=>x!==s);inverse={sheetOp:{kind:'moved',order:sheets.map(x=>x.id)}};order.splice(Math.min(op.to,order.length),0,s);
     for(const[i,x]of order.entries())await t.query('UPDATE sheets SET position=$2 WHERE id=$1',[x.id,'a'+String(i).padStart(4,'0')]);

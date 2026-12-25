@@ -44,7 +44,7 @@ type Panel=null|{k:'find'|'sort'|'cond'|'bands'|'valid'|'names'|'protect'|'comme
 export function Editor({id}:{id:string}){
   const doc=useDoc(id);
   const{tick,role,note,setNote,peers,sheets,docMeta}=doc;
-  const grid=useRef<HTMLDivElement>(null),editBase=useRef(0),editAt=useRef({sheet:'',r:0,c:0}),clip=useRef<{text:string,r:number,c:number,data:Cell[][]}>(undefined),pasteMode=useRef('all');
+  const grid=useRef<HTMLDivElement>(null),editBase=useRef(0),editAt=useRef({sheet:'',r:0,c:0}),clip=useRef<{text:string,r:number,c:number,data:Cell[][],widths?:(number|undefined)[],valid?:any[],cond?:any[]}>(undefined),pasteMode=useRef('all');
   const drag=useRef<null|{k:'select'|'ref'|'rows'|'cols'|'fill'|'move',box?:Range,to?:[number,number],base?:string}>(null);
   const[cur,setCur]=useState(''),[sel,setSel]=useState([0,0,0,0]),[edit,setEdit]=useState<string|null>(null),[fillTo,setFillTo]=useState<Range|null>(null);
   const[panel,setPanel]=useState<Panel>(null),[preview,setPreview]=useState<any>(null),[pop,setPop]=useState<{x:number,y:number,items?:Item[],filter?:number,cell?:boolean,head?:'r'|'c'}|null>(null);
@@ -136,18 +136,25 @@ export function Editor({id}:{id:string}){
         const last=Math.max(filterAt[2],extent()[0]);
         // As in Google Sheets, the formula is written for the first data row and moves down with each row.
         const passes=(v:string,down:number)=>{const res=value.test(offset('='+String(v??'').replace(/^=/,''),down,0));return!(res instanceof Err)&&res!==''&&res!==false&&res!==0};
-        const by=fv.active?.filter.sort,sc=by?indexOf(sheet.layout.cols,by.c):-1;
-        if(sc>=0){
-          const prop=by.bg?'bg':by.color?'color':null,list=Array.from({length:last-filterAt[0]},(_,i)=>filterAt[0]+1+i);
-          const key=(r:number)=>{const v=value.value(r,sc);return prop?(get(r,sc).style[prop]===by[prop]?0:1):v instanceof Err?v.code:v};
-          const keys=new Map(list.map(r=>[r,key(r)]));
-          list.sort((x,y)=>{const p=keys.get(x),q=keys.get(y);if(prop)return Number(p)-Number(q)||x-y;const blank=(v:unknown)=>v===''||v===null||v===undefined;
-            if(blank(p)||blank(q))return Number(blank(p))-Number(blank(q))||x-y;
-            const d=typeof p==='number'&&typeof q==='number'?p-q:String(p).localeCompare(String(q),undefined,{numeric:true});return(by.asc?d:-d)||x-y});
+        const saved=fv.active?.filter,levels=((saved?.sorts??(saved?.sort?[saved.sort]:[])) as any[]).map(by=>({by,sc:indexOf(sheet.layout.cols,by.c)})).filter(x=>x.sc>=0);
+        if(levels.length){
+          const list=Array.from({length:last-filterAt[0]},(_,i)=>filterAt[0]+1+i),blank=(v:unknown)=>v===''||v===null||v===undefined;
+          const key=(r:number,{by,sc}:typeof levels[number])=>{const prop=by.bg?'bg':by.color?'color':null,v=value.value(r,sc);return prop?(get(r,sc).style[prop]===by[prop]?0:1):v instanceof Err?v.code:v};
+          const keys=new Map(list.map(r=>[r,levels.map(l=>key(r,l))]));
+          list.sort((x,y)=>{
+            for(const[i,{by}]of levels.entries()){
+              const p=keys.get(x)![i],q=keys.get(y)![i];
+              if(by.bg||by.color){const d=Number(p)-Number(q);if(d)return d;continue}
+              if(blank(p)||blank(q)){const d=Number(blank(p))-Number(blank(q));if(d)return d;continue}
+              const d=typeof p==='number'&&typeof q==='number'?p-q:String(p).localeCompare(String(q),undefined,{numeric:true});if(d)return by.asc?d:-d;
+            }
+            return x-y});
           order=Array.from({length:rows},(_,i)=>i);list.forEach((r,i)=>{if(filterAt[0]+1+i<rows)order![filterAt[0]+1+i]=r});
         }
         if(rules.length)for(let r=filterAt[0]+1;r<=last;r++)if(!rules.every(([c,f])=>{const s=get(r,c).style,v=value.value(r,c);
-          return f.hide?!f.hide.includes(text(r,c)):f.op==='formula'?passes(f.v,r-filterAt[0]-1):f.op?matches(f.op,v instanceof Err?v.code:v,text(r,c),f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
+          const one=(op:string,a:string,b:string)=>op==='formula'?passes(a,r-filterAt[0]-1):matches(op,v instanceof Err?v.code:v,text(r,c),a,b);
+          if(f.op&&f.op2){const first=one(f.op,f.v,f.v2);return f.join==='or'?first||one(f.op2,f.w,f.w2):first&&one(f.op2,f.w,f.w2)}
+          return f.hide?!f.hide.includes(text(r,c)):f.op?one(f.op,f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
       }
     }
     return{rowDim:order?new OrderDim(rows,HH,rh,order):new Dim(rows,HH,rh),colDim:new Dim(cols,100,cw),filtered};
@@ -271,10 +278,10 @@ export function Editor({id}:{id:string}){
   /** While a view is open, the ordinary filter menu edits that view and never the sheet. */
   const viewCtx=()=>{const v=fv.active!;return{...ctx,can:true,sheet:{...ctx.sheet,meta},
     patch:(p:any)=>{if(p.filter)fv.update(v.id,{filter:p.filter});else fv.show('')},
-    send:(o:any)=>{if(o.type==='sort')fv.update(v.id,{filter:{...v.filter,sort:o.keys[0]}})}} as typeof ctx};
+    send:(o:any)=>{if(o.type==='sort'){const old:any[]=v.filter.sorts??(v.filter.sort?[v.filter.sort]:[]),{sort:_,...rest}=v.filter;fv.update(v.id,{filter:{...rest,sorts:[o.keys[0],...old.filter(k=>k.c!==o.keys[0].c)].slice(0,5)}})}}} as typeof ctx};
   const newView=()=>{const name=window.prompt('Name for the new filter view',`Filter view ${fv.mine.length+1}`)?.trim().slice(0,60);if(!name)return;
     const x=fv.active?fromIds(fv.active.filter.range):stored.filter?fromIds(stored.filter.range):dataRange();if(!x)return;
-    fv.create(name,{range:toIds(x),cols:{}})};
+    fv.create(name,{range:toIds(x),cols:fv.active?.filter.cols??stored.filter?.cols??{}})};
   const toggleFilter=()=>fv.active?fv.show(''):patch({filter:meta.filter?null:{range:toIds(dataRange()),cols:{}}});
   const sortSheet=(asc:boolean)=>{
     const[mr,mc]=extent(),from=meta.freeze?.[0]??0;if(mr<=from){setNote('There is nothing to sort.');return}
@@ -302,7 +309,9 @@ export function Editor({id}:{id:string}){
 
   /* ---------- clipboard ---------- */
   const selectionData=()=>{const data=Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j)));
-    const out=data.map((row,i)=>row.map((x,j)=>x.input?text(r1+i,c1+j):'').join('\t')).join('\n');return{text:out,r:r1,c:c1,data}};
+    const out=data.map((row,i)=>row.map((x,j)=>x.input?text(r1+i,c1+j):'').join('\t')).join('\n');// Rules are remembered relative to the copied block, trimmed to it.
+    const cut=(list:any[])=>list.filter(x=>overlaps(x.at,box)).map(({at,range:_,...x})=>({...x,at:[Math.max(at[0],r1)-r1,Math.max(at[1],c1)-c1,Math.min(at[2],r2)-r1,Math.min(at[3],c2)-c1]}));
+    return{text:out,r:r1,c:c1,data,widths:Array.from({length:c2-c1+1},(_,j)=>meta.colW?.[idAt(sheet!.layout.cols,c1+j)] as number|undefined),valid:cut(valids),cond:cut(conds)}};
   const tooBig=()=>(r2-r1+1)*(c2-c1+1)>20000&&(setNote('Copy 20,000 cells or fewer at once.'),true);
   const copy=(e:React.ClipboardEvent,cut=false)=>{
     if(edit!==null||tooBig())return;
@@ -322,9 +331,20 @@ export function Editor({id}:{id:string}){
       const x=data[i%h][j%w]??{input:''},y=r1+i,z=c1+j;if(y>=rows||z>=cols)continue;
       const input=own&&mode!=='values'&&mode!=='transpose'?offset(x.input,y-own.r-i%h,z-own.c-j%w):x.input;
       if(mode==='format')list.push({r:y,c:z,style:x.style??{},clear:true});
-      else list.push({r:y,c:z,input,...(own&&(mode==='all'||mode==='transpose')?{style:x.style??{},clear:true}:{})});
+      else list.push({r:y,c:z,input,...(own&&(mode==='all'||mode==='transpose')?{style:x.style??{},clear:true}:{}),...(own&&mode==='noborders'?{style:{...x.style,border:get(y,z).style.border??{}},clear:true}:{})});
     }
     if(write(list))setSel([r1,c1,Math.min(rows-1,r1+th-1),Math.min(cols-1,c1+tw-1)]);
+  };
+  const pasteExtra=(kind:'widths'|'valid'|'cond')=>{
+    const d=clip.current;if(!d){setNote('Copy cells in this spreadsheet first.');return}
+    if(kind==='widths'){patch({colW:Object.fromEntries(d.widths!.flatMap((w,j)=>c1+j<cols?[[idAt(sheet!.layout.cols,c1+j),w??null]]:[]))});return}
+    const rules=d[kind]!;if(!rules.length){setNote(`The copied cells have no ${kind==='valid'?'data validation':'conditional formatting'}.`);return}
+    const added=rules.flatMap(({at,...x})=>{const to:Range=[r1+at[0],c1+at[1],Math.min(rows-1,r1+at[2]),Math.min(cols-1,c1+at[3])];return to[0]<rows&&to[1]<cols?[{...x,range:toIds(to)}]:[]});
+    const dest:Range=[r1,c1,Math.min(rows-1,r1+d.data.length-1),Math.min(cols-1,c1+d.data[0].length-1)];
+    // New rules go first so they win; rules wholly under the pasted block are replaced.
+    const kept=(kind==='valid'?valids:conds).filter(x=>!(x.at[0]>=dest[0]&&x.at[1]>=dest[1]&&x.at[2]<=dest[2]&&x.at[3]<=dest[3])).map(({at:_,...x})=>x);
+    const next=[...added,...kept];if(next.length>(kind==='valid'?200:100)){setNote('This sheet has too many rules to add more.');return}
+    patch({[kind]:next});
   };
   const paste=(e:React.ClipboardEvent)=>{if(edit!==null)return;e.preventDefault();pasteText(e.clipboardData.getData('text/plain'),pasteMode.current);pasteMode.current='all'};
   const menuCopy=(cut:boolean)=>{if(tooBig())return;const d=selectionData();clip.current=d;navigator.clipboard?.writeText(d.text).catch(()=>{});if(cut)clearValues()};
@@ -340,8 +360,9 @@ export function Editor({id}:{id:string}){
       const numeric=inputs.every(v=>v!==''&&!Number.isNaN(Number(v))),dated=inputs.every(v=>/^\d{4}-\d\d-\d\d$/.test(v)),labelled=/^(.*?)(\d+)$/.exec(inputs[n-1]);
       const serial=dated?inputs.map(v=>toSerial(Date.parse(v))):[];
       const count=up?src[0]-dest[0]:down?dest[2]-src[2]:right?dest[3]-src[3]:src[1]-dest[1];
-      for(let k=1;k<=count;k++){
-        const i=down||right?n-1+k:-k,from=((i%n)+n)%n,[y,z]=at(i),[sy,sz]=at(from);let input=inputs[from];
+      for(let pos=1,k=0;pos<=count;pos++){
+        const edge=down||right?n-1+pos:-pos;if(vertical&&!rowDim.size(at(edge)[0]))continue;k++;
+        const i=down||right?n-1+k:-k,from=((i%n)+n)%n,[y,z]=at(edge),[sy,sz]=at(from);let input=inputs[from];
         const step=(list:number[])=>n>1?(list[n-1]-list[0])/(n-1):0;
         if(dated){const d=n>1?step(serial):1;input=isoDate(serial[0]+d*i)}
         else if(numeric&&n>1)input=String(Number((Number(inputs[0])+step(inputs.map(Number))*i).toPrecision(15)));
@@ -352,9 +373,17 @@ export function Editor({id}:{id:string}){
     }
     if(write(list))setSel([...dest]);
   };
+  /** Fill as far down as the neighbouring column has data, stopping before anything already typed. */
+  const fillDown=()=>{
+    const beside=[c1-1,c2+1].find(x=>x>=0&&x<cols&&r2+1<rows&&get(r2+1,x).input!=='');if(beside===undefined)return;
+    const empty=(y:number)=>{for(let x=c1;x<=c2;x++)if(get(y,x).input!=='')return false;return true};
+    let end=r2;while(end+1<rows&&end-r2<5000&&get(end+1,beside).input!==''&&empty(end+1))end++;
+    if(end>r2)doFill(box,[r1,c1,end,c2]);
+  };
   /* ---------- paint format ---------- */
-  const[painter,setPainter]=useState<any[][]|null>(null);
+  const[painter,setPainter]=useState<any[][]|null>(null),paintLock=useRef(false);
   const togglePainter=()=>{
+    paintLock.current=false;
     if(painter){setPainter(null);return}
     if(tooBig())return;
     setPainter(Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j).style??{})));focus();
@@ -367,7 +396,7 @@ export function Editor({id}:{id:string}){
       const{note:_n,link:_l,...style}=painter![(y-dest[0])%h][(z-dest[1])%w],{note,link}=get(y,z).style??{};
       return{r:y,c:z,style:{...style,...(note!==undefined&&{note}),...(link!==undefined&&{link})},clear:true};
     });
-    if(write(list)){setSel([...dest]);setPainter(null)}
+    if(write(list)){setSel([...dest]);if(!paintLock.current)setPainter(null)}
   };
   useEffect(()=>{
     const up=()=>{const d=drag.current;drag.current=null;if(d?.k==='fill'&&d.box&&fillTo){doFill(d.box,fillTo)}else if(d?.k==='move'&&d.box&&(d as any).target){dropRange(d.box,(d as any).target)}else if(painter&&(d?.k==='select'||d?.k==='rows'||d?.k==='cols'))paint();setFillTo(null)};
@@ -423,7 +452,10 @@ export function Editor({id}:{id:string}){
   const tableOf=(s:Sheet):Table=>{
     const ev=s.id===sheet!.id?value:calc.make(s),[mr,mc]=calc.info(s).used;
     if((mr+1)*(mc+1)>2000000)throw new Error('This sheet is too large to export.');
-    return{name:s.name,merges:Object.values<any>(s.meta.merges??{}).flatMap(x=>{const at=idsToRange(s,x);return at?[at]:[]}),colW:Array.from({length:mc+1},(_,i)=>s.meta.colW?.[idAt(s.layout.cols,i)]),
+    const at=(axis:Sheet['layout']['rows'],map:Record<string,any>|undefined)=>Object.entries(map??{}).map(([k,v])=>[indexOf(axis,+k),v] as const).filter(x=>x[0]>=0);
+    const rules=(list:any[]|undefined)=>(list??[]).flatMap(({range,...x})=>{const at=idsToRange(s,range);return at?[{...x,at}]:[]});
+    const layout={valid:rules(s.meta.valid),cond:rules(s.meta.cond),colW:{},rowH:Object.fromEntries(at(s.layout.rows,s.meta.rowH)),hiddenR:at(s.layout.rows,s.meta.hiddenR).map(x=>x[0]),hiddenC:at(s.layout.cols,s.meta.hiddenC).map(x=>x[0]),freeze:s.meta.freeze};
+    return{layout,name:s.name,merges:Object.values<any>(s.meta.merges??{}).flatMap(x=>{const at=idsToRange(s,x);return at?[at]:[]}),colW:Array.from({length:mc+1},(_,i)=>s.meta.colW?.[idAt(s.layout.cols,i)]),
       rows:Array.from({length:mr+1},(_,y)=>Array.from({length:mc+1},(_,x)=>{const v=getOn(s,y,x);return{input:v.input,style:v.style,value:v.input?ev(y,x):'',text:v.input?displayOn(ev,y,x,v.style):''}}))};
   };
   // Excel cannot show WebP, so pictures are converted to PNG on the way out.
@@ -462,6 +494,17 @@ export function Editor({id}:{id:string}){
     for(const x of data.cells)list.set((x.r+top)+','+(x.c+left),{r:x.r+top,c:x.c+left,input:x.input,...(x.style||replace?{style:x.style??{},clear:true}:{})});
     doc.writeIds(s.id,[...list.values()].map(x=>({...x,r:idAt(s.layout.rows,x.r),c:idAt(s.layout.cols,x.c)})));
     if(data.merges.length)doc.send({type:'meta',sheet:s.id,patch:{merges:Object.fromEntries(data.merges.slice(0,200).map(m=>[uuid(),[idAt(s.layout.rows,m[0]),idAt(s.layout.cols,m[1]),idAt(s.layout.rows,m[2]),idAt(s.layout.cols,m[3])]]))}});
+    const l=data.layout;
+    if(l&&!top&&!left){
+      const map=(axis:Sheet['layout']['rows'],list:[number,unknown][])=>Object.fromEntries(list.filter(x=>x[0]<size(axis)).map(([i,v])=>[idAt(axis,i),v]));
+      const nums=(o:Record<number,number>)=>Object.entries(o).map(([i,v])=>[+i,v] as [number,unknown]),on=(a:number[])=>a.map(i=>[i,true] as [number,unknown]);
+      doc.send({type:'meta',sheet:s.id,patch:{colW:map(s.layout.cols,nums(l.colW)),rowH:map(s.layout.rows,nums(l.rowH)),hiddenR:map(s.layout.rows,on(l.hiddenR)),hiddenC:map(s.layout.cols,on(l.hiddenC)),...(l.freeze&&{freeze:l.freeze})}});
+      const fits=<T extends{at:number[]}>(list:T[]|undefined)=>(list??[]).filter(x=>x.at[2]<size(s.layout.rows)&&x.at[3]<size(s.layout.cols))
+        .map(({at,...x})=>({...x,range:[idAt(s.layout.rows,at[0]),idAt(s.layout.cols,at[1]),idAt(s.layout.rows,at[2]),idAt(s.layout.cols,at[3])]}));
+      const valid=fits(l.valid),cond=fits(l.cond);
+      if(valid.length)doc.send({type:'meta',sheet:s.id,patch:{valid}});
+      if(cond.length)doc.send({type:'meta',sheet:s.id,patch:{cond}});
+    }
     return true;
   };
   const[pivot,setPivot]=useState<Range|null>(null);
@@ -469,7 +512,7 @@ export function Editor({id}:{id:string}){
   const createPivot=(o:any)=>{
     const x=pivot!,abs=(n:number)=>x[1]+n;
     try{
-      const cells=pivotCells({sheet:sheet!.name,range:x,...o,row:abs(o.row),col:o.col===undefined?undefined:abs(o.col),val:abs(o.val),filter:o.filter&&{col:abs(o.filter.col),value:o.filter.value}},
+      const cells=pivotCells({sheet:sheet!.name,range:x,...o,row:abs(o.row),row2:o.row2===undefined?undefined:abs(o.row2),col:o.col===undefined?undefined:abs(o.col),val:abs(o.val),filter:o.filter&&{col:abs(o.filter.col),value:o.filter.value}},
         (y,z)=>{const v=value.value(y,z);return v instanceof Err?v.code:v},get(x[0]+1,abs(o.val)).style.format);
       runImport([{name:'Pivot table',cells,merges:[]}],'sheets');return null;
     }catch(e){return (e as Error).message}
@@ -478,7 +521,7 @@ export function Editor({id}:{id:string}){
     if(!data.length||!sheet)return;
     if(where==='sheets'){const taken=sheets.map(s=>s.name);const queue=data.map(d=>{const name=uniqueName(d.name,taken);taken.push(name);return{data:d,name}});for(const q of queue)send({type:'sheet.add',name:q.name});setImport(queue);return}
     const top=where==='append'?(doc.index(sheet.id).rows.size?extent()[0]+1:0):where==='cell'?r:0,left=where==='cell'?c:0;
-    if(!fillSheet(sheet,data[0],top,left,where==='replaceSheet'))throw new Error('The data does not fit this sheet. Import it as a new sheet.');
+    if(!fillSheet(sheet,where==='replaceSheet'?data[0]:{...data[0],layout:undefined},top,left,where==='replaceSheet'))throw new Error('The data does not fit this sheet. Import it as a new sheet.');
   };
   useEffect(()=>{
     const next=pendingImport[0];if(!next)return;const s=byName(next.name);if(!s)return;
@@ -509,7 +552,8 @@ export function Editor({id}:{id:string}){
   const off=!can;
   const insertRows:Item[]=[{label:`Insert ${rowsLabel} above`,off,run:()=>structure('r',false)},{label:`Insert ${rowsLabel} below`,off,run:()=>structure('r',false,true)}];
   const insertCols:Item[]=[{label:`Insert ${colsLabel} to the left`,off,run:()=>structure('c',false)},{label:`Insert ${colsLabel} to the right`,off,run:()=>structure('c',false,true)}];
-  const pasteSpecial:Item[]=[{label:'Values only',hint:'Ctrl+Shift+V',off,run:()=>menuPaste('values')},{label:'Format only',off,run:()=>menuPaste('format')},{label:'Formula only',off,run:()=>menuPaste('formula')},'-',{label:'Transposed',off,run:()=>menuPaste('transpose')}];
+  const pasteSpecial:Item[]=[{label:'Values only',hint:'Ctrl+Shift+V',off,run:()=>menuPaste('values')},{label:'Format only',off,run:()=>menuPaste('format')},{label:'Formula only',off,run:()=>menuPaste('formula')},'-',{label:'Transposed',off,run:()=>menuPaste('transpose')},{label:'All except borders',off,run:()=>menuPaste('noborders')},'-',
+    {label:'Column widths only',off,run:()=>pasteExtra('widths')},{label:'Data validation only',off,run:()=>pasteExtra('valid')},{label:'Conditional formatting only',off,run:()=>pasteExtra('cond')}];
   const borderMenu:Item[]=([['all','All borders'],['inner','Inner borders'],['outer','Outer borders'],['top','Top border'],['bottom','Bottom border'],['left','Left border'],['right','Right border'],['none','Clear borders']] as const).map(([k,label])=>({label,off,run:()=>borders(k)}));
   /* ---------- selection tools ---------- */
   const chosen=()=>{const out:string[]=[];for(let y=r1;y<=Math.min(r2,extent()[0]);y++)for(let x=c1;x<=Math.min(c2,extent()[1]);x++){const v=get(y,x);out.push(v.input?value(y,x):'')}return out};
@@ -555,11 +599,13 @@ export function Editor({id}:{id:string}){
     if(images.length>=8)return'A sheet can hold up to 8 pictures.';
     if(src.length>200000)return'This drawing is too detailed to save. Clear part of it.';
     patch({images:[...images,{id:String(Date.now()),src,x:80,y:60,w:w*.66|0,h:h*.66|0}]});return null};
-  const customFormat=()=>{const p=window.prompt('Number or date pattern, e.g. #,##0.000, "Rs "#,##0 or dd/mm/yyyy',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isDatePattern(p)&&targets().some(t=>{const v=value(t.r,t.c),st=get(t.r,t.c).style.format??'';
+  const applyPattern=(p:string)=>{if(isDatePattern(p)&&targets().some(t=>{const v=value(t.r,t.c),st=get(t.r,t.c).style.format??'';
       return v!==''&&Number.isFinite(Number(v))&&!/date|time/.test(value.kind(t.r,t.c)??'')&&!(st==='date'||(st.startsWith('custom:')&&isDatePattern(st.slice(7))))}))
       window.alert('A date pattern cannot be applied to a plain number. The format was not changed.');
     else if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns use y, m, d, h, s and AM/PM.')};
-  const numberMenu:Item[]=[...NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})})),{label:'Custom number format…',off,check:!!style.format?.startsWith('custom:'),run:customFormat}];
+  const customFormat=()=>{const p=window.prompt('Number or date pattern, e.g. #,##0.000, "Rs "#,##0 or dd/mm/yyyy',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;applyPattern(p)};
+  const PRESETS:[string,string][]=[['Rupees','"Rs "#,##0.00'],['Thousands, no decimals','#,##0'],['Day/month/year','dd/mm/yyyy'],['Short month','d mmm yyyy'],['Long date','dddd, d mmmm yyyy'],['12-hour time','h:mm AM/PM']];
+  const numberMenu:Item[]=[...NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})})),{label:'More formats',off,sub:PRESETS.map(([label,p])=>({label,off,check:style.format===CUSTOM+p,run:()=>applyPattern(p)}))},{label:'Custom number format…',off,check:!!style.format?.startsWith('custom:'),run:customFormat}];
   const alignMenu:Item[]=[...(['left','center','right'] as const).map(a=>({label:a==='center'?'Centre':a[0].toUpperCase()+a.slice(1),off,check:style.align===a,run:()=>format({align:a})})),'-',...(['top','middle','bottom'] as const).map(a=>({label:a[0].toUpperCase()+a.slice(1),off,check:(style.valign??'bottom')===a,run:()=>format({valign:a})}))];
   const wrapMenu:Item[]=(['overflow','wrap','clip'] as const).map(k=>({label:k[0].toUpperCase()+k.slice(1),off,check:(style.wrap??'overflow')===k,run:()=>format({wrap:k})}));
   const rotateMenu:Item[]=([[0,'None'],[45,'Tilt up'],[-45,'Tilt down'],['stack','Stack vertically'],[90,'Rotate up'],[-90,'Rotate down']] as const).map(([k,label])=>({label,off,check:(style.rotate??0)===k,run:()=>format({rotate:k})})).concat({label:'Custom angle…',off,check:false,run:()=>{const v=prompt('Angle from -90 to 90','30');if(v!==null&&Math.abs(+v)<=90)format({rotate:Math.round(+v)})}} as any);
@@ -618,7 +664,14 @@ export function Editor({id}:{id:string}){
       if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&can){e.preventDefault();if(!e.repeat)begin(get(r,c).input);return}}
     const d=({ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Tab:[0,e.shiftKey?-1:1],Enter:[e.shiftKey?-1:1,0]} as Record<string,number[]>)[e.key];
     const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),styleKey=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[k],stop=()=>e.preventDefault();
-    if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
+    const shiftFormat=mod&&e.shiftKey?({Digit1:'number',Digit2:'time',Digit3:'date',Digit4:'currency',Digit5:'percent',Digit6:'scientific'} as Record<string,string>)[e.code]:undefined;
+    const align=mod&&e.shiftKey?({l:'left',e:'center',r:'right'} as Record<string,string>)[k]:undefined;
+    if(shiftFormat){stop();format({format:shiftFormat})}
+    else if(align){stop();format({align})}
+    else if(mod&&e.altKey&&e.code==='Equal'){stop();if(can)structure('r',false)}
+    else if(mod&&e.altKey&&e.code==='Minus'){stop();if(can)structure('r',true)}
+    else if(e.altKey&&!mod&&(e.key==='ArrowUp'||e.key==='ArrowDown')){stop();const i=visibleSheets.findIndex(s=>s.id===sheet?.id),next=visibleSheets[i+(e.key==='ArrowDown'?1:-1)];if(next)pickSheet(next.id)}
+    else if(d){stop();if(mod&&e.key.startsWith('Arrow'))jump(d[0],d[1],e.shiftKey);else move(d[0],d[1],e.shiftKey&&e.key.startsWith('Arrow'))}
     else if(e.key==='F2'){stop();e.shiftKey?addNote():begin(get(r,c).input)}
     else if(e.key==='F11'&&e.shiftKey){stop();addSheet()}
     else if(e.key==='Delete'||e.key==='Backspace'){stop();clearValues()}
@@ -732,8 +785,16 @@ export function Editor({id}:{id:string}){
     try{if(images.length>=8)throw new Error('A sheet can hold up to 8 pictures.');
       const p=await smallImage(file),k=Math.min(1,400/p.width);patch({images:[...images,{id:crypto.randomUUID?.()??String(Date.now()),src:p.src,x:40,y:40,w:Math.max(20,Math.round(p.width*k)),h:Math.max(20,Math.round(p.height*k))}]})}
     catch(e){setNote((e as Error).message)}};i.click()};
+  const objectMenu=(key:'images'|'charts',list:any[],item:any)=>(e:React.MouseEvent)=>{
+    e.preventDefault();e.stopPropagation();if(!can)return;
+    const rest=list.filter(x=>x.id!==item.id),save=(next:any[])=>patch({[key]:next});
+    setPop({x:e.clientX,y:e.clientY,items:[
+      {label:'Bring to front',run:()=>save([...rest,item])},{label:'Send to back',run:()=>save([item,...rest])},
+      {label:'Duplicate',off:list.length>=(key==='images'?8:30),run:()=>save([...list,{...item,id:uuid(),x:item.x+20,y:item.y+20}])},
+      {label:'Delete',run:()=>save(rest)}]});
+  };
   const dragImage=(pic:Pic,size:boolean)=>(e:React.PointerEvent)=>{
-    if(!can)return;e.preventDefault();e.stopPropagation();
+    if(!can||e.button!==0)return;e.preventDefault();e.stopPropagation();
     const el=(e.target as HTMLElement).closest('.chart') as HTMLElement,sx=e.clientX,sy=e.clientY;let next={x:pic.x,y:pic.y,w:pic.w,h:pic.h};
     const mv=(ev:PointerEvent)=>{const dx=(ev.clientX-sx)/zoom,dy=(ev.clientY-sy)/zoom,fit=(n:number)=>Math.round(Math.max(20,Math.min(2000,n)));
       next=size?{...next,w:fit(pic.w+dx),h:fit(pic.h+dy)}:{...next,x:Math.max(0,Math.round(pic.x+dx)),y:Math.max(0,Math.round(pic.y+dy))};
@@ -742,7 +803,7 @@ export function Editor({id}:{id:string}){
     addEventListener('pointermove',mv);addEventListener('pointerup',up);
   };
   const dragChart=(spec:ChartSpec,size:boolean)=>(e:React.PointerEvent)=>{
-    if(!can)return;e.preventDefault();e.stopPropagation();
+    if(!can||e.button!==0)return;e.preventDefault();e.stopPropagation();
     const el=(e.target as HTMLElement).closest('.chart') as HTMLElement,sx=e.clientX,sy=e.clientY;let next={x:spec.x,y:spec.y,w:spec.w,h:spec.h};
     const mv=(ev:PointerEvent)=>{const dx=(ev.clientX-sx)/zoom,dy=(ev.clientY-sy)/zoom;
       next=size?{...next,w:Math.round(Math.max(150,Math.min(2000,spec.w+dx))),h:Math.round(Math.max(100,Math.min(2000,spec.h+dy)))}:{...next,x:Math.max(0,Math.round(spec.x+dx)),y:Math.max(0,Math.round(spec.y+dy))};
@@ -762,7 +823,8 @@ export function Editor({id}:{id:string}){
         {tool('Version history',I.History,()=>setPanel({k:'versions'}),panel?.k==='versions',off)}{tool('Comments',I.MessageSquare,()=>setPanel(panel?.k==='comments'?null:{k:'comments'}),panel?.k==='comments',!role)}
         {role==='owner'&&<button className="primary share" onClick={()=>setPanel({k:'share'})}><I.Users size={15}/> Share</button>}</span></header>
     <div className="tools" role="toolbar">
-      {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}{tool('Paint format',I.PaintRoller,togglePainter,!!painter)}
+      {tool('Search the menus',I.Search,()=>{setSearch('');setPanel({k:'search'})},undefined,!role)}{tool('Undo',I.Undo2,()=>doc.history())}{tool('Redo',I.Redo2,()=>doc.history(true))}{tool('Print',I.Printer,print,undefined,!role)}<button type="button" aria-label="Paint format" title="Paint format (double-click to keep it on)" aria-pressed={!!painter} disabled={off} onClick={togglePainter}
+        onDoubleClick={()=>{if(tooBig())return;paintLock.current=true;setPainter(Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>get(r1+i,c1+j).style??{})));focus()}}><I.PaintRoller size={16}/></button>
       <select aria-label="Zoom" value={zoom} onChange={e=>setZoom(+e.target.value)}>{[.5,.75,.9,1,1.25,1.5,2].map(z=><option key={z} value={z}>{z*100}%</option>)}</select><i/>
       {tool('Format as currency',I.DollarSign,()=>format({format:'currency'}))}{tool('Format as percent',I.Percent,()=>format({format:'percent'}))}{tool('Decrease decimal places',I.ArrowLeftToLine,()=>decimals(-1))}{tool('Increase decimal places',I.ArrowRightToLine,()=>decimals(1))}
       <select aria-label="Number format" disabled={!can} value={style.format??'auto'} onChange={e=>format({format:e.target.value})}>{NUMBER_FORMATS.map(([k,l])=><option key={k} value={k}>{l}</option>)}{style.format?.startsWith('custom:')&&<option value={style.format}>{style.format.slice(7)}</option>}</select><i/>
@@ -777,7 +839,7 @@ export function Editor({id}:{id:string}){
       {tool('Insert link',I.Link,addLink)}{tool('Insert comment',I.MessageSquarePlus,()=>setPanel({k:'comments'}),undefined,!role||role==='viewer')}{tool('Insert chart',I.BarChart3,addChart)}{tool(meta.filter?'Remove filter':'Create a filter',I.ListFilter,toggleFilter,!!meta.filter)}
       <Drop label="Functions" items={functionMenu} disabled={off}><I.Sigma size={16}/></Drop></div>
     {groups.length>0&&<div role="group" aria-label="Row and column groups" style={{display:'flex',gap:6,flexWrap:'wrap',padding:'2px 8px'}}>{groups.map((g:Group)=><button key={g.id} disabled={!can} aria-expanded={!g.closed} onClick={()=>toggleGroup(g)}>{g.closed?'＋':'－'} {g.name}</button>)}</div>}
-    {fv.active&&<div role="status" style={{padding:'2px 8px',background:'#2b2b2b',color:'#fff'}}>Filter view “{fv.active.name}” (only you see this) <button onClick={()=>fv.show('')}>Exit view</button></div>}
+    {fv.active&&<div role="status" style={{padding:'2px 8px',background:'#2b2b2b',color:'#fff'}}>Filter view “{fv.active.name}” (only you see this) {(fv.active.filter.sorts?.length||fv.active.filter.sort)&&<button onClick={()=>{const{sort:_a,sorts:_b,...rest}=fv.active!.filter;fv.update(fv.active!.id,{filter:rest})}}>Clear sorting</button>} <button onClick={()=>fv.show('')}>Exit view</button></div>}
     {bar&&<div className="fx"><output aria-label="Cell">{a1(single?box:[r,c,r,c])}</output><em>fx</em>
       <input aria-label="Formula bar" readOnly={!can} value={edit??get(r,c).input} onFocus={()=>{if(edit===null)begin(get(r,c).input)}} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/></div>}
     <p role="status">{note}</p>
@@ -785,9 +847,9 @@ export function Editor({id}:{id:string}){
       {preview?<P.VersionPreview ctx={ctx} version={preview} close={()=>setPreview(null)}/>:
       sheet&&<Grid scroller={grid} rows={rowDim} cols={colDim} freeze={meta.freeze??[0,0]} zoom={zoom} gridlines={lines} merges={merges} sel={[r,c,sel[2],sel[3]]}
         view={view} editor={editor} editable={can} down={down} enter={enter} double={(y,x)=>begin(get(y,x).input)} header={header} headerEnter={headerEnter} context={context}
-        resize={resize} autofit={autofit} fill={()=>{drag.current={k:'fill',box}}} move={()=>{drag.current={k:'move',box}}} onKeyDown={key} onCopy={e=>copy(e)} onCut={e=>copy(e,true)} onPaste={paste}
+        resize={resize} autofit={autofit} fill={()=>{drag.current={k:'fill',box}}} fillDown={fillDown} move={()=>{drag.current={k:'move',box}}} onKeyDown={key} onCopy={e=>copy(e)} onCut={e=>copy(e,true)} onPaste={paste}
         addRows={can&&sheet&&rows<ROW_LIMIT?()=>send({type:'rows.add',sheet:sheet.id}):undefined}
-        overlay={[...images.map(pic=><div key={pic.id} className="chart" style={{left:pic.x,top:pic.y,width:pic.w,height:pic.h}} onPointerDown={dragImage(pic,false)}><img src={pic.src} alt="Inserted picture" draggable={false} style={{width:'100%',height:'100%'}}/>{can&&<><button aria-label="Delete picture" onPointerDown={e=>e.stopPropagation()} onClick={()=>patch({images:images.filter(c=>c.id!==pic.id)})}>×</button><u aria-label="Resize picture" onPointerDown={dragImage(pic,true)}/></>}</div>),...charts.map(spec=><div key={spec.id} className="chart" style={{left:spec.x,top:spec.y,width:spec.w,height:spec.h}} onPointerDown={dragChart(spec,false)} onDoubleClick={()=>setPanel({k:'chart',id:spec.id})}>
+        overlay={[...images.map(pic=><div key={pic.id} className="chart" style={{left:pic.x,top:pic.y,width:pic.w,height:pic.h}} onPointerDown={dragImage(pic,false)} onContextMenu={objectMenu('images',images,pic)}><img src={pic.src} alt="Inserted picture" draggable={false} style={{width:'100%',height:'100%'}}/>{can&&<><button aria-label="Delete picture" onPointerDown={e=>e.stopPropagation()} onClick={()=>patch({images:images.filter(c=>c.id!==pic.id)})}>×</button><u aria-label="Resize picture" onPointerDown={dragImage(pic,true)}/></>}</div>),...charts.map(spec=><div key={spec.id} className="chart" style={{left:spec.x,top:spec.y,width:spec.w,height:spec.h}} onPointerDown={dragChart(spec,false)} onContextMenu={objectMenu('charts',charts,spec)} onDoubleClick={()=>setPanel({k:'chart',id:spec.id})}>
           <ChartView spec={spec} data={chartData(ctx,spec.range)}/>{can&&<><button aria-label="Edit chart" onPointerDown={e=>e.stopPropagation()} onClick={()=>setPanel({k:'chart',id:spec.id})}><I.Settings2 size={14}/></button><u aria-label="Resize chart" onPointerDown={dragChart(spec,true)}/></>}</div>)]}/>}
       {panel?.k==='cond'&&<P.CondPanel ctx={ctx} close={close}/>}{panel?.k==='bands'&&<P.BandsPanel ctx={ctx} close={close}/>}{panel?.k==='valid'&&<P.ValidationPanel ctx={ctx} close={close}/>}
       {panel?.k==='names'&&<P.NamesPanel ctx={ctx} close={close}/>}{panel?.k==='protect'&&<P.ProtectPanel ctx={ctx} close={close}/>}{panel?.k==='chart'&&<P.ChartPanel key={panel.id+charts.length} ctx={ctx} chart={panel.id} close={close}/>}
@@ -795,7 +857,8 @@ export function Editor({id}:{id:string}){
     </div>
     <nav className="tabs" aria-label="Sheets"><button aria-label="Add sheet" disabled={!can} onClick={addSheet}><I.Plus size={16}/></button>
       <Drop label="All sheets" items={sheets.map(s=>({label:s.name+(s.meta.hidden?' (hidden)':''),check:s.id===sheet?.id,off:s.meta.hidden&&!can,run:()=>{if(s.meta.hidden)send({type:'meta',sheet:s.id,patch:{hidden:null}});pickSheet(s.id)}}))}><I.Menu size={16}/></Drop>
-      {visibleSheets.map(s=><span key={s.id} className="tab" style={s.meta.color?{borderBottom:'3px solid '+s.meta.color}:undefined}>
+      {visibleSheets.map(s=><span key={s.id} className="tab" draggable={can} onDragStart={e=>e.dataTransfer.setData('text/tg-sheet',s.id)} onDragOver={e=>{if(e.dataTransfer.types.includes('text/tg-sheet'))e.preventDefault()}}
+          onDrop={e=>{const from=e.dataTransfer.getData('text/tg-sheet');if(!from)return;e.preventDefault();if(from!==s.id)send({type:'sheet.move',sheet:from,to:sheets.findIndex(x=>x.id===s.id)})}} style={s.meta.color?{borderBottom:'3px solid '+s.meta.color}:undefined}>
         <button aria-current={s.id===sheet?.id} onClick={()=>pickSheet(s.id)} onDoubleClick={()=>can&&renameSheetPrompt(s)} onContextMenu={e=>{e.preventDefault();setPop({x:e.clientX,y:e.clientY,items:sheetMenu(s)})}}>{s.name}</button>
         {s.id===sheet?.id&&<Drop label={'Options for sheet '+s.name} items={sheetMenu(s)}><I.ChevronDown size={14}/></Drop>}</span>)}
       <output className="summary" aria-label="Selection summary">{summary}</output></nav>

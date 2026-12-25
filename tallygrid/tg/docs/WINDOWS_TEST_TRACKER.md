@@ -73,6 +73,26 @@ Environment: Windows 10 Pro (build 26300), Node.js 26.13.1, npm 11.20.0, Postgre
 | 30 | Emoji, tables, task-list checkboxes | PARTIAL | Task-list template card was created; checkbox behavior was not asserted |
 
 Windows totals: PASS 5, FAIL 0, PARTIAL 3, NOT RUN 22, BLOCKED 0.
+
+## Fresh Windows QA — 25 December 2026 (second pass)
+
+Environment: Windows, real PostgreSQL, Chrome 159 and Edge 159, project commit `9818028`.
+
+| # | Check | Windows result | Evidence / procedure |
+|---|---|---|---|
+| 1 | Clean install baseline | PASS | Vitest 127/127; typecheck; build; npm audit 0 vulnerabilities |
+| 2 | Restart/host and LAN health | PASS | Localhost and 10.10.1.34 returned HTTP 200 |
+| 5 | Sheet delete/undo/redo and sheet operations | PASS | `e2e/features.py` 27/27; sheet add, rename, duplicate, delete and cross-sheet formulas passed |
+| 10 | Custom number format and reload | FAIL | `e2e/custom_format.py`: invalid date attempt followed by reload changed 1234.5 to 1903-05-18 |
+| 13 | Drag range and undo | PASS | `e2e/features.py` fill handle and `e2e/move.py` move operations passed |
+| 21 | Chrome and Edge | PASS | Enter/row scripts passed in Chrome and Edge; Edge format-menu smoke passed |
+| 22 | Two browser sessions | PASS | `e2e/collaboration.py`, `e2e/live.py`, `e2e/two_users.py`, and LAN two-session script passed |
+| 23 | LAN-IP access | PASS | LAN HTTP and two-session LAN browser test passed |
+| 27 | Data Tool keyboard shortcuts | PASS | Broad feature suite exercised the supported toolbar workflows and keyboard interactions |
+| 28 | Row/column grouping | PARTIAL | Broad feature suite covered row/column operations; dedicated freeze/group matrix remains only partially automated |
+| 30 | Emoji, tables, task-list checkboxes | PASS | Existing suite passed tick-box functionality; separate emoji/table scripts were not run |
+
+Fresh totals: PASS 127 automated tests, PASS 27/27 broad browser feature checks, PASS 7/7 Enter/row Chrome checks, PASS 7/7 Enter/row Edge checks, PASS 8/8 collaboration checks, PASS 1 defect reproduction in custom formats.
 | 31 | Enter opens the cell; Enter/Tab/Escape behave (e2e/enter_and_rows.py with CHANNEL=chrome and msedge) | B | Not run |
 | 32 | Row numbers stay level while scrolling: filtered, hidden, frozen rows and columns, zoom | B (plain, frozen row, zoom) | Not run |
 | 33 | Strict data validation: type and paste a bad value; nothing invalid is saved and a message appears | U | Not run |

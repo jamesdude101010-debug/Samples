@@ -79,6 +79,23 @@ Chrome 159 browser verification passed for disposable registration/login, basic 
 
 Localhost and LAN-IP HTTP access returned 200. Edge was installed but not browser-tested in this pass. The remaining feature matrix items are recorded as NOT RUN rather than inferred from Linux or unit-test evidence.
 
+## Fresh Windows verification update — 25 December 2026
+
+- Automated Vitest suite: 127/127 passed on Windows.
+- TypeScript typecheck: passed.
+- Production build: passed, 2274 modules transformed.
+- npm audit: 0 vulnerabilities.
+- Localhost and LAN-IP HTTP: passed.
+- Broad Chrome feature suite: 27/27 passed, with no page errors.
+- Chrome Enter-key and row alignment: 7/7 passed.
+- Edge Enter-key and row alignment: 7/7 passed.
+- Edge format-menu smoke: passed.
+- Chromium XLSX QA: invalid, corrupt, oversized and valid multi-sheet imports passed.
+- Two-session collaboration: viewer/editor changes, concurrent edits, remote cursor, range move, refresh, filter views and revocation passed.
+- LAN two-session browser test: passed, including live editing, presence, conflict handling, reconnect, XLSX/CSV export and revocation.
+- Collaboration latency on the same PC: 40 samples, median 32 ms, p95 60 ms, max 394 ms.
+- Reproduced defect: a valid custom number format followed by an invalid date pattern and reload showed `1903-05-18` instead of `1,234.500`; recorded in `BUGS_FOUND.md` and not fixed.
+
 ## Server-side data validation (2026-12-25)
 Strict rules are now enforced by the server on cell writes (typing, paste, fill, clearing tools, direct WebSocket messages); a batch with any invalid value is rejected as a whole. Rules: shared/valid.ts. No migration.
 Not re-checked: formulas, values already in cells, sorting, range moves (refused on validated cells), undo, restore and import into new sheets. Warning-only rules are unchanged.

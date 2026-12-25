@@ -44,7 +44,7 @@ export function FindReplace({ctx,close}:{ctx:Ctx,close:()=>void}){
 }
 export function SortDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
   const x=ctx.box,[header,setHeader]=useState(false),[keys,setKeys]=useState<{c:number,asc:boolean,by?:'bg'|'color',want?:string}[]>([{c:x[1],asc:true}]);
-  const colours=(c:number,by:'bg'|'color')=>[...new Set(Array.from({length:x[2]-x[0]+1},(_,i)=>ctx.get(x[0]+i,c).style[by]).filter(Boolean))] as string[];
+  const colours=(c:number,by:'bg'|'color')=>[...new Set(Array.from({length:x[2]-x[0]+1-(header?1:0)},(_,i)=>ctx.get(x[0]+(header?1:0)+i,c).style[by]).filter(Boolean))] as string[];
   const cols=Array.from({length:x[3]-x[1]+1},(_,i)=>x[1]+i);
   return <Dialog title={'Sort range '+ctx.a1(x)} close={close}>
     <label className="check"><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/>Data has a header row</label>
@@ -53,12 +53,14 @@ export function SortDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
       <select aria-label={'Sort on '+(i+1)} value={k.by??''} onChange={e=>{const by=e.target.value as ''|'bg'|'color';setKeys(keys.map((o,j)=>j===i?{c:o.c,asc:o.asc,...(by&&{by,want:colours(o.c,by)[0]})}:o))}}><option value="">Values</option><option value="bg" disabled={!colours(k.c,'bg').length}>Fill colour</option><option value="color" disabled={!colours(k.c,'color').length}>Text colour</option></select>
       {k.by&&colours(k.c,k.by).map(v=><button key={v} className="swatch" style={{background:v}} aria-label={'Colour '+v} aria-pressed={k.want===v} onClick={()=>setKeys(keys.map((o,j)=>j===i?{...o,want:v}:o))}>{k.want===v?'✓':''}</button>)}
       {i>0&&<button aria-label="Remove sort column" onClick={()=>setKeys(keys.filter((_,j)=>j!==i))}><Trash2 size={14}/></button>}</p>)}
-    <footer><button disabled={keys.length>=Math.min(10,cols.length)} onClick={()=>setKeys([...keys,{c:cols[Math.min(keys.length,cols.length-1)],asc:true}])}>Add another sort column</button>
+    <footer><button disabled={keys.length>=10} onClick={()=>setKeys([...keys,{c:cols[Math.min(keys.length,cols.length-1)],asc:true}])}>Add another sort column</button>
       <button className="primary" onClick={()=>{const b:Range=[x[0]+(header?1:0),x[1],x[2],x[3]];const ids=ctx.toIds(b);ctx.send({type:'sort',sheet:ctx.sheet.id,range:ids,keys:keys.map(k=>({c:ctx.toIds([b[0],k.c,b[0],k.c])[1],asc:k.asc,...(k.by&&k.want&&{[k.by]:k.want})}))});close()}}>Sort</button></footer></Dialog>;
 }
 /** Contents of the drop-down on a filtered column header. */
 export function FilterMenu({ctx,col,close}:{ctx:Ctx,col:number,close:()=>void}){
-  const f=ctx.sheet.meta.filter,x=ctx.fromIds(f.range)!,colId=String(ctx.toIds([x[0],col,x[0],col])[1]),cur=f.cols[colId]??{};
+  const f=ctx.sheet.meta.filter,at=ctx.fromIds(f.range)!;
+  // Rows added under the filter belong to it, as they do when the filter is applied.
+  const x:Range=[at[0],at[1],Math.max(at[2],ctx.extent()[0]),at[3]],colId=String(ctx.toIds([x[0],col,x[0],col])[1]),cur=f.cols[colId]??{};
   const values=[...new Set(Array.from({length:x[2]-x[0]},(_,i)=>ctx.text(x[0]+1+i,col)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,2000);
   const colors=(k:'bg'|'color')=>[...new Set(Array.from({length:x[2]-x[0]},(_,i)=>ctx.get(x[0]+1+i,col).style[k]).filter(Boolean))] as string[];
   const[hidden,setHidden]=useState(new Set<string>(cur.hide??[])),[search,setSearch]=useState(''),[op,setOp]=useState<string>(cur.op??''),[v,setV]=useState(cur.v??''),[v2,setV2]=useState(cur.v2??'');
@@ -239,4 +241,4 @@ export function SettingsDialog({ctx,close}:{ctx:Ctx,close:()=>void}){
     <footer><button onClick={close}>Cancel</button><button className="primary" disabled={!ctx.can} onClick={()=>{ctx.send({type:'doc.meta',patch:{locale,currency:cur,timeZone:zone||null}});close()}}>Save settings</button></footer></Dialog>;
 }
 export {matches};
-export const SHORTCUTS:[string,string][]=[['Ctrl+Shift+L / E / R','Align left, centre, right'],['Ctrl+Shift+1 to 6','Number, time, date, currency, percent, scientific'],['Ctrl+Alt+= / -','Insert rows above, delete rows'],['Alt+↑ / ↓','Previous or next sheet'],['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];
+export const SHORTCUTS:[string,string][]=[['Ctrl+Shift+L / E / R','Align left, centre, right'],['Ctrl+Shift+1 to 6','Number, time, date, currency, percent, scientific'],['Ctrl+Alt+= / -','Insert rows above, delete rows'],['Alt+↑ / ↓','Previous or next sheet'],['Ctrl+Enter (while editing)','Enter the value in every selected cell'],['Space','Tick or untick a tick box'],['Ctrl+D','Fill down'],['Ctrl+R','Fill right'],['Ctrl+;','Insert date'],['Ctrl+Shift+;','Insert time'],['Ctrl+Z / Ctrl+Y','Undo / redo'],['Ctrl+X, C, V','Cut, copy, paste'],['Ctrl+Shift+V','Paste values only'],['Ctrl+B, I, U','Bold, italic, underline'],['Alt+Shift+5','Strikethrough'],['Ctrl+\\','Clear formatting'],['Ctrl+A','Select all'],['Ctrl+Space / Shift+Space','Select column / row'],['Ctrl+Arrow','Jump to edge of data'],['Home / Ctrl+Home','Start of row / sheet'],['F2 or Enter after typing','Edit / confirm cell'],['Delete','Clear contents'],['Ctrl+H or Ctrl+F','Find and replace'],['Ctrl+K','Insert link'],['Ctrl+Alt+M','Comment'],['Shift+F2','Note'],['Shift+F11','New sheet'],['Ctrl+`','Show formulae'],['Ctrl+P','Print'],['Alt+/','Search the menus'],['Ctrl+/','This list']];

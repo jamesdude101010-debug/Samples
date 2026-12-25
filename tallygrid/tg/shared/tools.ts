@@ -1,6 +1,6 @@
 import {offset} from './refs';
 export type In={input:string,style:any};
-export type Put={r:number,c:number,input:string,style?:any};
+export type Put={r:number,c:number,input:string,style?:any,clear?:boolean};
 type Box=number[];
 type Get=(r:number,c:number)=>In;
 /** Copy the first row (or column) of the selection onto the rest; a one-line selection copies from the line before it. */
@@ -39,9 +39,13 @@ export function toNumbers(get:Get,[r1,c1,r2,c2]:Box):Put[]{
 export const numberRows=([r1,c1,r2]:Box):Put[]=>Array.from({length:r2-r1+1},(_,i)=>({r:r1+i,c:c1,input:String(i+1)}));
 /** Rearrange whole rows of the selection: order[i] is the row that moves to position i. */
 export function arrange(get:Get,[r1,c1,r2,c2]:Box,order:number[]):Put[]{
+  return arrangeRows(get,Array.from({length:r2-r1+1},(_,i)=>r1+i),c1,c2,order);
+}
+/** The same for a list of rows that need not be next to each other, such as the visible rows of a filtered range. */
+export function arrangeRows(get:Get,rows:number[],c1:number,c2:number,order:number[]):Put[]{
   return order.flatMap((from,i)=>Array.from({length:c2-c1+1},(_,j)=>{
-    const s=get(r1+from,c1+j);
-    return{r:r1+i,c:c1+j,input:s.input.startsWith('=')?offset(s.input,i-from,0):s.input,style:{bold:false,italic:false,bg:'',color:'',...s.style}};
+    const s=get(rows[from],c1+j);
+    return{r:rows[i],c:c1+j,input:s.input.startsWith('=')?offset(s.input,rows[i]-rows[from],0):s.input,style:{...s.style},clear:true};
   }));
 }
 export const reversed=(n:number)=>Array.from({length:n},(_,i)=>n-1-i);

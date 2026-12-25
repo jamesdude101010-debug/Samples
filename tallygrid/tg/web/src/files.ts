@@ -1,3 +1,4 @@
+import {colName} from '../../shared/refs';
 import {CUSTOM,isPattern,isDatePattern,parseDate,fromSerial} from '../../shared/format';
 import type {Sheet,Cell} from './sync';
 import {writeRules,readRules,ValidRule,CondRule} from './xlsxRules';
@@ -26,26 +27,37 @@ export function download(name:string,data:BlobPart,type:string){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 export type Layout={colW:Record<number,number>,rowH:Record<number,number>,hiddenR:number[],hiddenC:number[],freeze?:[number,number],valid?:ValidRule[],cond?:CondRule[]};
-export type Table={layout?:Layout,images?:{src:string,x:number,y:number,w:number,h:number}[],rowH?:Record<number,number>,moreColW?:Record<number,number>,name:string,rows:{input:string,value:string,text:string,style:any}[][],merges:number[][],colW:(number|undefined)[]};
+export type Table={layout?:Layout,images?:{src:string,x:number,y:number,w:number,h:number}[],rowH?:Record<number,number>,moreColW?:Record<number,number>,name:string,rows:{input:string,value:string,text:string,style:any,kind?:string}[][],merges:number[][],colW:(number|undefined)[]};
 const argb=(c?:string)=>c?{argb:'FF'+c.slice(1).toUpperCase()}:undefined;
 const hex=(c:any)=>typeof c?.argb==='string'?'#'+c.argb.slice(-6).toLowerCase():undefined;
 const NUMFMT:Record<string,string>={number:'#,##0.00',percent:'0.00%',scientific:'0.00E+00',currency:'$#,##0.00',currencyRounded:'$#,##0',accounting:'$#,##0.00;($#,##0.00)',financial:'#,##0.00;(#,##0.00)',date:'yyyy-mm-dd',time:'hh:mm:ss',datetime:'yyyy-mm-dd hh:mm:ss',duration:'[h]:mm:ss',plain:'@'};
-export async function toXlsx(tables:Table[]){
+/** Date, date-time and time formats Excel shows for values whose format is left automatic. */
+const KIND_FMT:Record<string,string>={date:'yyyy-mm-dd',datetime:'yyyy-mm-dd hh:mm:ss',time:'hh:mm:ss',percent:'0.00%'};
+export type Named={name:string,sheet:string,at:number[]};
+const tabName=(n:string)=>n.replace(/[\\/?*[\]:]/g,'_').slice(0,31);
+export async function toXlsx(tables:Table[],names:Named[]=[]){
   const{default:Excel}=await import('exceljs');const book=new Excel.Workbook();
   for(const t of tables){
-    const ws=book.addWorksheet(t.name.replace(/[\\/?*[\]:]/g,'_').slice(0,31));
+    const ws=book.addWorksheet(tabName(t.name));
     t.rows.forEach((row,r)=>row.forEach((x,c)=>{
       const s=x.style,cell=ws.getCell(r+1,c+1);
       if(x.input==='')void 0;
       else if(x.input.startsWith('='))cell.value={formula:x.input.slice(1),result:x.value!==''&&!Number.isNaN(Number(x.value))?Number(x.value):x.value};
       else cell.value=x.value!==''&&!Number.isNaN(Number(x.value))&&!/^0\d/.test(x.input)?Number(x.value):x.input;
+      const formula=x.input.startsWith('='),auto=!s.format||s.format==='auto',boolean=/^(true|false)$/i.test(x.value);
+      // Tick boxes and other TRUE/FALSE values stay logical values, so COUNTIF(range,TRUE) works in Excel.
+      if(boolean&&s.format!=='plain')cell.value=formula?{formula:x.input.slice(1),result:x.value.toUpperCase()==='TRUE'}:x.value.toUpperCase()==='TRUE';
       // Excel only applies a date format to a real date, not to date text.
-      if(!x.input.startsWith('=')&&(s.format==='date'||(s.format?.startsWith(CUSTOM)&&isDatePattern(s.format.slice(CUSTOM.length))))){const day=parseDate(x.input);if(day!==null)cell.value=fromSerial(day)}
+      if(!formula&&(s.format==='date'||(s.format?.startsWith(CUSTOM)&&isDatePattern(s.format.slice(CUSTOM.length))))){const day=parseDate(x.input);if(day!==null)cell.value=fromSerial(day)}
+      else if(!formula&&auto&&(x.kind==='date'||x.kind==='datetime'||x.kind==='time')&&x.value!=='')cell.value=fromSerial(Number(x.value));
+      if(!formula&&s.format==='plain'&&x.input!=='')cell.value=x.input;
       if(s.bold||s.italic||s.underline||s.strike||s.color||s.size||s.font)cell.font={bold:s.bold,italic:s.italic,underline:s.underline,strike:s.strike,color:argb(s.color),size:s.size,name:s.font};
       if(s.bg)cell.fill={type:'pattern',pattern:'solid',fgColor:argb(s.bg)};
       if(s.align||s.valign||s.wrap)cell.alignment={horizontal:s.align,vertical:s.valign,wrapText:s.wrap==='wrap'};
       if(s.format?.startsWith(CUSTOM))cell.numFmt=s.format.slice(CUSTOM.length);else if(s.format&&NUMFMT[s.format])cell.numFmt=NUMFMT[s.format];
       if(s.border){const line={style:'thin' as const};cell.border={top:s.border.t?line:undefined,right:s.border.r?line:undefined,bottom:s.border.b?line:undefined,left:s.border.l?line:undefined}}
+      if(auto&&x.kind&&KIND_FMT[x.kind])cell.numFmt=KIND_FMT[x.kind];
+      if(s.link&&typeof cell.value==='string')cell.value={text:cell.value,hyperlink:s.link};
       if(s.note)cell.note=s.note;
     }));
     if(t.layout)writeRules(ws,t.layout.valid??[],t.layout.cond??[]);
@@ -69,9 +81,14 @@ export async function toXlsx(tables:Table[]){
       ws.addImage(image,{tl:{nativeCol:col,nativeColOff:Math.round(dx*9525),nativeRow:row,nativeRowOff:Math.round(dy*9525)} as any,ext:{width:p.w,height:p.h}});
     }
   }
+  for(const n of names){
+    const[a,b,c,d]=n.at,ref=(r:number,col:number)=>`$${colName(col)}$${r+1}`;
+    book.definedNames.add(`'${tabName(n.sheet).replace(/'/g,"''")}'!${ref(a,b)}:${ref(c,d)}`,n.name);
+  }
   return book.xlsx.writeBuffer();
 }
-export type Imported={name:string,cells:{r:number,c:number,input:string,style?:any}[],merges:number[][],layout?:Layout};
+export type Picture={data:Uint8Array|string,type:string,x:number,y:number,w:number,h:number};
+export type Imported={images?:Picture[],pivot?:Record<string,unknown>,name:string,cells:{r:number,c:number,input:string,style?:any}[],merges:number[][],layout?:Layout};
 const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
 export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
   const{default:Excel}=await import('exceljs');const book=new Excel.Workbook();await book.xlsx.load(data);
@@ -80,7 +97,11 @@ export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
     ws.eachRow((row,r)=>row.eachCell((cell,c)=>{
       if(r>100000||c>702||cells.length>=200000||(cell.isMerged&&cell.master.address!==cell.address))return;
       const v:any=cell.value,style:any={};
-      let input=v===null?'':cell.formula?'='+cell.formula:v instanceof Date?v.toISOString().slice(0,10):typeof v==='object'?v.richText?v.richText.map((x:any)=>x.text).join(''):v.text??'':String(v);
+      // Excel dates carry no time zone; ExcelJS reads them as UTC, so the UTC text is the wall-clock value.
+      const stamp=(d:Date)=>{const iso=d.toISOString(),day=iso.slice(0,10),time=iso.slice(11,19);return d.getUTCFullYear()<1900?time:time==='00:00:00'?day:day+' '+time};
+      const words=(x:any):string=>x?.richText?x.richText.map((p:any)=>p.text).join(''):String(x??'');
+      let input=v===null?'':cell.formula?'='+cell.formula:v instanceof Date?stamp(v):typeof v==='boolean'?String(v).toUpperCase():typeof v==='object'?v.richText?words(v):words(v.text):String(v);
+      if(typeof v?.hyperlink==='string'&&/^(https?:\/\/|mailto:)/i.test(v.hyperlink)&&v.hyperlink.length<=2000)style.link=v.hyperlink;
       const f=cell.font??{};if(f.bold)style.bold=true;if(f.italic)style.italic=true;if(f.underline)style.underline=true;if(f.strike)style.strike=true;
       if(hex(f.color))style.color=hex(f.color);
       const fill:any=cell.fill;if(fill?.pattern==='solid'&&hex(fill.fgColor))style.bg=hex(fill.fgColor);
@@ -100,7 +121,15 @@ export async function fromXlsx(data:ArrayBuffer):Promise<Imported[]>{
     ws.eachRow({includeEmpty:true},(row,n)=>{if(n>100000)return;if(row.height&&Math.abs(row.height-usual)>.5&&sized<2000){sized++;layout.rowH[n-1]=px(row.height/.75,16,600)}if(row.hidden&&layout.hiddenR.length<5000)layout.hiddenR.push(n-1)});
     const view:any=ws.views?.[0];if(view?.state==='frozen')layout.freeze=[px(view.ySplit??0,0,20),px(view.xSplit??0,0,10)];
     Object.assign(layout,readRules(ws));
-    return{name:ws.name,cells,merges,layout};
+    // Pictures are anchored to cells in Excel; here they are placed by pixel position (row header 50px, column header 24px).
+    const span=(n:number,size:Record<number,number>,def:number)=>{let px=0;for(let i=0;i<Math.min(n,5000);i++)px+=size[i]??def;return px};
+    const corner=(a:any)=>({x:span(a.nativeCol,layout.colW,100)+(a.nativeColOff??0)/9525,y:span(a.nativeRow,layout.rowH,24)+(a.nativeRowOff??0)/9525});
+    const images=((ws as any).getImages?.()??[]).slice(0,8).flatMap((i:any):Picture[]=>{
+      const m:any=(book as any).getImage(Number(i.imageId)),data=m?.buffer??m?.base64,tl=i.range?.tl;if(!data||!tl)return[];
+      const a=corner(tl),b=i.range.br?corner(i.range.br):null,ext=i.range.ext,fit=(n:number)=>Math.round(Math.max(20,Math.min(2000,n||120)));
+      return[{data,type:'image/'+(m.extension==='jpg'?'jpeg':m.extension),x:Math.round(50+a.x),y:Math.round(24+a.y),w:fit(ext?.width??(b?b.x-a.x:0)),h:fit(ext?.height??(b?b.y-a.y:0))}];
+    });
+    return{name:ws.name,cells,merges,layout,...(images.length>0&&{images})};
   });
 }
 export const tableCell=(c:Cell,value:string,text:string)=>({input:c.input,value,text,style:c.style});

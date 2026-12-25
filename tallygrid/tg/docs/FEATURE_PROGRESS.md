@@ -110,3 +110,25 @@ Number format: date patterns are refused on plain numbers in the Custom number f
 Migration: migrations/010_filter_views.sql (adds one table and index). Update: back up, stop.bat, copy files, `npm run build:web`, restart.bat, then Ctrl+F5 in each browser. Rollback: restore the backup and previous files.
 Limits: selecting a whole column covers the rows currently shown; in a sorted view a dragged selection follows stored row order, not screen order; views are not copied with a duplicated spreadsheet; an open view is closed by a page reload (reopen it from the menu).
 Evidence: `npm test` 132 passed, typecheck, build, e2e/views_rows_format.py, features.py 27/27, collaboration.py, enter_and_rows.py, headless Chromium on Linux with PGlite. Real PostgreSQL and Windows: not run.
+
+## Feature pass, 25 December 2026 (written, NOT run)
+None of the following has been type-checked, built or tested. No database migration, no new packages.
+See UPGRADE_2026-12-25.md.
+
+- Sheets: an added or duplicated sheet opens; deleting selects a neighbour; move left/right skips hidden sheets;
+  duplicated self-references and pivot sources follow the copy.
+- Sorting and filters: up to 10 sort levels (several colours per column); filter menu covers rows added below;
+  sorting and range moves are refused if they would break a strict validation rule.
+- Editing: fill continues day and month names and numbered labels; dragging scrolls at the edges; Escape cancels a
+  drag; Ctrl+Enter fills the selection; Space toggles tick boxes; tools skip hidden and filtered rows.
+- Templates: sample content, drop-down lists, attendance percentage, profit margin.
+- Pivot tables: Data > Refresh pivot table (tables created from now on).
+- Groups keep their own collapsed state and survive row and column changes better.
+- XLSX: dates and times stay dates; TRUE/FALSE stay logical; links and named ranges exported; links and pictures
+  imported; imported dates keep the time.
+- Bar charts have value gridlines. Backups include the registration setting. Command-line backup and restore.
+- Filter views: the "last view" offer is remembered per account.
+
+Not done: pivot tables have one value field and one filter; drawings cannot be re-edited; pictures are not anchored
+to cells; group controls are buttons rather than header brackets; sheet grouping is not built; charts are not
+imported or exported in XLSX; data validation does not check formula results or values already in cells.

@@ -27,6 +27,8 @@ and builds the application (this step downloads packages).
 | Server log | `scripts\tallygrid.ps1 logs` |
 | Find out what is wrong | `scripts\tallygrid.ps1 doctor` |
 
+`backup.bat` writes a backup from the command line. To upgrade an existing installation see `docs/UPGRADE_2026-12-25.md`.
+
 The server restarts itself after a crash (the pause grows to 30 seconds if it keeps failing). `data\server.log` records each restart.
 
 Keep the PC from sleeping. Give it a fixed address (a DHCP reservation in your router) so the link does not change.

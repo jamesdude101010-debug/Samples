@@ -30,7 +30,7 @@ export function ChartView({spec,data}:{spec:ChartSpec,data:ReturnType<typeof cha
       return full?<circle key={i} cx={cx} cy={cy} r={R} fill={COLORS[i%6]}/>:<path key={i} d={path} fill={COLORS[i%6]} stroke="#fff"><title>{cats[i]}: {v}</title></path>})}{spec.type==='donut'&&<circle cx={cx} cy={cy} r={R*.55} fill="#fff"/>}</>;
   }else if(spec.type==='bar'){
     const band=ph/n,x=(v:number)=>L+(v-min)/span*pw;
-    body=<>{cats.map((c,i)=><g key={i}><text x={L-4} y={8+band*i+band/2+4} textAnchor="end">{c.slice(0,7)}</text>{series.map((s,j)=><rect key={j} x={Math.min(x(0),x(s.data[i]))} y={8+band*i+2+j*(band-4)/series.length} width={Math.abs(x(s.data[i])-x(0))} height={Math.max(1,(band-4)/series.length)} fill={COLORS[j%6]}><title>{s.name}: {s.data[i]}</title></rect>)}</g>)}</>;
+    body=<>{[0,.25,.5,.75,1].map(t=>{const v=min+span*t;return <g key={'t'+t}><line x1={x(v)} x2={x(v)} y1={8} y2={8+ph} stroke="#DDD9E3"/><text x={x(v)} y={8+ph+14} textAnchor="middle">{fmt(v)}</text></g>})}{cats.map((c,i)=><g key={i}><text x={L-4} y={8+band*i+band/2+4} textAnchor="end">{c.slice(0,7)}</text>{series.map((s,j)=><rect key={j} x={Math.min(x(0),x(s.data[i]))} y={8+band*i+2+j*(band-4)/series.length} width={Math.abs(x(s.data[i])-x(0))} height={Math.max(1,(band-4)/series.length)} fill={COLORS[j%6]}><title>{s.name}: {s.data[i]}</title></rect>)}</g>)}</>;
   }else{
     const band=pw/n;
     body=<>{[0,.25,.5,.75,1].map(t=>{const v=min+span*t;return <g key={t}><line x1={L} x2={W-10} y1={y(v)} y2={y(v)} stroke="#DDD9E3"/><text x={L-4} y={y(v)+4} textAnchor="end">{fmt(v)}</text></g>})}

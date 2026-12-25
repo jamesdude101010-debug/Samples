@@ -1,5 +1,5 @@
 import {capacity,ROW_BLOCK,ROW_LIMIT} from '../shared/capacity';
-import {TIME_ZONES} from '../shared/format';
+import {TIME_ZONES,setClock} from '../shared/format';
 import {isValid} from '../shared/valid';
 import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
@@ -32,7 +32,8 @@ const sheetPatch=z.object({
   colW:map(z.number().int().min(20).max(1000)),rowH:map(z.number().int().min(16).max(600)),
   hiddenR:map(z.boolean()),hiddenC:map(z.boolean()),merges:map(range),
   freeze:nullable(z.tuple([z.number().int().min(0).max(20),z.number().int().min(0).max(10)])),
-  groups:nullable(z.array(z.object({id:z.string().max(40),dim:z.enum(['r','c']),range})).max(100)),
+  groups:nullable(z.array(z.object({id:z.string().max(40),dim:z.enum(['r','c']),range,closed:z.boolean().optional()})).max(100)),
+  pivot:nullable(z.object({source:z.string().uuid(),range,row:int,row2:int.optional(),col:int.optional(),val:int,agg:z.enum(['Sum','Count','Average','Min','Max']),size:z.tuple([int,int]),filter:z.object({col:int,value:z.string().max(500)}).optional()})),
   views:nullable(z.array(z.object({id:z.string().max(40),name:z.string().min(1).max(60),filter:filterShape})).max(20)),
   filter:nullable(filterShape),
   cond:nullable(z.array(rule.partial({v:true,v2:true,style:true}).extend({scale:z.tuple([color,color]).optional()})).max(100)),
@@ -93,6 +94,14 @@ export async function saveVersion(t:Q,doc:string,revision:number,author:string,l
 const canon=(v:any):string=>v&&typeof v==='object'?Array.isArray(v)?'['+v.map(canon)+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])):JSON.stringify(v??null);
 
 type Write={r:string,c:string,input:string,style:any};
+/** Operations that carry values to other cells must not leave a strictly validated cell with a value its rule forbids. */
+function keepsRules(sheet:{layout:any,meta:any},writes:{r:number,c:number,input:string,was:string}[]){
+  for(const w of writes){
+    if(w.input===w.was)continue;
+    const v=(sheet.meta.valid??[]).find((x:any)=>covers(sheet.layout,x.range,w.r,w.c));
+    if(v?.strict&&!isValid(v,w.input))throw new Reject(`Not saved: this would put “${w.input.slice(0,60)}” in a cell whose data validation rule does not allow it.`);
+  }
+}
 async function readCells(t:Q,sheetId:string,keys:{r:string,c:string}[]){
   const rows=(await t.query(// LATERAL keeps this an index lookup per key; a plain join scans the whole sheet on large documents.
     'SELECT c.* FROM jsonb_to_recordset($2::jsonb) AS x(r text,c text) CROSS JOIN LATERAL (SELECT row_id,col_id,input,style,revision,actor_id FROM cells WHERE sheet_id=$1 AND row_id=x.r AND col_id=x.c OFFSET 0) c',[sheetId,JSON.stringify(keys)])).rows;
@@ -298,6 +307,8 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     // A colour key puts matching rows first and keeps the other rows in their order.
     const miss=(r:number,c:number,prop:'bg'|'color',want:string)=>data.get(s.id+','+idAt(s.layout.rows,r)+','+idAt(s.layout.cols,c))?.style?.[prop]===want?0:1;
     for(const k of keys)for(let r=r1;r<=r2;r++)if(/REGEX/i.test(input(r,k.c)))throw new Reject('A sort column using REGEX formulas cannot be sorted');
+    // TODAY and NOW follow the spreadsheet's time zone. Nothing below awaits until the order is known.
+    setClock(d.meta.timeZone);
     const vals=new Map<number,any[]>();
     for(let r=r1;r<=r2;r++)vals.set(r,keys.map(k=>value.value(r,k.c)));
     const order=[...vals.keys()].sort((x,y)=>{
@@ -319,6 +330,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       }
     });
     guard(s,writes.map(w=>[+w.r,+w.c]));
+    keepsRules(s,writes.map((w,i)=>({r:+w.r,c:+w.c,input:w.input,was:before[i].input})));
     if(writes.length)await writeCells(t,s.id,writes,revision,actor);
     const out=writes.map(w=>({sheet_id:s.id,row_id:w.r,col_id:w.c,input:w.input,style:w.style}));
     inverse={cells:before,after:out};
@@ -479,6 +491,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     await writeSwap(t,swap,revision,actor);
     const block:Shifted={...k,sheet:s.id,rows:structuredClone(rows),cols:structuredClone(cols)};
     const names=d.meta.names??{},after=shiftRanges(block,s.meta,names);
+    keepsRules({layout:s.layout,meta:after.meta},swap.filter(e=>e.key.startsWith(s.id+',')).map(e=>{const[,r,c]=e.key.split(',');return{r:+r,c:+c,input:e.now.input,was:e.was.input}}));
     const ranges:{name:boolean,key:string,was:any,now:any}[]=[];
     for(const[name,a,b]of[[false,s.meta,after.meta],[true,names,after.names]]as const)
       for(const key of new Set([...Object.keys(a),...Object.keys(b)]))if(canon(a[key])!==canon(b[key]))ranges.push({name,key,was:a[key]??null,now:b[key]??null});
@@ -516,6 +529,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     for(const key of['cond','valid','charts'])for(const x of s.meta[key]??[])note(x.range);
     for(const key of['filter','bands'])if(s.meta[key])note(s.meta[key].range);
     for(const v of Object.values<any>(d.meta.names??{}))if(v.sheet===s.id)note(v.range);
+    for(const g of s.meta.groups??[])if(g.dim===op.dim)note(g.range);
     move(axis,at,len,m.to);
     for(const x of spans){const[a,b]=movedSpan(x.s,x.e,m);x.r[j]=idAt(axis,a);x.r[j+2]=idAt(axis,b)}
     await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify(d.meta)]);
@@ -549,6 +563,7 @@ async function run(t:Q,doc:string,actor:string,op:Op){
       const meta=s.meta;
       for(const[k,v]of Object.entries<any>(meta.merges??{})){const x=trim(v);if(!x||(x[0]===x[2]&&x[1]===x[3]))delete meta.merges[k];else meta.merges[k]=x}
       for(const key of['cond','valid','charts','protect'])if(meta[key])meta[key]=meta[key].flatMap((x:any)=>{const r=trim(x.range);return r?[{...x,range:r}]:[]});
+      if(meta.groups)meta.groups=meta.groups.flatMap((g:any)=>{if(g.dim!==op.dim)return[g];const r=trim(g.range);return r?[{...g,range:r}]:[]});
       for(const key of['filter','bands'])if(meta[key]){const r=trim(meta[key].range);if(r)meta[key].range=r;else delete meta[key]}
       for(const[k,v]of Object.entries<any>(d.meta.names??{}))if(v.sheet===s.id){const x=trim(v.range);if(x)v.range=x;else delete d.meta.names[k]}
       await t.query('UPDATE documents SET meta=$2 WHERE id=$1',[doc,JSON.stringify(d.meta)]);
@@ -568,9 +583,14 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     await t.query('INSERT INTO sheets(id,document_id,name,position) VALUES($1,$2,$3,$4)',[id,doc,free(op.name),'b'+String(revision).padStart(12,'0')]);
   }else if(op.type==='sheet.duplicate'){
     if(sheets.length>=50)throw new Reject('Sheet limit reached');
-    const s=find(op.sheet),id=randomUUID();inverse={sheetOp:{kind:'created',id}};
-    await t.query('INSERT INTO sheets(id,document_id,name,position,layout,meta) VALUES($1,$2,$3,$4,$5,$6)',[id,doc,free('Copy of '+s.name),s.position+'~'+String(revision).padStart(12,'0'),JSON.stringify(s.layout),JSON.stringify(s.meta)]);
+    const s=find(op.sheet),id=randomUUID(),copyName=free('Copy of '+s.name);inverse={sheetOp:{kind:'created',id}};
+    await t.query('INSERT INTO sheets(id,document_id,name,position,layout,meta) VALUES($1,$2,$3,$4,$5,$6)',[id,doc,copyName,s.position+'~'+String(revision).padStart(12,'0'),JSON.stringify(s.layout),JSON.stringify(s.meta)]);
     await t.query('INSERT INTO cells SELECT $2::uuid,row_id,col_id,input,style,$3::bigint,$4::uuid FROM cells WHERE sheet_id=$1',[s.id,id,revision,actor]);
+    // A formula that names its own sheet (Data!A1 inside Data) should read the copy, not the original.
+    for(const c of(await t.query("SELECT row_id,col_id,input FROM cells WHERE sheet_id=$1 AND input LIKE '=%!%'",[id])).rows){
+      const next=renameSheet(c.input,s.name,copyName);
+      if(next!==c.input)await t.query('UPDATE cells SET input=$4 WHERE sheet_id=$1 AND row_id=$2 AND col_id=$3',[id,c.row_id,c.col_id,next]);
+    }
     await t.query('INSERT INTO filter_views(id,sheet_id,user_id,name,filter) SELECT gen_random_uuid(),$2::uuid,user_id,name,filter FROM filter_views WHERE sheet_id=$1',[s.id,id]);
   }else if(op.type==='sheet.move'){
     const s=find(op.sheet),order=sheets.filter(x=>x!==s);inverse={sheetOp:{kind:'moved',order:sheets.map(x=>x.id)}};order.splice(Math.min(op.to,order.length),0,s);

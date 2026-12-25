@@ -314,6 +314,8 @@ export function evaluator(source:Book|Book['input'],opts:Omit<Book,'input'>={}){
     if(/^-?\d+(\.\d+)?%$/.test(t)){kinds.set(k,'percent');return Number(t.slice(0,-1))/100}
     const u=t.toUpperCase();if(u==='TRUE'||u==='FALSE')return u==='TRUE';
     const d=parseDate(t);if(d!==null){kinds.set(k,d%1?'datetime':'date');return d}
+    // A time of day with seconds, as written by "Insert current time".
+    const h=/^([01]?\d|2[0-3]):([0-5]\d):([0-5]\d)$/.exec(t);if(h){kinds.set(k,'time');return(+h[1]*3600+ +h[2]*60+ +h[3])/86400}
     return s;
   }
   function spillAll(){

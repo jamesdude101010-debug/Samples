@@ -1,5 +1,5 @@
 import {filterViewRoutes} from './views';
-import {TEMPLATES,templateCells} from './templates';
+import {TEMPLATES,templateCells,templateRules} from './templates';
 import {writeCells} from './ops';
 import Fastify, {FastifyRequest} from 'fastify';
 import cookie from '@fastify/cookie';
@@ -166,7 +166,7 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
       await t.query("INSERT INTO document_members(document_id,user_id,role) VALUES($1,$2,'owner')",[id,u.id]);
       await t.query("INSERT INTO sheets VALUES($1,$2,'Sheet1','a')",[sheet,id]);
       if(tpl)await writeCells(t,sheet,templateCells(tpl),0,u.id);
-      if(tpl?.checkbox)await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[sheet,{valid:[{range:tpl.checkbox,kind:'checkbox',strict:true}]}]);
+      if(tpl&&templateRules(tpl).length)await t.query('UPDATE sheets SET meta=$2 WHERE id=$1',[sheet,JSON.stringify({valid:templateRules(tpl)})]);
     });
     return{id};
   });
@@ -305,6 +305,8 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
       await t.query('INSERT INTO documents(id,title,meta) VALUES($1,$2,$3)',[copy,('Copy of '+d.title).slice(0,200),JSON.stringify(meta)]);
       await t.query("INSERT INTO document_members(document_id,user_id,role) VALUES($1,$2,'owner')",[copy,u.id]);
       for(const s of src.sheets){
+        // A pivot table keeps reading the copied source sheet, not the original.
+        if(s.meta.pivot&&ids.has(s.meta.pivot.source))s.meta={...s.meta,pivot:{...s.meta.pivot,source:ids.get(s.meta.pivot.source)}};
         await t.query('INSERT INTO sheets(id,document_id,name,position,layout,meta) VALUES($1,$2,$3,$4,$5,$6)',[ids.get(s.id),copy,s.name,s.position,JSON.stringify(s.layout),JSON.stringify(s.meta)]);
         await t.query('INSERT INTO cells(sheet_id,row_id,col_id,input,style,revision,actor_id) SELECT $2::uuid,row_id,col_id,input,style,0,$3::uuid FROM cells WHERE sheet_id=$1',[s.id,ids.get(s.id),u.id]);
       }

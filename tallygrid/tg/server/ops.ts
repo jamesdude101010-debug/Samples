@@ -1,3 +1,4 @@
+import {capacity,ROW_BLOCK,ROW_LIMIT} from '../shared/capacity';
 import {TIME_ZONES} from '../shared/format';
 import {isValid} from '../shared/valid';
 import {z} from 'zod';
@@ -26,7 +27,7 @@ const range=z.tuple([int,int,int,int]);
 const nullable=<T extends z.ZodType>(t:T)=>t.nullable();
 const map=<T extends z.ZodType>(t:T)=>z.record(z.string().max(60),nullable(t));
 const rule=z.object({range,kind:z.string().max(30),v:z.string().max(500),v2:z.string().max(500),style:style});
-const filterShape=z.object({range,cols:z.record(z.string(),z.object({hide:z.array(z.string().max(5000)).max(5000).optional(),op:z.string().max(30).optional(),v:z.string().max(500).optional(),v2:z.string().max(500).optional(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}))});
+export const filterShape=z.object({range,cols:z.record(z.string(),z.object({hide:z.array(z.string().max(5000)).max(5000).optional(),op:z.string().max(30).optional(),v:z.string().max(500).optional(),v2:z.string().max(500).optional(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()}))});
 const sheetPatch=z.object({
   colW:map(z.number().int().min(20).max(1000)),rowH:map(z.number().int().min(16).max(600)),
   hiddenR:map(z.boolean()),hiddenC:map(z.boolean()),merges:map(range),
@@ -57,6 +58,7 @@ export const Op=z.discriminatedUnion('type',[
   z.object({...base,type:z.literal('axis.delete'),sheet,dim:z.enum(['r','c']),ids:z.array(int).min(1).max(1000)}),
   z.object({...base,type:z.literal('meta'),sheet,patch:sheetPatch}),
   z.object({...base,type:z.literal('doc.meta'),patch:docPatch}),
+  z.object({...base,type:z.literal('rows.add'),sheet}),
   z.object({...base,type:z.literal('range.move'),sheet,range,to:z.tuple([int,int])}),
   z.object({...base,type:z.literal('sort'),sheet,range,keys:z.array(z.object({c:int,asc:z.boolean(),bg:z.string().max(7).optional(),color:z.string().max(7).optional()})).min(1).max(10)}),
   z.object({...base,type:z.literal('sheet.add'),name}),
@@ -222,6 +224,14 @@ async function run(t:Q,doc:string,actor:string,op:Op){
     inverse={cells:before,after:out};
     result=cellsResult(out,{replaced});
 
+  }else if(op.type==='rows.add'){
+    const s=find(op.sheet),axis=s.layout.rows;
+    const used=(await t.query("SELECT DISTINCT row_id FROM cells WHERE sheet_id=$1 AND (input<>'' OR style::text<>'{}')",[s.id])).rows;
+    const highest=used.reduce((n:number,x:any)=>Math.max(n,indexOf(axis,+x.row_id)),-1);
+    const next=capacity(s.meta.rowCount,highest,size(axis))+ROW_BLOCK;
+    if(next>ROW_LIMIT)throw new Reject(`A sheet can have at most ${ROW_LIMIT.toLocaleString('en-US')} rows`);
+    if(next>size(axis))insert(axis,size(axis),next-size(axis));
+    await t.query('UPDATE sheets SET layout=$2,meta=$3 WHERE id=$1',[s.id,JSON.stringify(s.layout),JSON.stringify({...s.meta,rowCount:next})]);
   }else if(op.type==='range.move'){
     const s=find(op.sheet),{rows,cols}=s.layout;
     const at=(axis:any,id:number)=>{const i=indexOf(axis,id);if(i<0)throw new Reject('The range being moved was changed');return i};

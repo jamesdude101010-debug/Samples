@@ -39,26 +39,6 @@ No reproducible application defect was found in the Windows scope exercised:
 
 The result is not evidence of correctness for the NOT RUN workflows in `WINDOWS_TEST_TRACKER.md`.
 
-## New reproducible defect — 25 December 2026
-
-### Custom number format is lost after reload following an invalid date-pattern attempt
-
-- Severity: Medium
-- Reproduction:
-  1. Enter `1234.5` in A1.
-  2. Apply custom number format `#,##0.000`.
-  3. Confirm A1 displays `1,234.500`.
-  4. Attempt to apply custom date pattern `yyyy-mm-dd`.
-  5. Confirm the application rejects the date pattern.
-  6. Reload the spreadsheet.
-- Actual behavior: A1 reloads as `1903-05-18` instead of retaining `1,234.500`.
-- Expected behavior: The last valid custom number format remains applied after reload, or the invalid date-pattern attempt does not alter persisted formatting.
-- Browser: Chrome 159 on Windows.
-- Evidence: `docs/qa-screenshots/custom-number-format.png` (historic screenshot showing the valid format; the defect is specifically observed after reload).
-- Automated script: `e2e/custom_format.py`
-- Status: REPRODUCIBLE / NOT FIXED
-- Scope: This is not counted as one of the two reported Enter-key or row-number bugs.
-
 ## Enter moved the selection instead of opening the cell (fixed 2026-12-25)
 Root cause: the grid key handler in web/src/Editor.tsx mapped Enter to "move down". Fix: Enter on a selected cell opens the editor with the cursor at the end; Enter again commits and moves down. Shift+Enter while not editing still moves up; viewers still move down.
 Regression test: e2e/enter_and_rows.py. Result: failed before the fix, passes after (headless Chromium, Linux). Chrome and Edge on Windows: NOT RUN.

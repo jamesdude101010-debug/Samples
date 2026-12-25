@@ -37,12 +37,11 @@ with sync_playwright() as p:
         put(a,'G1','while open');expect(cell(b,'G1')).to_have_text('while open')
     def filter_view():
         cell(a,'A1').click();cell(a,'A2').click(modifiers=['Shift']);a.get_by_role('button',name='Data',exact=True).click();a.get_by_role('menuitem',name=re.compile('^Create a filter')).click()
-        a.once('dialog',lambda d:d.accept('Shared'));a.get_by_role('button',name='Data',exact=True).click();a.get_by_role('menuitem',name=re.compile('^Filter views')).hover();a.get_by_role('menuitem',name=re.compile('^Save current')).click()
-        b.get_by_role('button',name='Data',exact=True).click();b.get_by_role('menuitem',name=re.compile('^Filter views')).hover();expect(b.get_by_role('menuitem',name=re.compile('^Shared'))).to_be_visible();b.keyboard.press('Escape')
+        b.get_by_role('button',name='Data',exact=True).click();b.get_by_role('menuitem',name=re.compile('^Filter views')).hover();expect(b.get_by_role('menuitem',name=re.compile('^Create new'))).to_be_visible();b.keyboard.press('Escape')
     def revoke():
         share(None);put(a,'H1','secret');b.wait_for_timeout(1500)
         assert b.get_by_text('secret').count()==0,'removed user still receives edits'
         assert not b.request.get(f'{URL}/api/documents/{doc}').ok,'removed user can still open the spreadsheet'
-    for label,fn in [('viewer sees edits and cannot edit',viewer),('role change to editor',editor),('concurrent edits',concurrent),('remote selection',remote_cursor),('range move reaches the other user',range_move),('refresh and continue',reconnect),('filter view is shared',filter_view),('revoked user loses access',revoke)]: check(label,fn)
+    for label,fn in [('viewer sees edits and cannot edit',viewer),('role change to editor',editor),('concurrent edits',concurrent),('remote selection',remote_cursor),('range move reaches the other user',range_move),('refresh and continue',reconnect),('regular filter; own filter view menu',filter_view),('revoked user loses access',revoke)]: check(label,fn)
     br.close()
 sys.exit(1 if fails else 0)

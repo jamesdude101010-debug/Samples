@@ -1,3 +1,5 @@
+import {useViews} from './useViews';
+import {capacity,ROW_LIMIT} from '../../shared/capacity';
 import {isValid} from '../../shared/valid';
 import {DrawingDialog} from './DrawingDialog';
 import {templateCells} from '../../server/templates';
@@ -22,8 +24,8 @@ import type {Ctx} from './ctx';
 import {evaluator,mayspill,FUNCTION_NAMES,Area,Val,Err} from '../../shared/formula';
 import {colName,colIndex,offset,quoteSheet} from '../../shared/refs';
 import {idAt,indexOf,size} from '../../shared/axis';
-import {Dim} from '../../shared/dim';
-import {CUSTOM,setClock,wallClock,formatValue,isoDate,toSerial,isPattern,setCustomDecimals} from '../../shared/format';
+import {Dim,OrderDim} from '../../shared/dim';
+import {CUSTOM,setClock,isDatePattern,wallClock,formatValue,isoDate,toSerial,isPattern,setCustomDecimals} from '../../shared/format';
 import {overlaps,Range} from '../../shared/meta';
 
 const FONTS=['IBM Plex Sans','Arial','Georgia','Courier New','Times New Roman','Verdana'];
@@ -52,7 +54,7 @@ export function Editor({id}:{id:string}){
   const visibleSheets=sheets.filter(s=>!s.meta.hidden);
   const sheet=(visibleSheets.find(s=>s.id===cur)??visibleSheets[0]??sheets[0]) as Sheet|undefined;
   const can=(role==='owner'||role==='editor')&&!!sheet;
-  const rows=sheet?size(sheet.layout.rows):0,cols=sheet?size(sheet.layout.cols):0;
+  const cols=sheet?size(sheet.layout.cols):0;
   const byName=(n?:string)=>n===undefined?sheet:sheets.find(s=>s.name.toLowerCase()===n.toLowerCase());
   const getOn=(s:Sheet,r:number,c:number)=>doc.raw(s.id,idAt(s.layout.rows,r),idAt(s.layout.cols,c));
   const get=(r:number,c:number):Cell=>sheet?getOn(sheet,r,c):{input:'',style:{}};
@@ -86,12 +88,16 @@ export function Editor({id}:{id:string}){
   },[tick,sheet?.id,sheets.length,docMeta.timeZone]);
   const value=calc.value;
   const extent=():[number,number]=>sheet?calc.info(sheet).used:[0,0];
+  const mergedTo=sheet?Object.values<any>(sheet.meta.merges??{}).reduce((n:number,m:any)=>Math.max(n,indexOf(sheet.layout.rows,m[2])),0):0;
+  const rows=sheet?capacity(sheet.meta.rowCount,Math.max(extent()[0],mergedTo),size(sheet.layout.rows)):0;
 
   /* ---------- formatting ---------- */
   const locale=docMeta.locale??'en-US',currency=docMeta.currency??'USD';
   const displayOn=(ev:typeof value,r:number,c:number,style:any)=>{const v=ev(r,c);if(v===''||v.startsWith('#'))return v;const k=style.format&&style.format!=='auto'?style.format:ev.kind(r,c);return formatValue(v,k,style.decimals,locale,currency)};
   const text=(r:number,c:number)=>displayOn(value,r,c,get(r,c).style);
-  const meta=sheet?.meta??{};
+  const fv=useViews(id,sheet?.id,msg=>doc.setNote(msg));
+  const stored=sheet?.meta??{};
+  const meta=fv.active?{...stored,filter:fv.active.filter}:stored;
   const ranged=<T extends{range:Range}>(list:T[]|undefined)=>(list??[]).flatMap(x=>{const at=fromIds(x.range);return at?[{...x,at}]:[]});
   const inside=(x:Range,r:number,c:number)=>r>=x[0]&&r<=x[2]&&c>=x[1]&&c<=x[3];
   const conds=ranged<any>(meta.cond),valids=ranged<any>(meta.valid),protects=ranged<any>(meta.protect),bands=meta.bands&&fromIds(meta.bands.range),filterAt=meta.filter&&fromIds(meta.filter.range);
@@ -115,6 +121,7 @@ export function Editor({id}:{id:string}){
 
   /* ---------- row and column sizes, including hidden and filtered ---------- */
   const{rowDim,colDim,filtered}=useMemo(()=>{
+    let order:number[]|undefined;
     const rh=new Map<number,number>(),cw=new Map<number,number>(),filtered=new Set<number>();
     if(sheet){
       for(const[r,c,v]of calc.info(sheet).special){const s=v.style;
@@ -129,12 +136,22 @@ export function Editor({id}:{id:string}){
         const last=Math.max(filterAt[2],extent()[0]);
         // As in Google Sheets, the formula is written for the first data row and moves down with each row.
         const passes=(v:string,down:number)=>{const res=value.test(offset('='+String(v??'').replace(/^=/,''),down,0));return!(res instanceof Err)&&res!==''&&res!==false&&res!==0};
+        const by=fv.active?.filter.sort,sc=by?indexOf(sheet.layout.cols,by.c):-1;
+        if(sc>=0){
+          const prop=by.bg?'bg':by.color?'color':null,list=Array.from({length:last-filterAt[0]},(_,i)=>filterAt[0]+1+i);
+          const key=(r:number)=>{const v=value.value(r,sc);return prop?(get(r,sc).style[prop]===by[prop]?0:1):v instanceof Err?v.code:v};
+          const keys=new Map(list.map(r=>[r,key(r)]));
+          list.sort((x,y)=>{const p=keys.get(x),q=keys.get(y);if(prop)return Number(p)-Number(q)||x-y;const blank=(v:unknown)=>v===''||v===null||v===undefined;
+            if(blank(p)||blank(q))return Number(blank(p))-Number(blank(q))||x-y;
+            const d=typeof p==='number'&&typeof q==='number'?p-q:String(p).localeCompare(String(q),undefined,{numeric:true});return(by.asc?d:-d)||x-y});
+          order=Array.from({length:rows},(_,i)=>i);list.forEach((r,i)=>{if(filterAt[0]+1+i<rows)order![filterAt[0]+1+i]=r});
+        }
         if(rules.length)for(let r=filterAt[0]+1;r<=last;r++)if(!rules.every(([c,f])=>{const s=get(r,c).style,v=value.value(r,c);
           return f.hide?!f.hide.includes(text(r,c)):f.op==='formula'?passes(f.v,r-filterAt[0]-1):f.op?matches(f.op,v instanceof Err?v.code:v,text(r,c),f.v,f.v2):f.bg?s.bg===f.bg:f.color?s.color===f.color:true})){rh.set(r,0);filtered.add(r)}
       }
     }
-    return{rowDim:new Dim(rows,HH,rh),colDim:new Dim(cols,100,cw),filtered};
-  },[calc,sheet?.meta,rows,cols,locale,currency]);
+    return{rowDim:order?new OrderDim(rows,HH,rh,order):new Dim(rows,HH,rh),colDim:new Dim(cols,100,cw),filtered};
+  },[calc,sheet?.meta,rows,cols,locale,currency,fv.active]);
 
   /* ---------- selection ---------- */
   const[r,c]=sel;
@@ -251,12 +268,14 @@ export function Editor({id}:{id:string}){
   const unmerge=()=>patch({merges:Object.fromEntries(Object.entries<any>(meta.merges??{}).filter(([,v])=>{const at=fromIds(v);return at&&overlaps(at,box)}).map(([k])=>[k,null]))});
   /** The selection, or the whole data block when a single cell is selected. */
   const dataRange=():Range=>r1!==r2||c1!==c2?box:[0,0,Math.max(extent()[0],0),extent()[1]];
-  // Views are shared with everyone on the sheet, like the filter itself.
-  const views:{id:string,name:string,filter:any}[]=meta.views??[];
-  const saveView=()=>{const name=window.prompt('Name for this filter view')?.trim().slice(0,60);if(!name)return;
-    const rest=views.filter(v=>v.name!==name);if(rest.length>=20){setNote('A sheet can hold up to 20 filter views.');return}
-    patch({views:[...rest,{id:String(Date.now()),name,filter:meta.filter}]})};
-  const toggleFilter=()=>patch({filter:meta.filter?null:{range:toIds(dataRange()),cols:{}}});
+  /** While a view is open, the ordinary filter menu edits that view and never the sheet. */
+  const viewCtx=()=>{const v=fv.active!;return{...ctx,can:true,sheet:{...ctx.sheet,meta},
+    patch:(p:any)=>{if(p.filter)fv.update(v.id,{filter:p.filter});else fv.show('')},
+    send:(o:any)=>{if(o.type==='sort')fv.update(v.id,{filter:{...v.filter,sort:o.keys[0]}})}} as typeof ctx};
+  const newView=()=>{const name=window.prompt('Name for the new filter view',`Filter view ${fv.mine.length+1}`)?.trim().slice(0,60);if(!name)return;
+    const x=fv.active?fromIds(fv.active.filter.range):stored.filter?fromIds(stored.filter.range):dataRange();if(!x)return;
+    fv.create(name,{range:toIds(x),cols:{}})};
+  const toggleFilter=()=>fv.active?fv.show(''):patch({filter:meta.filter?null:{range:toIds(dataRange()),cols:{}}});
   const sortSheet=(asc:boolean)=>{
     const[mr,mc]=extent(),from=meta.freeze?.[0]??0;if(mr<=from){setNote('There is nothing to sort.');return}
     send({type:'sort',sheet:sheet!.id,range:toIds([from,0,mr,Math.max(mc,c)]),keys:[{c:idAt(sheet!.layout.cols,c),asc}]});
@@ -536,7 +555,10 @@ export function Editor({id}:{id:string}){
     if(images.length>=8)return'A sheet can hold up to 8 pictures.';
     if(src.length>200000)return'This drawing is too detailed to save. Clear part of it.';
     patch({images:[...images,{id:String(Date.now()),src,x:80,y:60,w:w*.66|0,h:h*.66|0}]});return null};
-  const customFormat=()=>{const p=window.prompt('Number or date pattern, e.g. #,##0.000, "Rs "#,##0 or dd/mm/yyyy',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns use y, m, d, h, s and AM/PM.')};
+  const customFormat=()=>{const p=window.prompt('Number or date pattern, e.g. #,##0.000, "Rs "#,##0 or dd/mm/yyyy',style.format?.startsWith('custom:')?style.format.slice(7):'#,##0.00');if(p===null)return;if(isDatePattern(p)&&targets().some(t=>{const v=value(t.r,t.c),st=get(t.r,t.c).style.format??'';
+      return v!==''&&Number.isFinite(Number(v))&&!/date|time/.test(value.kind(t.r,t.c)??'')&&!(st==='date'||(st.startsWith('custom:')&&isDatePattern(st.slice(7))))}))
+      window.alert('A date pattern cannot be applied to a plain number. The format was not changed.');
+    else if(isPattern(p))format({format:'custom:'+p});else window.alert('Unsupported pattern. Use 0 # , . % and put words in double quotes. Date patterns use y, m, d, h, s and AM/PM.')};
   const numberMenu:Item[]=[...NUMBER_FORMATS.map(([k,label,hint])=>({label,hint,off,check:(style.format??'auto')===k,run:()=>format({format:k})})),{label:'Custom number format…',off,check:!!style.format?.startsWith('custom:'),run:customFormat}];
   const alignMenu:Item[]=[...(['left','center','right'] as const).map(a=>({label:a==='center'?'Centre':a[0].toUpperCase()+a.slice(1),off,check:style.align===a,run:()=>format({align:a})})),'-',...(['top','middle','bottom'] as const).map(a=>({label:a[0].toUpperCase()+a.slice(1),off,check:(style.valign??'bottom')===a,run:()=>format({valign:a})}))];
   const wrapMenu:Item[]=(['overflow','wrap','clip'] as const).map(k=>({label:k[0].toUpperCase()+k.slice(1),off,check:(style.wrap??'overflow')===k,run:()=>format({wrap:k})}));
@@ -567,10 +589,14 @@ export function Editor({id}:{id:string}){
     ['Format',[{label:'Number',off,sub:numberMenu},{label:'Text',off,sub:[['bold','Bold','Ctrl+B'],['italic','Italic','Ctrl+I'],['underline','Underline','Ctrl+U'],['strike','Strikethrough','Alt+Shift+5']].map(([k,label,hint])=>({label,hint,off,check:!!style[k],run:()=>toggle(k)}))},
       {label:'Alignment',off,sub:alignMenu},{label:'Wrapping',off,sub:wrapMenu},{label:'Rotation',off,sub:rotateMenu},'-',{label:'Font size',off,sub:sizeMenu},{label:'Merge cells',off,sub:mergeMenu},{label:'Borders',off,sub:borderMenu},'-',
       {label:'Conditional formatting',off,run:()=>setPanel({k:'cond'})},{label:'Alternating colours',off,run:()=>setPanel({k:'bands'})},'-',{label:'Clear formatting',hint:'Ctrl+\\',off,run:clearFormat}]],
-    ['Data',[{label:'Tools',sub:toolMenu},'-',sortMenu('Sort sheet',sortSheet,off),sortMenu('Sort range',sortRange,off||single),'-',{label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Filter views',off,sub:[
-      {label:'Save current filter as view…',off:!meta.filter,run:()=>saveView()},
-      ...views.map(v=>({label:v.name,check:JSON.stringify(v.filter)===JSON.stringify(meta.filter),run:()=>patch({filter:v.filter})})),
-      ...views.map(v=>({label:'Delete view: '+v.name,run:()=>{if(confirm(`Delete the filter view “${v.name}”?`))patch({views:views.filter(x=>x.id!==v.id)})}}))]},'-',{label:'Protect sheets and ranges',run:()=>setPanel({k:'protect'})},{label:'Named ranges',run:()=>setPanel({k:'names'})},'-',
+    ['Data',[{label:'Tools',sub:toolMenu},'-',sortMenu('Sort sheet',sortSheet,off),sortMenu('Sort range',sortRange,off||single),'-',{label:meta.filter?'Remove filter':'Create a filter',off,run:toggleFilter},{label:'Filter views',sub:[
+      {label:'Create new filter view…',run:()=>newView()},
+      ...fv.mine.map(v=>({label:v.name,check:v.id===fv.active?.id,run:()=>fv.show(v.id)})),
+      ...(fv.active?[{label:'Rename this view…',run:()=>{const n=window.prompt('Name for this filter view',fv.active!.name)?.trim().slice(0,60);if(n)fv.update(fv.active!.id,{name:n})}},
+        {label:'Delete this view',run:()=>{if(confirm(`Delete the filter view “${fv.active!.name}”?`))fv.remove(fv.active!.id)}},
+        {label:'Exit view',run:()=>fv.show('')}]:[]),
+      // Views saved for everyone by an earlier version can be copied into your own list.
+      ...((stored.views??[]) as any[]).map(v=>({label:'Copy shared view: '+v.name,run:()=>{fv.create(v.name,v.filter)}}))]},'-',{label:'Protect sheets and ranges',run:()=>setPanel({k:'protect'})},{label:'Named ranges',run:()=>setPanel({k:'names'})},'-',
       {label:'Data validation',off,run:()=>setPanel({k:'valid'})},{label:'Data clean-up',off,sub:[{label:'Remove duplicates',run:()=>cleanup('dupes')},{label:'Trim whitespace',run:()=>cleanup('trim')}]},{label:'Split text to columns',off,run:()=>cleanup('split')}]],
     ['Help',[{label:'Search the menus',hint:'Alt+/',run:()=>{setSearch('');setPanel({k:'search'})}},{label:'Function list',run:()=>setPanel({k:'functions'})},{label:'Keyboard shortcuts',hint:'Ctrl+/',run:()=>setPanel({k:'shortcuts'})}]],
   ];
@@ -751,6 +777,7 @@ export function Editor({id}:{id:string}){
       {tool('Insert link',I.Link,addLink)}{tool('Insert comment',I.MessageSquarePlus,()=>setPanel({k:'comments'}),undefined,!role||role==='viewer')}{tool('Insert chart',I.BarChart3,addChart)}{tool(meta.filter?'Remove filter':'Create a filter',I.ListFilter,toggleFilter,!!meta.filter)}
       <Drop label="Functions" items={functionMenu} disabled={off}><I.Sigma size={16}/></Drop></div>
     {groups.length>0&&<div role="group" aria-label="Row and column groups" style={{display:'flex',gap:6,flexWrap:'wrap',padding:'2px 8px'}}>{groups.map((g:Group)=><button key={g.id} disabled={!can} aria-expanded={!g.closed} onClick={()=>toggleGroup(g)}>{g.closed?'＋':'－'} {g.name}</button>)}</div>}
+    {fv.active&&<div role="status" style={{padding:'2px 8px',background:'#2b2b2b',color:'#fff'}}>Filter view “{fv.active.name}” (only you see this) <button onClick={()=>fv.show('')}>Exit view</button></div>}
     {bar&&<div className="fx"><output aria-label="Cell">{a1(single?box:[r,c,r,c])}</output><em>fx</em>
       <input aria-label="Formula bar" readOnly={!can} value={edit??get(r,c).input} onFocus={()=>{if(edit===null)begin(get(r,c).input)}} onChange={e=>setEdit(e.target.value)} onKeyDown={editKey}/></div>}
     <p role="status">{note}</p>
@@ -759,6 +786,7 @@ export function Editor({id}:{id:string}){
       sheet&&<Grid scroller={grid} rows={rowDim} cols={colDim} freeze={meta.freeze??[0,0]} zoom={zoom} gridlines={lines} merges={merges} sel={[r,c,sel[2],sel[3]]}
         view={view} editor={editor} editable={can} down={down} enter={enter} double={(y,x)=>begin(get(y,x).input)} header={header} headerEnter={headerEnter} context={context}
         resize={resize} autofit={autofit} fill={()=>{drag.current={k:'fill',box}}} move={()=>{drag.current={k:'move',box}}} onKeyDown={key} onCopy={e=>copy(e)} onCut={e=>copy(e,true)} onPaste={paste}
+        addRows={can&&sheet&&rows<ROW_LIMIT?()=>send({type:'rows.add',sheet:sheet.id}):undefined}
         overlay={[...images.map(pic=><div key={pic.id} className="chart" style={{left:pic.x,top:pic.y,width:pic.w,height:pic.h}} onPointerDown={dragImage(pic,false)}><img src={pic.src} alt="Inserted picture" draggable={false} style={{width:'100%',height:'100%'}}/>{can&&<><button aria-label="Delete picture" onPointerDown={e=>e.stopPropagation()} onClick={()=>patch({images:images.filter(c=>c.id!==pic.id)})}>×</button><u aria-label="Resize picture" onPointerDown={dragImage(pic,true)}/></>}</div>),...charts.map(spec=><div key={spec.id} className="chart" style={{left:spec.x,top:spec.y,width:spec.w,height:spec.h}} onPointerDown={dragChart(spec,false)} onDoubleClick={()=>setPanel({k:'chart',id:spec.id})}>
           <ChartView spec={spec} data={chartData(ctx,spec.range)}/>{can&&<><button aria-label="Edit chart" onPointerDown={e=>e.stopPropagation()} onClick={()=>setPanel({k:'chart',id:spec.id})}><I.Settings2 size={14}/></button><u aria-label="Resize chart" onPointerDown={dragChart(spec,true)}/></>}</div>)]}/>}
       {panel?.k==='cond'&&<P.CondPanel ctx={ctx} close={close}/>}{panel?.k==='bands'&&<P.BandsPanel ctx={ctx} close={close}/>}{panel?.k==='valid'&&<P.ValidationPanel ctx={ctx} close={close}/>}
@@ -771,7 +799,7 @@ export function Editor({id}:{id:string}){
         <button aria-current={s.id===sheet?.id} onClick={()=>pickSheet(s.id)} onDoubleClick={()=>can&&renameSheetPrompt(s)} onContextMenu={e=>{e.preventDefault();setPop({x:e.clientX,y:e.clientY,items:sheetMenu(s)})}}>{s.name}</button>
         {s.id===sheet?.id&&<Drop label={'Options for sheet '+s.name} items={sheetMenu(s)}><I.ChevronDown size={14}/></Drop>}</span>)}
       <output className="summary" aria-label="Selection summary">{summary}</output></nav>
-    {pop&&<Popup x={pop.x} y={pop.y} close={()=>setPop(null)}>{pop.filter!==undefined&&filterAt?<P.FilterMenu ctx={ctx} col={pop.filter} close={()=>setPop(null)}/>:<List items={pop.cell?cellMenu(pop.head):pop.items??[]} close={()=>setPop(null)}/>}</Popup>}
+    {pop&&<Popup x={pop.x} y={pop.y} close={()=>setPop(null)}>{pop.filter!==undefined&&filterAt?<P.FilterMenu ctx={fv.active?viewCtx():ctx} col={pop.filter} close={()=>setPop(null)}/>:<List items={pop.cell?cellMenu(pop.head):pop.items??[]} close={()=>setPop(null)}/>}</Popup>}
     {drawing&&<DrawingDialog save={saveDrawing} close={()=>setDrawing(false)}/>}
     {pivot&&<PivotDialog headers={Array.from({length:pivot[3]-pivot[1]+1},(_,i)=>String(value.value(pivot[0],pivot[1]+i)||colName(pivot[1]+i)))} create={createPivot} close={()=>setPivot(null)}/>}
     {panel?.k==='find'&&<P.FindReplace ctx={ctx} close={close}/>}{panel?.k==='sort'&&<P.SortDialog ctx={ctx} close={close}/>}{panel?.k==='import'&&<P.ImportDialog ctx={ctx} run={runImport} close={close}/>}

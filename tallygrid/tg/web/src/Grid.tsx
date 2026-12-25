@@ -12,12 +12,12 @@ type Props={
   header:(dim:'r'|'c',i:number,e:React.MouseEvent)=>void,headerEnter:(dim:'r'|'c',i:number,e:React.MouseEvent)=>void,
   context:(e:React.MouseEvent,r:number,c:number,head?:'r'|'c')=>void,
   resize:(dim:'r'|'c',i:number,px:number)=>void,autofit:(dim:'r'|'c',i:number)=>void,fill:()=>void,move:()=>void,
-  overlay?:ReactNode,
+  overlay?:ReactNode,addRows?:()=>void,
 } & Omit<React.HTMLAttributes<HTMLDivElement>,'onContextMenu'>;
 
 function visible(d:Dim,frozen:number,from:number,length:number){
   const out:number[]=[];
-  for(let i=Math.max(frozen,d.at(from+d.pos(frozen))-3);i<d.n&&d.pos(i)<=from+length+100;i++)if(d.size(i))out.push(i);
+  for(let s=Math.max(frozen,d.slot(d.at(from+d.pos(frozen)))-3);s<d.n&&d.pos(d.index(s))<=from+length+100;s++){const i=d.index(s);if(d.size(i))out.push(i)}
   return out;
 }
 export const cellStyle=(s:any):CSSProperties=>({
@@ -78,9 +78,10 @@ export function Grid(p:Props){
     onMouseDown={e=>p.header('c',c,e)} onMouseEnter={e=>p.headerEnter('c',c,e)} onContextMenu={e=>p.context(e,0,c,'c')}>{colName(c)}{sizer('c',c,cols)}</b>;
   const rowHead=(r:number)=><b key={'h'+r} className={'rh'+(r>=r1&&r<=r2?' hi':'')} style={{top:HH+rows.pos(r),height:rows.size(r)}}
     onMouseDown={e=>p.header('r',r,e)} onMouseEnter={e=>p.headerEnter('r',r,e)} onContextMenu={e=>p.context(e,r,0,'r')}>{r+1}{sizer('r',r,rows)}</b>;
-  const{scroller:_s,rows:_r,cols:_c,freeze:_f,zoom:_z,gridlines,merges:_m,sel:_l,view:_v,editor:_e,editable:_d,down:_a,enter:_b,double:_g,header:_h,headerEnter:_i,context:_j,resize:_k,autofit:_o,fill:_q,move:_w,overlay,...rest}=p;
+  const{scroller:_s,rows:_r,cols:_c,freeze:_f,zoom:_z,gridlines,merges:_m,sel:_l,view:_v,editor:_e,editable:_d,down:_a,enter:_b,double:_g,header:_h,headerEnter:_i,context:_j,resize:_k,autofit:_o,fill:_q,move:_w,overlay,addRows,...rest}=p;
   return <div {...rest} className={'gridview'+(gridlines?'':' nolines')} ref={scroller} tabIndex={0} onScroll={measure}>
-    <div className="sheet" style={{zoom,width:HW+cols.pos(cols.n),height:HH+rows.pos(rows.n)}}>
+    <div className="sheet" style={{zoom,width:HW+cols.pos(cols.n),height:HH+rows.pos(rows.n)+(addRows?44:0)}}>
+      {addRows&&<button className="addrows" style={{top:HH+rows.pos(rows.n)+8,left:HW+8}} onMouseDown={e=>e.stopPropagation()} onClick={addRows}>+ Add 1,000 more rows</button>}
       <div className="layer corner"><b className="all" onMouseDown={e=>p.header('c',-1,e)}/>{block(fRows,fCols)}{fCols.map(colHead)}{fRows.map(rowHead)}</div>
       <div className="layer top">{block(fRows,vCols)}{vCols.map(colHead)}</div>
       <div className="layer left">{block(vRows,fCols)}{vRows.map(rowHead)}</div>

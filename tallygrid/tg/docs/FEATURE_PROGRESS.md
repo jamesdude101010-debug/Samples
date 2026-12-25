@@ -79,23 +79,6 @@ Chrome 159 browser verification passed for disposable registration/login, basic 
 
 Localhost and LAN-IP HTTP access returned 200. Edge was installed but not browser-tested in this pass. The remaining feature matrix items are recorded as NOT RUN rather than inferred from Linux or unit-test evidence.
 
-## Fresh Windows verification update — 25 December 2026
-
-- Automated Vitest suite: 127/127 passed on Windows.
-- TypeScript typecheck: passed.
-- Production build: passed, 2274 modules transformed.
-- npm audit: 0 vulnerabilities.
-- Localhost and LAN-IP HTTP: passed.
-- Broad Chrome feature suite: 27/27 passed, with no page errors.
-- Chrome Enter-key and row alignment: 7/7 passed.
-- Edge Enter-key and row alignment: 7/7 passed.
-- Edge format-menu smoke: passed.
-- Chromium XLSX QA: invalid, corrupt, oversized and valid multi-sheet imports passed.
-- Two-session collaboration: viewer/editor changes, concurrent edits, remote cursor, range move, refresh, filter views and revocation passed.
-- LAN two-session browser test: passed, including live editing, presence, conflict handling, reconnect, XLSX/CSV export and revocation.
-- Collaboration latency on the same PC: 40 samples, median 32 ms, p95 60 ms, max 394 ms.
-- Reproduced defect: a valid custom number format followed by an invalid date pattern and reload showed `1903-05-18` instead of `1,234.500`; recorded in `BUGS_FOUND.md` and not fixed.
-
 ## Server-side data validation (2026-12-25)
 Strict rules are now enforced by the server on cell writes (typing, paste, fill, clearing tools, direct WebSocket messages); a batch with any invalid value is rejected as a whole. Rules: shared/valid.ts. No migration.
 Not re-checked: formulas, values already in cells, sorting, range moves (refused on validated cells), undo, restore and import into new sheets. Warning-only rules are unchanged.
@@ -119,3 +102,11 @@ Evidence: shared/clock.test.ts, `npm test` 127 passed; headless Chromium on Linu
 ## Two-session collaboration check (2026-12-25)
 Headless Chromium on Linux, throwaway database: e2e/two_users.py, live.py, typing_shift.py, move.py and the new e2e/collaboration.py (viewer, role change, concurrent edits to different cells, remote selection, range move, refresh, shared filter view, revocation) all passed. No defects found.
 Not covered: simultaneous edits to the same cell, network drop and reconnect, commenter role, LAN address, Windows.
+
+## Row expansion, private filter views, date-pattern fix (2026-12-25)
+Rows shown = max(1000, added rows, used rows rounded up to 1,000). "+ Add 1,000 more rows" (editors) stores `rowCount` in sheet data. The 100,000 stable row IDs of existing sheets are unchanged; IDs are appended only beyond them (limit 500,000).
+Filter views: now private per user (table `filter_views`), for any role; values/condition/colour filters and one sort column; the ordinary shared filter is unchanged. Views saved by the previous shared version remain and can be copied.
+Number format: date patterns are refused on plain numbers in the Custom number format box (a deliberate difference from Google Sheets).
+Migration: migrations/010_filter_views.sql (adds one table and index). Update: back up, stop.bat, copy files, `npm run build:web`, restart.bat, then Ctrl+F5 in each browser. Rollback: restore the backup and previous files.
+Limits: selecting a whole column covers the rows currently shown; in a sorted view a dragged selection follows stored row order, not screen order; views are not copied with a duplicated spreadsheet; an open view is closed by a page reload (reopen it from the menu).
+Evidence: `npm test` 132 passed, typecheck, build, e2e/views_rows_format.py, features.py 27/27, collaboration.py, enter_and_rows.py, headless Chromium on Linux with PGlite. Real PostgreSQL and Windows: not run.

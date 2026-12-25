@@ -1,3 +1,4 @@
+import {filterViewRoutes} from './views';
 import {TEMPLATES,templateCells} from './templates';
 import {writeCells} from './ops';
 import Fastify, {FastifyRequest} from 'fastify';
@@ -136,6 +137,7 @@ export async function build(db:DB,origin='http://localhost:5173',send=async(to:s
   });
   const folderName=(q:FastifyRequest)=>String((q.body as any)?.name??'').trim().slice(0,100);
   const uuidOr=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)?v:null;
+  filterViewRoutes(app,db,access);
   app.get('/api/folders',async q=>(await db.query('SELECT id,name FROM folders WHERE owner_id=$1 ORDER BY name',[(await user(q)).id])).rows);
   app.post('/api/folders',async(q,r)=>{
     const u=await user(q),name=folderName(q),id=randomUUID();if(!name)return r.code(400).send({error:'Enter a folder name'});

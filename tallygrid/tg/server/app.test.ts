@@ -64,3 +64,17 @@ test('folders are private to their owner and deleting one keeps the spreadsheet'
   await call('DELETE','/api/folders/'+folder,x);
   expect((await call('GET','/api/documents',x)).json()[0]).toMatchObject({id:sheet,folder_id:null});
 });
+
+test('filter views are private to their owner',async()=>{
+  const x=await reg('fay'),y=await reg('gil');
+  const doc=(await call('POST','/api/documents',x)).json().id,base=`/api/documents/${doc}/filter-views`;
+  const sheet=(await pg.query<any>('SELECT id FROM sheets WHERE document_id=$1',[doc])).rows[0].id;
+  expect((await call('GET',base,y)).statusCode).toBe(404);
+  await pg.query("INSERT INTO document_members(document_id,user_id,role) SELECT $1,id,'viewer' FROM users WHERE email LIKE 'gil%'",[doc]);
+  const view=(await call('POST',base,x,{sheet,name:'Approved Only',filter:{range:[0,0,5,1],cols:{'0':{hide:['No']}}}})).json();
+  expect((await call('GET',base,y)).json()).toEqual([]);
+  expect((await call('PATCH',base+'/'+view.id,y,{name:'mine'})).statusCode).toBe(404);
+  expect((await call('DELETE',base+'/'+view.id,y)).statusCode).toBe(404);
+  expect((await call('GET',base,x)).json()).toMatchObject([{name:'Approved Only'}]);
+  expect((await pg.query<any>('SELECT meta FROM sheets WHERE id=$1',[sheet])).rows[0].meta.filter).toBeUndefined();
+});

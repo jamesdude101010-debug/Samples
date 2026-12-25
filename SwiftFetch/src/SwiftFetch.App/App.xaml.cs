@@ -12,25 +12,10 @@ public partial class App : Application
     /// drives the UI and finally calls <see cref="Application.Shutdown(int)"/>. Production code never sets it.
     /// </summary>
     public static Func<App, Task>? TestStartup { get; set; }
-    /// Follows the Windows app theme at startup: Fluent controls plus the matching brand palette.
-    private void ApplyTheme()
-    {
-        var dark = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
-#pragma warning disable WPF0001
-        ThemeMode = dark ? System.Windows.ThemeMode.Dark : System.Windows.ThemeMode.Light;
-#pragma warning restore WPF0001
-        if (!dark) return;
-        foreach (var (key, hex) in new[] { ("Accent", "#818CF8"), ("Chrome", "#17171D"), ("Panel", "#202028"), ("Text", "#ECECF2"),
-            ("MutedText", "#A1A1AD"), ("Error", "#FCA5A5"), ("RowAlt", "#25252E"), ("Selection", "#363469"), ("Hover", "#2C2C38"), ("Pressed", "#383848") })
-            Resources[key + "Brush"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
-        Resources["BorderBrushSoft"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x34, 0x34, 0x40));
-    }
-
-
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ApplyTheme();
+        ThemeManager.Initialize();
         DispatcherUnhandledException += (_, ex) =>
         {
             Log.Error("Unhandled UI exception", ex.Exception);

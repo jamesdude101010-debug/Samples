@@ -6,8 +6,8 @@ if (typeof browser !== "undefined") {
     v: 1,
     id: crypto.randomUUID(),
     type: "ping"
-  }).then(() => { state.dataset.ok = true; state.textContent = "Native host connected"; },
-         () => { state.dataset.ok = false; state.textContent = "Native host unavailable"; });
+  }).then(() => { state.dataset.ok = true; state.textContent = "Connected to Velorin"; },
+         () => { state.dataset.ok = false; state.textContent = "Can’t connect to Velorin"; });
 } else {
   api.runtime.sendNativeMessage("com.swiftfetch.host", {
     v: 1,
@@ -15,6 +15,6 @@ if (typeof browser !== "undefined") {
     type: "ping"
   }, () => {
     state.dataset.ok = !api.runtime.lastError;
-    state.textContent = api.runtime.lastError ? "Native host unavailable" : "Native host connected";
+    state.textContent = api.runtime.lastError ? "Can’t connect to Velorin" : "Connected to Velorin";
   });
 }

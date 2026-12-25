@@ -17,6 +17,7 @@ public sealed class DownloadItemViewModel : ObservableObject
         var rec = job.Snapshot();
         _state = rec.State;
         _text = RowFormatter.Format(rec, null);
+        Fraction = rec.State == DownloadState.Completed ? 1 : job.GetProgress().Fraction ?? 0;
     }
 
     public DownloadJob Job { get; }
@@ -24,6 +25,9 @@ public sealed class DownloadItemViewModel : ObservableObject
     public DownloadState State { get => _state; private set => Set(ref _state, value); }
     public double BytesPerSecond { get; private set; }
     public string Category { get => _category; set => Set(ref _category, value); }
+
+    /// 0..1 of the bytes received; 0 while the total size is unknown.
+    public double Fraction { get; private set; }
 
     public string FileName => _text.FileName;
     public string Queue => _text.Queue;
@@ -39,6 +43,8 @@ public sealed class DownloadItemViewModel : ObservableObject
         var rec = Job.Snapshot();
         var t = RowFormatter.Format(rec, progress ?? (rec.State == DownloadState.Downloading ? Job.GetProgress() : null));
         State = rec.State;
+        var fraction = rec.State == DownloadState.Completed ? 1 : (progress ?? Job.GetProgress()).Fraction ?? 0;
+        if (fraction != Fraction) { Fraction = fraction; Raise(nameof(Fraction)); }
         BytesPerSecond = rec.State == DownloadState.Downloading ? (progress ?? Job.GetProgress()).BytesPerSecond : 0;
         var old = _text; _text = t;
         if (old.FileName != t.FileName) Raise(nameof(FileName));

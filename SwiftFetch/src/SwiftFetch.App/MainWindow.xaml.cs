@@ -35,10 +35,10 @@ public partial class MainWindow : Window
 
     private static readonly Dictionary<CommandId, (string Glyph, string Color)> Icons = new()
     {
-        [CommandId.AddUrl] = ("\uE710", "#16A34A"), [CommandId.Resume] = ("\uE768", "#2563EB"), [CommandId.Stop] = ("\uE71A", "#DC2626"),
-        [CommandId.StopAll] = ("\uE15B", "#DC2626"), [CommandId.Delete] = ("\uE74D", "#DC2626"), [CommandId.DeleteCompleted] = ("\uE8FB", "#16A34A"),
-        [CommandId.Options] = ("\uE713", "#475569"), [CommandId.Scheduler] = ("\uE121", "#7C3AED"), [CommandId.StartQueue] = ("\uE768", "#0891B2"),
-        [CommandId.StopQueue] = ("\uE71A", "#0891B2"), [CommandId.Grabber] = ("\uE774", "#EA580C"), [CommandId.TellFriend] = ("\uE8E1", "#DB2777"),
+        [CommandId.AddUrl] = ("\uE710", "AccentBrush"), [CommandId.Resume] = ("\uE768", "MutedTextBrush"), [CommandId.Stop] = ("\uE71A", "ErrorBrush"),
+        [CommandId.StopAll] = ("\uE15B", "ErrorBrush"), [CommandId.Delete] = ("\uE74D", "ErrorBrush"), [CommandId.DeleteCompleted] = ("\uE8FB", "AccentBrush"),
+        [CommandId.Options] = ("\uE713", "MutedTextBrush"), [CommandId.Scheduler] = ("\uE121", "MutedTextBrush"), [CommandId.StartQueue] = ("\uE768", "MutedTextBrush"),
+        [CommandId.StopQueue] = ("\uE71A", "MutedTextBrush"), [CommandId.Grabber] = ("\uE774", "MutedTextBrush"), [CommandId.TellFriend] = ("\uE8E1", "MutedTextBrush"),
     };
 
     public MainWindow(MainViewModel vm)
@@ -119,12 +119,13 @@ public partial class MainWindow : Window
     {
         foreach (var def in MainMenu.ToolbarButtons)
         {
-            var (glyph, color) = Icons.TryGetValue(def.Command, out var i) ? i : ("\uE700", "#475569");
+            var (glyph, color) = Icons.TryGetValue(def.Command, out var i) ? i : ("\uE700", "MutedTextBrush");
             var icon = new TextBlock
             {
                 Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center,
-                Foreground = (Brush)new BrushConverter().ConvertFromString(color)!, Margin = new Thickness(0, 0, 0, 2)
+                Margin = new Thickness(0, 0, 0, 2)
             };
+            icon.SetResourceReference(TextBlock.ForegroundProperty, color);
             var label = new TextBlock { Text = def.FullLabel, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
             var stack = new StackPanel { MinWidth = 58 };
             stack.Children.Add(icon); stack.Children.Add(label);
@@ -151,11 +152,25 @@ public partial class MainWindow : Window
 
     private void BuildColumns()
     {
-        double[] widths = { 280, 30, 95, 90, 90, 110, 130, 220 };
+        double[] widths = { 280, 30, 95, 150, 90, 110, 130, 220 };
         string[] props = { nameof(DownloadItemViewModel.FileName), nameof(DownloadItemViewModel.Queue), nameof(DownloadItemViewModel.Size), nameof(DownloadItemViewModel.Status),
                            nameof(DownloadItemViewModel.TimeLeft), nameof(DownloadItemViewModel.Rate), nameof(DownloadItemViewModel.LastTry), nameof(DownloadItemViewModel.Description) };
         for (int i = 0; i < ListColumns.All.Count; i++)
-            Columns.Columns.Add(new GridViewColumn { Header = ListColumns.All[i].FullHeader, Width = widths[i], DisplayMemberBinding = new Binding(props[i]) });
+        {
+            var column = new GridViewColumn { Header = ListColumns.All[i].FullHeader, Width = widths[i] };
+            var template = props[i] switch
+            {
+                nameof(DownloadItemViewModel.FileName) => "NameCell",
+                nameof(DownloadItemViewModel.Size) => "SizeCell",
+                nameof(DownloadItemViewModel.Status) => "StatusCell",
+                nameof(DownloadItemViewModel.TimeLeft) => "TimeCell",
+                nameof(DownloadItemViewModel.Rate) => "RateCell",
+                _ => null
+            };
+            if (template != null) column.CellTemplate = (DataTemplate)FindResource(template);
+            else column.DisplayMemberBinding = new Binding(props[i]);
+            Columns.Columns.Add(column);
+        }
     }
 
     private void BuildContextMenu()

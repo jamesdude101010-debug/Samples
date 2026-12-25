@@ -1,22 +1,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
-      Velorin light theme (original palette).
+      Velorin shared styles. Colours live in Palette.Light/Dark.xaml.
       DESIGN RULE: never override SystemColors and never add implicit styles for TextBlock/Button/ComboBox/etc.
       The default Aero2 templates hard-code light backgrounds; mixing them with recoloured system brushes made controls unreadable
       (the "dark theme" of the previous build). Only our own named styles below are customised.
     -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#4F46E5"/>
-    <SolidColorBrush x:Key="ChromeBrush" Color="#F5F5F8"/>
-    <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="BorderBrushSoft" Color="#D4D9E3"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#18181F"/>
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#63636F"/>
-    <SolidColorBrush x:Key="ErrorBrush" Color="#B42318"/>
-    <SolidColorBrush x:Key="RowAltBrush" Color="#FAFAFC"/>
-    <SolidColorBrush x:Key="SelectionBrush" Color="#E0E7FF"/>
-    <SolidColorBrush x:Key="HoverBrush" Color="#EEF2FF"/>
-    <SolidColorBrush x:Key="PressedBrush" Color="#DDE3FD"/>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -33,7 +22,8 @@
 
     <!-- Zebra rows for the download list. -->
     <Style x:Key="ListRowStyle" TargetType="{x:Type ListViewItem}">
-        <Setter Property="Height" Value="34"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Template">
@@ -51,29 +41,47 @@
         </Setter>
     </Style>
 
-    <!-- Flat toolbar button with rounded hover (icon above caption). -->
     <Style x:Key="ToolbarButtonStyle" TargetType="{x:Type Button}">
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Padding" Value="6,4"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}"/></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Button}">
+            <Grid x:Name="Root">
+                <Border Background="{TemplateBinding Background}" CornerRadius="5"/>
+                <Border x:Name="Over" Background="{DynamicResource HoverBrush}" CornerRadius="5" Opacity="0"/>
+                <Border x:Name="Ring" BorderBrush="{DynamicResource TextBrush}" BorderThickness="2" CornerRadius="5" Visibility="Hidden"/>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Over" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                    <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Over" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Root" Property="Opacity" Value="0.8"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
     </Style>
-
+    <Style x:Key="PrimaryButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/><Setter Property="Padding" Value="16,6"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Button}">
+            <Grid x:Name="Root">
+                <Border Background="{TemplateBinding Background}" CornerRadius="5"/>
+                <Border x:Name="Over" Background="{DynamicResource AccentHoverBrush}" CornerRadius="5" Opacity="0"/>
+                <Border x:Name="Ring" BorderBrush="{DynamicResource TextBrush}" BorderThickness="2" CornerRadius="5" Visibility="Hidden"/>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Over" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                    <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Over" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Root" Property="Opacity" Value="0.8"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <!-- Small flat glyph button (pane close etc.). -->
     <Style x:Key="GlyphButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource ToolbarButtonStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -81,5 +89,58 @@
         <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
         <Setter Property="FontSize" Value="10"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+    </Style>
+    <Style x:Key="SideTabsItemStyle" TargetType="{x:Type TabItem}">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type TabItem}">
+            <Grid Background="Transparent">
+                <Border x:Name="Bd" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="12,8">
+                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                </Border>
+                <Border x:Name="Ring" BorderBrush="{DynamicResource TextBrush}" BorderThickness="1" Visibility="Hidden"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="SideTabsStyle" TargetType="{x:Type TabControl}">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SideTabsItemStyle}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type TabControl}">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,1,0"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" Orientation="Vertical"/></ScrollViewer></Border>
+                <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent" Margin="8,0,0,0"/></Grid>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TopTabsItemStyle" TargetType="{x:Type TabItem}">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type TabItem}">
+            <Grid Background="Transparent">
+                <Border x:Name="Bd" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="12,8">
+                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                </Border>
+                <Border x:Name="Ring" BorderBrush="{DynamicResource TextBrush}" BorderThickness="1" Visibility="Hidden"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TopTabsStyle" TargetType="{x:Type TabControl}">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource TopTabsItemStyle}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type TabControl}">
+            <DockPanel><Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" Orientation="Horizontal"/></Border>
+                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,8,0,0"/></DockPanel>
+        </ControlTemplate></Setter.Value></Setter>
     </Style>
 </ResourceDictionary>

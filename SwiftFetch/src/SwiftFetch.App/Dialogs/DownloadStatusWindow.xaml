@@ -10,7 +10,7 @@
             <RowDefinition Height="*"/>      <!-- details: segment bar + connections -->
         </Grid.RowDefinitions>
 
-        <TabControl x:Name="Tabs" Grid.Row="0" Height="190">
+        <TabControl x:Name="Tabs" Style="{StaticResource TopTabsStyle}" Grid.Row="0" Height="190">
             <TabItem Header="Download status">
                 <Grid Margin="10,8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

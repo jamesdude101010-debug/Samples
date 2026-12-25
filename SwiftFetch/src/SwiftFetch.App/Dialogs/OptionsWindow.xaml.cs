@@ -11,6 +11,9 @@ public partial class OptionsWindow : Window
     public OptionsWindow(AppSettings settings)
     {
         InitializeComponent();
+        ThemeBox.ItemsSource = Services.ThemeManager.Choices;
+        ThemeBox.SelectedItem = Services.ThemeManager.Choice;
+        Closed += (_, _) => { if (DialogResult == true && ThemeBox.SelectedItem is string theme) Services.ThemeManager.Set(theme); };
         EditedSettings = new AppSettings();
         EditedSettings.CopyFrom(settings);
         DataContext = EditedSettings;

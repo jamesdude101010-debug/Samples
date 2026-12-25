@@ -16,7 +16,7 @@
         </StackPanel>
 
         <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Margin="16,18,0,0" Width="88">
-            <Button x:Name="OkButton" Content="OK" IsDefault="True" Height="26" Click="Ok_Click" automation:AutomationProperties.AutomationId="OkButton"/>
+            <Button Style="{StaticResource PrimaryButtonStyle}" x:Name="OkButton" Content="OK" IsDefault="True" Height="30" Click="Ok_Click" automation:AutomationProperties.AutomationId="OkButton"/>
             <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Height="26" Margin="0,8,0,0" automation:AutomationProperties.AutomationId="CancelButton"/>
         </StackPanel>
 

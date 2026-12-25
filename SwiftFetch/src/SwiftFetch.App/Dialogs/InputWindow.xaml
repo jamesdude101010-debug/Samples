@@ -7,7 +7,7 @@
         <TextBlock x:Name="Prompt"/>
         <TextBox x:Name="Box" AutomationProperties.AutomationId="InputBox" Grid.Row="1" Margin="0,6,0,0" Height="24"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-            <Button AutomationProperties.AutomationId="InputOkButton" Content="OK" Width="74" IsDefault="True" Click="Ok_Click"/>
+            <Button Style="{StaticResource PrimaryButtonStyle}" AutomationProperties.AutomationId="InputOkButton" Content="OK" Width="74" IsDefault="True" Click="Ok_Click"/>
             <Button AutomationProperties.AutomationId="InputCancelButton" Content="Cancel" Width="74" Margin="8,0,0,0" IsCancel="True"/>
         </StackPanel>
     </Grid>

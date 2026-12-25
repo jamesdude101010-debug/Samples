@@ -3,6 +3,49 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Style="{StaticResource AppWindowStyle}"
         Title="Velorin" MinWidth="900" MinHeight="520" WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <DataTemplate x:Key="NameCell">
+            <TextBlock Text="{Binding FileName}" ToolTip="{Binding FileName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+        </DataTemplate>
+        <DataTemplate x:Key="SizeCell">
+            <TextBlock Text="{Binding Size}" TextAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+        </DataTemplate>
+        <DataTemplate x:Key="TimeCell">
+            <TextBlock Text="{Binding TimeLeft}" TextAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+        </DataTemplate>
+        <DataTemplate x:Key="RateCell">
+            <TextBlock Text="{Binding Rate}" TextAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+        </DataTemplate>
+        <DataTemplate x:Key="StatusCell">
+            <StackPanel>
+                <TextBlock x:Name="Label" Text="{Binding Status}" TextTrimming="CharacterEllipsis"/>
+                <ProgressBar x:Name="Bar" Value="{Binding Fraction, Mode=OneWay}" Maximum="1" Height="3" Margin="0,3,8,0"
+                             Foreground="{DynamicResource MutedTextBrush}" AutomationProperties.Name="Download progress">
+                    <ProgressBar.Template>
+                        <ControlTemplate TargetType="ProgressBar">
+                            <Grid>
+                                <Border x:Name="PART_Track" Background="{DynamicResource BorderBrushSoft}" CornerRadius="1.5"/>
+                                <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="1.5" HorizontalAlignment="Left"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </ProgressBar.Template>
+                </ProgressBar>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Connecting"><Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Downloading"><Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Finalizing"><Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Failed">
+                    <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Completed">
+                    <Setter TargetName="Bar" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
     <DockPanel>
         <Menu x:Name="MenuBar" DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}" Padding="2,1"/>
 

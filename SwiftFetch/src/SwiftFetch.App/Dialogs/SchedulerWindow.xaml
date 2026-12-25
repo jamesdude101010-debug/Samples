@@ -1,4 +1,4 @@
-<Window x:Class="SwiftFetch.App.Dialogs.SchedulerWindow"
+<Window Style="{StaticResource AppWindowStyle}" x:Class="SwiftFetch.App.Dialogs.SchedulerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Scheduler" Width="720" Height="460" WindowStartupLocation="CenterOwner">

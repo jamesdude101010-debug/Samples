@@ -1,4 +1,4 @@
-<Window x:Class="SwiftFetch.App.Dialogs.QueueManagerWindow"
+<Window Style="{StaticResource AppWindowStyle}" x:Class="SwiftFetch.App.Dialogs.QueueManagerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Manage queues" Width="520" Height="420" WindowStartupLocation="CenterOwner">
